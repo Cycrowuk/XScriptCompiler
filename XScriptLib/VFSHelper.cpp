@@ -13,6 +13,12 @@
 static SPK::CVirtualFileSystem* s_vfs = nullptr;
 static std::set<int> s_loadedTextPages; // track which text pages have been loaded
 static std::wstring s_tempDir; // custom temp directory (empty = use CPackages default)
+static VFSLogCallback s_vfsLog; // optional verbose logging callback
+
+void VFSHelper_SetLogCallback(VFSLogCallback cb)
+{
+	s_vfsLog = cb;
+}
 
 void VFSHelper_SetTempDir(const wchar_t* tempDir)
 {
@@ -64,6 +70,11 @@ static void _ensureTextPage(int page)
 	if (!s_vfs) return;
 	if (s_loadedTextPages.find(page) == s_loadedTextPages.end())
 	{
+		if (s_vfsLog)
+		{
+			std::wstring msg = L"VFS: loading text page " + std::to_wstring(page);
+			s_vfsLog(msg);
+		}
 		s_vfs->updateTexts(page);
 		s_loadedTextPages.insert(page);
 	}

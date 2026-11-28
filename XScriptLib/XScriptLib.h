@@ -1,9 +1,23 @@
 #pragma once
 
 #include "pch.h"
+#include <functional>
 
 #define XSCRIPT_VERSION		0.9f
 #define XSCRIPT_BETA
+
+// Callback type for verbose logging. Set via setLogCallback().
+// Called with a single wide-string message (no newline); the caller decides how to display it.
+using LogCallback = std::function<void(const std::wstring&)>;
+
+// Set the logging callback used by XScriptLib and the VFS helper.
+// Pass a null/empty function to disable logging.
+void setLogCallback(LogCallback cb);
+
+// Internal helper — fires the current log callback with a message.
+// Available to other translation units (e.g. ScriptDataReader) that
+// want to emit verbose output without holding their own callback copy.
+void xscriptLibLog(const std::wstring& msg);
 
 bool compileScriptFile(const std::string& filename, const std::string& out);
 bool compileScriptFile(const std::wstring& filename, const std::wstring& out);

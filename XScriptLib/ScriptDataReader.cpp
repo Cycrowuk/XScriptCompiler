@@ -109,46 +109,71 @@ bool ScriptDataReader::readData(const std::wstring& filename)
 
 	// read all the data types
 	_readDataTypes(root_node);
+	xscriptLibLog(L"  DataTypes loaded:  " + std::to_wstring(_pData->_dataTypesData.size()));
 
 	// read all the pardef
 	_readParDefs(root_node);
+	xscriptLibLog(L"  ParDefs loaded:    " + std::to_wstring(_pData->_pardefData.size()));
 
 	// read all the constant data
 	_readConstants(root_node);
+	xscriptLibLog(L"  Constants loaded:  " + std::to_wstring(_pData->_constData.size()));
 
 	// read all the function data
 	_readFunctions(root_node);
+	{
+		size_t funcCount = 0;
+		for (const auto& f : _pData->_functionData)
+			if (!f.name.empty()) funcCount++;
+		xscriptLibLog(L"  Functions loaded:  " + std::to_wstring(funcCount));
+	}
 
 	// Populate command text strings from VFS page 2003.
 	// These are stored in the Function data so CScript can use them without VFS access.
 	if (vfsIsLoaded())
 	{
+		size_t cmdTextCount = 0;
 		for (auto& func : _pData->_functionData)
 		{
 			if (func.name.empty())
 				continue; // skip empty/unused slots
 			if (VFSHelper_TextExists(language, 2003, static_cast<int>(func.id)))
+			{
 				func.commandText = VFSHelper_FindText(language, 2003, static_cast<int>(func.id));
+				if (!func.commandText.empty())
+					cmdTextCount++;
+			}
 		}
+		xscriptLibLog(L"  CommandText populated: " + std::to_wstring(cmdTextCount) + L" / " +
+			std::to_wstring(_pData->_functionData.size()) + L" functions");
+	}
+	else
+	{
+		xscriptLibLog(L"  CommandText skipped: VFS not loaded (use --gamedir to enable)");
 	}
 
 	// read all object commands
 	_readCommands(root_node, language, nullptr);
+	xscriptLibLog(L"  Commands loaded:   " + std::to_wstring(_pData->_commands.size()));
 
 	// read all the ware types (wares, ships, stations, etc)
 	_readWareTypes(root_node, language, nullptr);
+	xscriptLibLog(L"  WareTypes loaded:  " + std::to_wstring(_pData->_wareTypesData.size()));
 
 	// read all the races
 	_readRaces(root_node);
+	xscriptLibLog(L"  Races loaded:      " + std::to_wstring(_pData->_raceData.size()));
 
 	// read all the object properties
 	_readProperties(root_node);
+	xscriptLibLog(L"  Properties loaded: " + std::to_wstring(_pData->_objectProperties.size()));
 
 	// read any of the custom entries
 	_readCustomEntries(root_node);
 
 	// read macro definitions
 	_readMacros(root_node);
+	xscriptLibLog(L"  Macros loaded:     " + std::to_wstring(_pData->_macros.size()));
 
 	// finished, clear the data
 	delete buffer;

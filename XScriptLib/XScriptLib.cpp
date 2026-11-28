@@ -3,6 +3,7 @@
 
 #include "pch.h"
 #include "framework.h"
+#include "XScriptLib.h"
 #include "CScriptParser.h"
 #include "CScript.h"
 #include "CScriptData.h"
@@ -26,12 +27,37 @@ using namespace XScript;
 
 CScriptData* g_scriptData;
 
+// ── Logging callback ──────────────────────────────────────────────────────────
+static LogCallback g_logCallback;
+
+void setLogCallback(LogCallback cb)
+{
+	g_logCallback = cb;
+	// Forward to VFSHelper so it can log text-page loads
+	VFSHelper_SetLogCallback(cb);
+}
+
+static void _log(const std::wstring& msg)
+{
+	if (g_logCallback)
+		g_logCallback(msg);
+}
+
+// Public entry-point so ScriptDataReader (and other TUs) can emit verbose output
+// through the same callback without needing their own copy of g_logCallback.
+void xscriptLibLog(const std::wstring& msg)
+{
+	_log(msg);
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+
 void setGameDir(const std::wstring& dir, const std::wstring& mod)
 {
 	VFSHelper_SetDir(dir.c_str(), mod.empty() ? nullptr : mod.c_str());
-	std::wcout << L"\tVirtualFileSystem loading from: " << dir << std::endl;
+	_log(L"VirtualFileSystem loading from: " + dir);
 	if (!mod.empty())
-		std::wcout << L"\tMod: " << mod << std::endl;
+		_log(L"Mod: " + mod);
 }
 
 bool vfsIsLoaded()

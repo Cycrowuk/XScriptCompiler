@@ -1,8 +1,14 @@
 #pragma once
 #include <string>
 #include <vector>
+#include <functional>
 
 // Plain C++ interface to the VirtualFileSystem — no spk.h dependency.
+
+// Optional logging callback — fires when VFS loads a text page.
+// Pass an empty function to disable logging.
+using VFSLogCallback = std::function<void(const std::wstring&)>;
+void         VFSHelper_SetLogCallback(VFSLogCallback cb);
 
 void         VFSHelper_SetDir(const wchar_t* dir, const wchar_t* mod = nullptr);
 void         VFSHelper_SetAddon(const wchar_t* addon); // set the addon subdirectory (e.g. "addon2")
