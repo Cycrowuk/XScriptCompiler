@@ -6311,385 +6311,8 @@ bool CScriptParser::_parseDataList(std::vector<const BaseParse*>& list)
 	if (!_parseNamespaces(list))
 		return false;
 
-	// ── Pre-scan for a local-scoped user function header ───────────────────────
-	// If this batch is "function [returnType] name(...) [{ first-statement...]"
-	// (header and the first body statement landed in the same accumulated
-	// list — e.g. when "{" was on the function's own line), parseConstants
-	// below would mangle the header's own tokens incorrectly AND fail to
-	// mangle the first statement's $variables, since _currentUserFunction
-	// isn't set until our function-detection block runs (which is AFTER
-	// parseConstants). Detect the header here, early, purely to set
-	// _currentUserFunction for the duration of this parseConstants call.
-	bool prescanSetUserFunction = false;
-	if (!list.empty() && list[0]->type() == ParseType::Keyword &&
-		dynamic_cast<const ParseKeyword*>(list[0])->keyword() == L"function" &&
-		_currentUserFunction.empty())
-	{
-		size_t scanIdx = 1;
-		// Skip return type tokens (pardef/DATATYPE keywords, possibly joined by
-		// '|' operators). Advance past any keyword that is NOT immediately followed
-		// by a Brackets node — that keyword is either a return type or part of a
-		// multi-type return; the keyword whose NEXT token IS a Brackets is the name.
-		while (scanIdx < list.size() && list[scanIdx]->type() == ParseType::Keyword)
-		{
-			if (scanIdx + 1 < list.size() && list[scanIdx + 1]->type() == ParseType::Brackets)
-				break; // this keyword is immediately before the brackets — it's the name
-			if (scanIdx + 1 < list.size() && list[scanIdx + 1]->type() == ParseType::Operator)
-				scanIdx += 2; // skip this keyword + the '|' separator and loop again
-			else
-				scanIdx++; // skip this return-type keyword and try the next
-		}
-
-		if (scanIdx < list.size() && list[scanIdx]->type() == ParseType::Keyword &&
-			scanIdx + 1 < list.size() && list[scanIdx + 1]->type() == ParseType::Brackets)
-		{
-			std::wstring prospectiveName = dynamic_cast<const ParseKeyword*>(list[scanIdx])->keyword();
-			if (prospectiveName != L"main")
-			{
-				_currentUserFunction = prospectiveName;
-				prescanSetUserFunction = true;
-			}
-		}
-	}
-
-	// replace the constant
-	{
-		std::vector<const BaseParse*> originalList(list);
-		list.clear();
-		if (!parseConstants(originalList, list))
-		{
-			if (prescanSetUserFunction)
-				_currentUserFunction.clear();
-			return false;
-		}
-	}
-
-	// Only clear here if our function-detection block below won't be setting
-	// it properly itself (e.g. this batch turned out not to actually be a
-	// function header after all, or parsing it failed before reaching that
-	// point) — the real, authoritative _currentUserFunction assignment
-	// happens inside _parseUserFunctionDefinition; this pre-scan value is
-	// only meant to cover the gap during this one parseConstants call.
-	if (prescanSetUserFunction)
-		_currentUserFunction.clear();
-
-	// ── Function definition / outside-function enforcement ────────────────────
-	// By here: brackets are grouped, $variables are ParseVariable, constants resolved.
-	if (!list.empty())
-	{
-		// If the list starts with { and we're waiting for the function body open brace
-		if (_inFunctionDef && _functionDefDepth == 0)
-		{
-			if (list.front()->type() == ParseType::Symbol &&
-				dynamic_cast<const ParseSymbol*>(list.front())->symbol() == SymbolType::StartBlock)
-			{
-				_functionDefDepth = 1;
-				// Consume the { and fall through to process any remaining tokens
-				delete list.front();
-				list.erase(list.begin());
-				if (list.empty())
-					return true;
-				// Fall through — rest of list is first statement in function body
-			}
-			else
-			{
-				_addError(ParseErrors::MissingFunctionBodyBrace, list.front());
-				return false;
-			}
-		}
-
-		// If the list starts with { and we're waiting for the sub body open brace
-		if (_inSubDef && _subDefDepth == 0)
-		{
-			if (!list.empty() && list.front()->type() == ParseType::Symbol &&
-				dynamic_cast<const ParseSymbol*>(list.front())->symbol() == SymbolType::StartBlock)
-			{
-				_subDefDepth = 1;
-				delete list.front();
-				list.erase(list.begin());
-				if (list.empty())
-					return true;
-				// Fall through — rest of list is first statement in sub body
-			}
-			else if (!list.empty())
-			{
-				_addError(ParseErrors::MissingSubBodyBrace, list.front());
-				return false;
-			}
-		}
-		// function keyword — parse the definition header
-		if (list.front()->type() == ParseType::Keyword &&
-			dynamic_cast<const ParseKeyword*>(list.front())->keyword() == L"function")
-		{
-			if (_inFunctionDef)
-			{
-				_addError(ParseErrors::NestedFunctionDefinition, list.front());
-				return false;
-			}
-			size_t lp = list.front()->linePos();
-			if (!_parseFunctionDefinition(list, lp))
-				return false;
-
-			// _parseFunctionDefinition has set _inFunctionDef/_inSubDef (and the
-			// corresponding depth) appropriately for either main or a
-			// non-main user function — now strip the header tokens from the
-			// list so the rest (opening { and any following code) can be
-			// processed normally.
-			// The header is: "function" [returnType] name brackets [{ ...]
-			while (!list.empty())
-			{
-				const BaseParse* front = list.front();
-				bool isBrackets = (front->type() == ParseType::Brackets);
-				delete front;
-				list.erase(list.begin());
-				if (isBrackets)
-					break; // brackets was the last header token — stop here
-			}
-
-			// If the list now starts with { consume it as the body open —
-			// depth tracking was already set correctly inside
-			// _parseFunctionDefinition/_parseUserFunctionDefinition above.
-			if (!list.empty() && list.front()->type() == ParseType::Symbol &&
-				dynamic_cast<const ParseSymbol*>(list.front())->symbol() == SymbolType::StartBlock)
-			{
-				delete list.front();
-				list.erase(list.begin());
-			}
-
-			// If nothing left, we're done
-			if (list.empty())
-				return true;
-
-			// Otherwise fall through — the rest of the list is the first
-			// statement inside the function body; process it normally below.
-		}
-
-		// sub keyword — syntax sugar for "name: ... endsub;". Subs are top-level
-		// constructs, siblings of "function main() {...}" — NOT nested inside it.
-		if (!list.empty() && list.front()->type() == ParseType::Keyword &&
-			dynamic_cast<const ParseKeyword*>(list.front())->keyword() == L"sub")
-		{
-			if (_inFunctionDef)
-			{
-				// "sub" found while still inside main's body/header — not allowed,
-				// subs must be declared outside the function entirely.
-				_addError(ParseErrors::NestedSubDefinition, list.front());
-				return false;
-			}
-			if (_inSubDef)
-			{
-				_addError(ParseErrors::NestedSubDefinition, list.front());
-				return false;
-			}
-			size_t lp = list.front()->linePos();
-			if (!_parseSubDefinition(list, lp))
-				return false;
-
-			// Strip the header tokens: "sub" name brackets [{ ...]
-			// Note: the name token was already pushed into _createdData by
-			// _addLabel() inside _parseSubDefinition — it must NOT be deleted
-			// here too, or it will be double-freed. Only the "sub" keyword and
-			// the (now-empty) brackets node are owned solely by this list.
-			delete list.front(); // "sub" keyword
-			list.erase(list.begin());
-			list.erase(list.begin()); // name token — ownership already transferred to _createdData
-			if (!list.empty() && list.front()->type() == ParseType::Brackets)
-			{
-				delete list.front();
-				list.erase(list.begin());
-			}
-
-			// If the list now starts with { consume it as the sub body open
-			if (!list.empty() && list.front()->type() == ParseType::Symbol &&
-				dynamic_cast<const ParseSymbol*>(list.front())->symbol() == SymbolType::StartBlock)
-			{
-				_subDefDepth = 1;
-				delete list.front();
-				list.erase(list.begin());
-			}
-
-			if (list.empty())
-				return true;
-
-			// Otherwise fall through — the rest of the list is the first
-			// statement inside the sub body; process it normally below.
-		}
-
-		// Outside both a function body and a sub body — only allow { waiting
-		// states (handled above), the "function"/"sub" keywords (handled
-		// above), and preprocessor directives (handled earlier in parseLine).
-		// Anything else here is genuinely misplaced code.
-		if (!_inFunctionDef && !_inSubDef)
-		{
-			_addError(ParseErrors::CodeOutsideFunction, list.front());
-			return false;
-		}
-
-		// Scan the list for { } tokens to track brace depth within the
-		// sub/function body. Must run AFTER header detection so _subDefDepth
-		// is already set to 1 (body level). Captures depth before updating
-		// so the sub-close check can distinguish a nested } from the real one.
-		// Skip during macro expansion — macro { } are while/if blocks, not
-		// function/sub depth; _expandMacro manages its own depth via its EndBlock
-		// handler and the _functionDefDepth/_subDefDepth decrements there.
-		int subDepthBeforeScan = _subDefDepth;
-		if (_inSubDef && _subDefDepth > 0 && !list.empty() && _macroCallNode == nullptr)
-		{
-			for (const BaseParse* p : list)
-			{
-				if (p->type() != ParseType::Symbol)
-					continue;
-				SymbolType sym = dynamic_cast<const ParseSymbol*>(p)->symbol();
-				if (sym == SymbolType::StartBlock)
-					_subDefDepth++;
-				else if (sym == SymbolType::EndBlock && _subDefDepth > 1)
-					_subDefDepth--;
-			}
-		}
-
-		// Same depth tracking for function main's body
-		int funcDepthBeforeScan = _functionDefDepth;
-		if (_inFunctionDef && _functionDefDepth > 0 && !list.empty() && _macroCallNode == nullptr)
-		{
-			for (const BaseParse* p : list)
-			{
-				if (p->type() != ParseType::Symbol)
-					continue;
-				SymbolType sym = dynamic_cast<const ParseSymbol*>(p)->symbol();
-				if (sym == SymbolType::StartBlock)
-					_functionDefDepth++;
-				else if (sym == SymbolType::EndBlock && _functionDefDepth > 1)
-					_functionDefDepth--;
-			}
-		}
-
-		// Detect the sub's closing } — replaced with an automatic "endsub;" call.
-		// Must be checked before the function-closing check below, since a sub
-		// is nested inside the function body and its brace closes first.
-		// Use subDepthBeforeScan == 1 — the depth BEFORE the scan updated it —
-		// so a lone } that was at depth 1 (the function's own level) is correctly
-		// identified even though the scan may have already decremented _subDefDepth.
-		// Keep _conditionStack.empty() as an additional guard for non-deferred bodies.
-		if (_inSubDef && subDepthBeforeScan == 1 &&
-			_macroParseStack.empty() &&
-			list.size() == 1 &&
-			list.front()->type() == ParseType::Symbol &&
-			dynamic_cast<const ParseSymbol*>(list.front())->symbol() == SymbolType::EndBlock &&
-			_conditionStack.empty())
-		{
-			const BaseParse* closingBrace = list.front();
-			list.clear();
-			_inSubDef = false;
-			_subDefDepth = 0;
-			_currentUserFunction.clear(); // no-op if this was a plain sub, not a user function
-
-			// Emit the equivalent of a bare "endsub;" call — same construction
-			// pattern used elsewhere for special keyword statements with no
-			// arguments (see parseFunctions' special-keyword handling).
-			const Function* endsubFunc = _data->findGlobalFunction(L"endsub");
-			if (endsubFunc)
-			{
-				ParseFunction* endsubCall = new ParseFunction(closingBrace->line(), L"endsub");
-				endsubCall->setFromParse(closingBrace);
-				ParseArguments* args = new ParseArguments(closingBrace->line());
-				endsubCall->setArguments(args);
-				_createdData.push_back(endsubCall);
-
-				if (!_prePassMode && !_mainCompleted)
-				{
-					// main hasn't closed yet — defer this call so it runs
-					// after main's commands, in order with the rest of the sub.
-					PendingSubAction action;
-					action.statement = { endsubCall };
-					_pendingSubActions.push_back(action);
-				}
-				else if (!_doGlobalFunction(endsubFunc, endsubCall, InlineState::Normal))
-				{
-					delete closingBrace;
-					return false;
-				}
-			}
-			delete closingBrace;
-			return true;
-		}
-
-		// Detect the function's closing } — it's a lone EndBlock when no
-		// while/if blocks are open (_conditionStack is empty) and no sub is open.
-		// Skip this check while inside a macro body — the } belongs to an inner
-		// block (if/while) inside the macro, not to the function itself.
-		if (_inFunctionDef && funcDepthBeforeScan == 1 && !_inSubDef &&
-			_macroParseStack.empty() &&
-			list.size() == 1 &&
-			list.front()->type() == ParseType::Symbol &&
-			dynamic_cast<const ParseSymbol*>(list.front())->symbol() == SymbolType::EndBlock &&
-			_conditionStack.empty())
-		{
-			// This } closes the function body
-			const BaseParse* closingBrace = list.front();
-			list.clear();
-			// Only insert the auto-return and run the type check during the real
-			// pass — during prepass nothing gets written to _currentScript, so
-			// ensureReturn would fire on an empty _functions list and incorrectly
-			// insert a return(null) as the very first compiled entry.
-			if (!_prePassMode)
-			{
-				_currentScript->ensureReturn();
-
-				if (_currentScript->ensureReturnWasInserted() &&
-					!_functionReturnTypes.empty() &&
-					_functionReturnTypes.find(DataTypes::Null) == _functionReturnTypes.end())
-				{
-					Warnings& warn = _addWarning(ParseWarnings::InvalidDataType, closingBrace);
-					warn.data.push_back(L"null");
-					warn.data.push_back(L"-1");
-					warn.data.push_back(_getDataTypesString({ DataTypes::Null }));
-					warn.data.push_back(_getDataTypesString(_functionReturnTypes));
-				}
-			}
-
-			delete closingBrace;
-			_inFunctionDef = false;
-			_functionDefDepth = 0;
-			_functionDefName.clear();
-			_functionReturnTypes.clear();
-			// Note: _anyLabelSeen is intentionally NOT reset here — labels/subs
-			// are global to the whole script file, not scoped to main alone.
-
-			// main has now fully closed — any sub blocks that appeared earlier
-			// in the source file were buffered rather than run immediately, so
-			// that main's compiled commands always come first in the output.
-			// Replay each action now, in original relative order.
-			_mainCompleted = true;
-			if (!_prePassMode && !_pendingSubActions.empty())
-			{
-				for (auto& action : _pendingSubActions)
-				{
-					if (action.label)
-					{
-						if (!_currentScript->addLabel(action.label))
-						{
-							_addError(ParseErrors::DuplicateLabel, action.label);
-							return false;
-						}
-					}
-					else if (action.assignTarget)
-					{
-						_emitMangledAssignment(action.assignTarget, action.assignValue);
-					}
-					else
-					{
-						if (!_runDataList(action.statement, true))
-							return false;
-						_currentScript->flushPostRun();
-					}
-				}
-				_pendingSubActions.clear();
-				_deferredLabelNames.clear();
-			}
-
-			return true;
-		}
-	}
+	if (!_parseFunctionDef(list))
+		return false;
 
 	// Desugar ++, --, +=, -=, *=, /= before any other processing
 	if (!_parseCompoundAssignment(list))
@@ -8081,6 +7704,399 @@ void CScriptParser::_errorArgumentDatatype(const ParseArguments* arguments, unsi
 }
 
 // ── Function definition parser ────────────────────────────────────────────────
+// Pre-scan for a function/sub header, run parseConstants, then handle all function/sub
+// definition and body-open/close logic. Called from _parseDataList between _parseNamespaces
+// and _parseCompoundAssignment.
+// Returns false on error. Returns true with list empty when the line is fully consumed.
+// Returns true with list non-empty when remaining tokens are the first body statement.
+bool CScriptParser::_parseFunctionDef(std::vector<const BaseParse*>& list)
+{
+	// ── Pre-scan for a local-scoped user function header ───────────────────────
+	// If this batch is "function [returnType] name(...) [{ first-statement...]"
+	// (header and the first body statement landed in the same accumulated
+	// list — e.g. when "{" was on the function's own line), parseConstants
+	// below would mangle the header's own tokens incorrectly AND fail to
+	// mangle the first statement's $variables, since _currentUserFunction
+	// isn't set until our function-detection block runs (which is AFTER
+	// parseConstants). Detect the header here, early, purely to set
+	// _currentUserFunction for the duration of this parseConstants call.
+	bool prescanSetUserFunction = false;
+	if (!list.empty() && list[0]->type() == ParseType::Keyword &&
+		dynamic_cast<const ParseKeyword*>(list[0])->keyword() == L"function" &&
+		_currentUserFunction.empty())
+	{
+		size_t scanIdx = 1;
+		// Skip return type tokens (pardef/DATATYPE keywords, possibly joined by
+		// '|' operators). Advance past any keyword that is NOT immediately followed
+		// by a Brackets node — that keyword is either a return type or part of a
+		// multi-type return; the keyword whose NEXT token IS a Brackets is the name.
+		while (scanIdx < list.size() && list[scanIdx]->type() == ParseType::Keyword)
+		{
+			if (scanIdx + 1 < list.size() && list[scanIdx + 1]->type() == ParseType::Brackets)
+				break; // this keyword is immediately before the brackets — it's the name
+			if (scanIdx + 1 < list.size() && list[scanIdx + 1]->type() == ParseType::Operator)
+				scanIdx += 2; // skip this keyword + the '|' separator and loop again
+			else
+				scanIdx++; // skip this return-type keyword and try the next
+		}
+
+		if (scanIdx < list.size() && list[scanIdx]->type() == ParseType::Keyword &&
+			scanIdx + 1 < list.size() && list[scanIdx + 1]->type() == ParseType::Brackets)
+		{
+			std::wstring prospectiveName = dynamic_cast<const ParseKeyword*>(list[scanIdx])->keyword();
+			if (prospectiveName != L"main")
+			{
+				_currentUserFunction = prospectiveName;
+				prescanSetUserFunction = true;
+			}
+		}
+	}
+
+	// replace the constant
+	{
+		std::vector<const BaseParse*> originalList(list);
+		list.clear();
+		if (!parseConstants(originalList, list))
+		{
+			if (prescanSetUserFunction)
+				_currentUserFunction.clear();
+			return false;
+		}
+	}
+
+	// Only clear here if our function-detection block below won't be setting
+	// it properly itself (e.g. this batch turned out not to actually be a
+	// function header after all, or parsing it failed before reaching that
+	// point) — the real, authoritative _currentUserFunction assignment
+	// happens inside _parseUserFunctionDefinition; this pre-scan value is
+	// only meant to cover the gap during this one parseConstants call.
+	if (prescanSetUserFunction)
+		_currentUserFunction.clear();
+
+	// ── Function definition / outside-function enforcement ────────────────────
+	// By here: brackets are grouped, $variables are ParseVariable, constants resolved.
+	if (!list.empty())
+	{
+		// If the list starts with { and we're waiting for the function body open brace
+		if (_inFunctionDef && _functionDefDepth == 0)
+		{
+			if (list.front()->type() == ParseType::Symbol &&
+				dynamic_cast<const ParseSymbol*>(list.front())->symbol() == SymbolType::StartBlock)
+			{
+				_functionDefDepth = 1;
+				// Consume the { and fall through to process any remaining tokens
+				delete list.front();
+				list.erase(list.begin());
+				if (list.empty())
+					return true;
+				// Fall through — rest of list is first statement in function body
+			}
+			else
+			{
+				_addError(ParseErrors::MissingFunctionBodyBrace, list.front());
+				return false;
+			}
+		}
+
+		// If the list starts with { and we're waiting for the sub body open brace
+		if (_inSubDef && _subDefDepth == 0)
+		{
+			if (!list.empty() && list.front()->type() == ParseType::Symbol &&
+				dynamic_cast<const ParseSymbol*>(list.front())->symbol() == SymbolType::StartBlock)
+			{
+				_subDefDepth = 1;
+				delete list.front();
+				list.erase(list.begin());
+				if (list.empty())
+					return true;
+				// Fall through — rest of list is first statement in sub body
+			}
+			else if (!list.empty())
+			{
+				_addError(ParseErrors::MissingSubBodyBrace, list.front());
+				return false;
+			}
+		}
+
+		// function keyword — parse the definition header
+		if (list.front()->type() == ParseType::Keyword &&
+			dynamic_cast<const ParseKeyword*>(list.front())->keyword() == L"function")
+		{
+			if (!_parseFunctionKeyword(list))
+				return false;
+			if (list.empty())
+				return true;
+			// Otherwise fall through — rest of list is first statement in function body.
+		}
+
+		// sub keyword — syntax sugar for "name: ... endsub;". Subs are top-level
+		// constructs, siblings of "function main() {...}" — NOT nested inside it.
+		if (!list.empty() && list.front()->type() == ParseType::Keyword &&
+			dynamic_cast<const ParseKeyword*>(list.front())->keyword() == L"sub")
+		{
+			if (!_parseSubKeyword(list))
+				return false;
+			if (list.empty())
+				return true;
+			// Otherwise fall through — rest of list is first statement in sub body.
+		}
+
+		// Outside both a function body and a sub body — only allow { waiting
+		// states (handled above), the "function"/"sub" keywords (handled
+		// above), and preprocessor directives (handled earlier in parseLine).
+		// Anything else here is genuinely misplaced code.
+		if (!_inFunctionDef && !_inSubDef)
+		{
+			_addError(ParseErrors::CodeOutsideFunction, list.front());
+			return false;
+		}
+
+		// Scan the list for { } tokens to track brace depth within the
+		// sub/function body. Must run AFTER header detection so _subDefDepth
+		// is already set to 1 (body level). Captures depth before updating
+		// so the sub-close check can distinguish a nested } from the real one.
+		// Skip during macro expansion — macro { } are while/if blocks, not
+		// function/sub depth; _expandMacro manages its own depth via its EndBlock
+		// handler and the _functionDefDepth/_subDefDepth decrements there.
+		int subDepthBeforeScan = _subDefDepth;
+		if (_inSubDef && _subDefDepth > 0 && !list.empty() && _macroCallNode == nullptr)
+		{
+			for (const BaseParse* p : list)
+			{
+				if (p->type() != ParseType::Symbol)
+					continue;
+				SymbolType sym = dynamic_cast<const ParseSymbol*>(p)->symbol();
+				if (sym == SymbolType::StartBlock)
+					_subDefDepth++;
+				else if (sym == SymbolType::EndBlock && _subDefDepth > 1)
+					_subDefDepth--;
+			}
+		}
+
+		// Same depth tracking for function main's body
+		int funcDepthBeforeScan = _functionDefDepth;
+		if (_inFunctionDef && _functionDefDepth > 0 && !list.empty() && _macroCallNode == nullptr)
+		{
+			for (const BaseParse* p : list)
+			{
+				if (p->type() != ParseType::Symbol)
+					continue;
+				SymbolType sym = dynamic_cast<const ParseSymbol*>(p)->symbol();
+				if (sym == SymbolType::StartBlock)
+					_functionDefDepth++;
+				else if (sym == SymbolType::EndBlock && _functionDefDepth > 1)
+					_functionDefDepth--;
+			}
+		}
+
+		// Detect the sub's closing } — replaced with an automatic "endsub;" call.
+		// Must be checked before the function-closing check below, since a sub
+		// is nested inside the function body and its brace closes first.
+		// Use subDepthBeforeScan == 1 — the depth BEFORE the scan updated it —
+		// so a lone } that was at depth 1 (the function's own level) is correctly
+		// identified even though the scan may have already decremented _subDefDepth.
+		// Keep _conditionStack.empty() as an additional guard for non-deferred bodies.
+		if (_inSubDef && subDepthBeforeScan == 1 &&
+			_macroParseStack.empty() &&
+			list.size() == 1 &&
+			list.front()->type() == ParseType::Symbol &&
+			dynamic_cast<const ParseSymbol*>(list.front())->symbol() == SymbolType::EndBlock &&
+			_conditionStack.empty())
+		{
+			const BaseParse* closingBrace = list.front();
+			list.clear();
+			_inSubDef = false;
+			_subDefDepth = 0;
+			_currentUserFunction.clear(); // no-op if this was a plain sub, not a user function
+
+			// Emit the equivalent of a bare "endsub;" call — same construction
+			// pattern used elsewhere for special keyword statements with no
+			// arguments (see parseFunctions' special-keyword handling).
+			const Function* endsubFunc = _data->findGlobalFunction(L"endsub");
+			if (endsubFunc)
+			{
+				ParseFunction* endsubCall = new ParseFunction(closingBrace->line(), L"endsub");
+				endsubCall->setFromParse(closingBrace);
+				ParseArguments* args = new ParseArguments(closingBrace->line());
+				endsubCall->setArguments(args);
+				_createdData.push_back(endsubCall);
+
+				if (!_prePassMode && !_mainCompleted)
+				{
+					// main hasn't closed yet — defer this call so it runs
+					// after main's commands, in order with the rest of the sub.
+					PendingSubAction action;
+					action.statement = { endsubCall };
+					_pendingSubActions.push_back(action);
+				}
+				else if (!_doGlobalFunction(endsubFunc, endsubCall, InlineState::Normal))
+				{
+					delete closingBrace;
+					return false;
+				}
+			}
+			delete closingBrace;
+			return true;
+		}
+
+		// Detect the function's closing } — it's a lone EndBlock when no
+		// while/if blocks are open (_conditionStack is empty) and no sub is open.
+		// Skip this check while inside a macro body — the } belongs to an inner
+		// block (if/while) inside the macro, not to the function itself.
+		if (_inFunctionDef && funcDepthBeforeScan == 1 && !_inSubDef &&
+			_macroParseStack.empty() &&
+			list.size() == 1 &&
+			list.front()->type() == ParseType::Symbol &&
+			dynamic_cast<const ParseSymbol*>(list.front())->symbol() == SymbolType::EndBlock &&
+			_conditionStack.empty())
+		{
+			// This } closes the function body
+			const BaseParse* closingBrace = list.front();
+			list.clear();
+			// Only insert the auto-return and run the type check during the real
+			// pass — during prepass nothing gets written to _currentScript, so
+			// ensureReturn would fire on an empty _functions list and incorrectly
+			// insert a return(null) as the very first compiled entry.
+			if (!_prePassMode)
+			{
+				_currentScript->ensureReturn();
+
+				if (_currentScript->ensureReturnWasInserted() &&
+					!_functionReturnTypes.empty() &&
+					_functionReturnTypes.find(DataTypes::Null) == _functionReturnTypes.end())
+				{
+					Warnings& warn = _addWarning(ParseWarnings::InvalidDataType, closingBrace);
+					warn.data.push_back(L"null");
+					warn.data.push_back(L"-1");
+					warn.data.push_back(_getDataTypesString({ DataTypes::Null }));
+					warn.data.push_back(_getDataTypesString(_functionReturnTypes));
+				}
+			}
+
+			delete closingBrace;
+			_inFunctionDef = false;
+			_functionDefDepth = 0;
+			_functionDefName.clear();
+			_functionReturnTypes.clear();
+			// Note: _anyLabelSeen is intentionally NOT reset here — labels/subs
+			// are global to the whole script file, not scoped to main alone.
+
+			// main has now fully closed — any sub blocks that appeared earlier
+			// in the source file were buffered rather than run immediately, so
+			// that main's compiled commands always come first in the output.
+			// Replay each action now, in original relative order.
+			_mainCompleted = true;
+			if (!_prePassMode && !_pendingSubActions.empty())
+			{
+				for (auto& action : _pendingSubActions)
+				{
+					if (action.label)
+					{
+						if (!_currentScript->addLabel(action.label))
+						{
+							_addError(ParseErrors::DuplicateLabel, action.label);
+							return false;
+						}
+					}
+					else if (action.assignTarget)
+					{
+						_emitMangledAssignment(action.assignTarget, action.assignValue);
+					}
+					else
+					{
+						if (!_runDataList(action.statement, true))
+							return false;
+						_currentScript->flushPostRun();
+					}
+				}
+				_pendingSubActions.clear();
+				_deferredLabelNames.clear();
+			}
+
+			return true;
+		}
+	}
+
+	return true;
+}
+
+// Handle a 'function' keyword at the front of the data list: validate nesting, call
+// _parseFunctionDefinition, strip the header tokens, and consume the opening { if present.
+// Returns false on error; on success, list contains any remaining items after the header.
+bool CScriptParser::_parseFunctionKeyword(std::vector<const BaseParse*>& list)
+{
+	if (_inFunctionDef)
+	{
+		_addError(ParseErrors::NestedFunctionDefinition, list.front());
+		return false;
+	}
+	size_t lp = list.front()->linePos();
+	if (!_parseFunctionDefinition(list, lp))
+		return false;
+
+	// Strip the header tokens: "function" [returnType] name brackets
+	while (!list.empty())
+	{
+		const BaseParse* front = list.front();
+		bool isBrackets = (front->type() == ParseType::Brackets);
+		delete front;
+		list.erase(list.begin());
+		if (isBrackets)
+			break; // brackets was the last header token
+	}
+
+	// Consume the opening { if present
+	if (!list.empty() && list.front()->type() == ParseType::Symbol &&
+		dynamic_cast<const ParseSymbol*>(list.front())->symbol() == SymbolType::StartBlock)
+	{
+		delete list.front();
+		list.erase(list.begin());
+	}
+
+	return true;
+}
+
+// Handle a 'sub' keyword at the front of the data list: validate nesting, call
+// _parseSubDefinition, strip the header tokens, and consume the opening { if present.
+// Returns false on error; on success, list contains any remaining items after the header.
+bool CScriptParser::_parseSubKeyword(std::vector<const BaseParse*>& list)
+{
+	if (_inFunctionDef)
+	{
+		_addError(ParseErrors::NestedSubDefinition, list.front());
+		return false;
+	}
+	if (_inSubDef)
+	{
+		_addError(ParseErrors::NestedSubDefinition, list.front());
+		return false;
+	}
+	size_t lp = list.front()->linePos();
+	if (!_parseSubDefinition(list, lp))
+		return false;
+
+	// Strip the header tokens: "sub" keyword, name token (ownership transferred), brackets
+	delete list.front(); // "sub" keyword
+	list.erase(list.begin());
+	list.erase(list.begin()); // name token — ownership already transferred to _createdData
+	if (!list.empty() && list.front()->type() == ParseType::Brackets)
+	{
+		delete list.front();
+		list.erase(list.begin());
+	}
+
+	// Consume the opening { if present
+	if (!list.empty() && list.front()->type() == ParseType::Symbol &&
+		dynamic_cast<const ParseSymbol*>(list.front())->symbol() == SymbolType::StartBlock)
+	{
+		_subDefDepth = 1;
+		delete list.front();
+		list.erase(list.begin());
+	}
+
+	return true;
+}
+
 // Handles: function [ReturnType] name(ParamType $param, ...) [  {  ]
 // Returns false on a parse error.
 bool CScriptParser::_parseFunctionDefinition(const std::vector<const BaseParse*>& list, size_t linePos)

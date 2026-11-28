@@ -266,6 +266,18 @@ namespace XScript {
 		const BaseParse* _resolveMacroReportNode(const BaseParse* parse) const;
 		bool _parseFunctionDefinition(const std::vector<const BaseParse*>& list, size_t linePos);
 		bool _parseSubDefinition(const std::vector<const BaseParse*>& list, size_t linePos);
+		// Handle a "function" / "sub" keyword at the front of the data list:
+		// validate nesting, call the matching definition parser, strip the
+		// header tokens, and consume the opening { if present.
+		// Pre-scan, parseConstants, and all function/sub header + body-open/close logic.
+		// Called from _parseDataList between _parseNamespaces and _parseCompoundAssignment.
+		// Returns false on error. list is empty on full consumption, non-empty when remaining
+		// tokens are the first body statement.
+		bool _parseFunctionDef(std::vector<const BaseParse*>& list);
+		// Returns false on error; on success, list contains any remaining items
+		// after the header (first statement of the body, or empty).
+		bool _parseFunctionKeyword(std::vector<const BaseParse*>& list);
+		bool _parseSubKeyword(std::vector<const BaseParse*>& list);
 
 		// User-defined local-scoped function support
 		std::wstring _mangleVarName(const std::wstring& varName, const std::wstring& funcName) const; // $x -> $x_fn.funcName
