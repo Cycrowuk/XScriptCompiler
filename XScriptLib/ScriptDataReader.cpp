@@ -8,7 +8,6 @@
 
 #include <sstream>
 #include <io.h>
-#include <windows.h>
 
 using namespace XScript;
 
@@ -119,6 +118,19 @@ bool ScriptDataReader::readData(const std::wstring& filename)
 
 	// read all the function data
 	_readFunctions(root_node);
+
+	// Populate command text strings from VFS page 2003.
+	// These are stored in the Function data so CScript can use them without VFS access.
+	if (vfsIsLoaded())
+	{
+		for (auto& func : _pData->_functionData)
+		{
+			if (func.name.empty())
+				continue; // skip empty/unused slots
+			if (VFSHelper_TextExists(language, 2003, static_cast<int>(func.id)))
+				func.commandText = VFSHelper_FindText(language, 2003, static_cast<int>(func.id));
+		}
+	}
 
 	// read all object commands
 	_readCommands(root_node, language, nullptr);
@@ -1094,15 +1106,8 @@ bool ScriptDataReader::_extractTypesFile(const std::wstring& file, std::vector<s
 		if (slash != std::wstring::npos)
 			baseName = file.substr(slash + 1);
 
-		// Place the temp file in the system temp directory so it never
-		// lingers in the working directory if the process is interrupted.
-		wchar_t tempDir[MAX_PATH];
-		DWORD tempDirLen = GetTempPathW(MAX_PATH, tempDir);
-		if (tempDirLen == 0 || tempDirLen >= MAX_PATH)
-			tempDir[0] = L'\0'; // fall back to current directory on failure
-
 		std::wstring vfsPath = L"types\\" + baseName;
-		tempFile = std::wstring(tempDir) + L"xscript_types_" + baseName;
+		tempFile = L"_temp_types_" + baseName;
 		std::wstring extracted = vfsExtractFile(vfsPath, tempFile);
 		if (!extracted.empty())
 			actualPath = extracted;

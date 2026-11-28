@@ -46,3 +46,6 @@ bool scanScriptFiles(const std::vector<std::wstring>& dirs, const std::wstring& 
 
 bool exportUDL(const std::wstring& udlFile, const std::wstring& autoFile);
 bool exportUDL(const std::string& udlFile, const std::string& autoFile);
+
+bool viewData(const std::wstring& dataFile);
+bool viewData(const std::string& dataFile);

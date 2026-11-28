@@ -28,12 +28,6 @@ CScriptData* g_scriptData;
 
 void setGameDir(const std::wstring& dir, const std::wstring& mod)
 {
-	// Route all VFS temp extractions to the system temp directory so no
-	// files are left behind in the working directory after builddata.
-	wchar_t tempDir[MAX_PATH];
-	if (GetTempPathW(MAX_PATH, tempDir) > 0)
-		VFSHelper_SetTempDir(tempDir);
-
 	VFSHelper_SetDir(dir.c_str(), mod.empty() ? nullptr : mod.c_str());
 	std::wcout << L"\tVirtualFileSystem loading from: " << dir << std::endl;
 	if (!mod.empty())
@@ -119,9 +113,6 @@ void displayWarning(const Warnings& warning)
 	case ParseWarnings::NullVariable:
 		std::cout << "- Variable '" << converter.to_bytes(warning.data[0]) << "' has not be initilised";
 		break;
-	case ParseWarnings::UnknownScript:
-		std::cout << "- Script '" << converter.to_bytes(warning.data[0]) << "' is not defined in the data file";
-		break;
 	case ParseWarnings::InvalidArrayValue:
 		std::cout << "- Array subscript '" << converter.to_bytes(warning.data[0]) << "' must be an integer";
 		if (!warning.data[1].empty())
@@ -191,7 +182,7 @@ int displayError(XScript::CScriptParser& parser, const std::wstring& line)
 		str << std::setw(12) << strm.str() << " ";
 
 		std::cout << "Compile Error [#" << static_cast<unsigned int>((*itr)->error()) << "]: " << str.str();
-
+	
 		switch ((*itr)->error())
 		{
 		case ParseErrors::InternalFunctionError:
@@ -357,96 +348,6 @@ int displayError(XScript::CScriptParser& parser, const std::wstring& line)
 			break;
 		case ParseErrors::AmbiguousObjectFunction:
 			std::cout << "- Ambiguous object function '" << converter.to_bytes((*itr)->data(0)) << "', unable to determine matching function: " << converter.to_bytes((*itr)->data(1));
-			break;
-		case ParseErrors::IncompleteLine:
-			std::cout << "- Incomplete line, expression or statement is not complete";
-			break;
-		case ParseErrors::InvalidFunctionDefinition:
-			std::cout << "- Invalid function definition";
-			break;
-		case ParseErrors::CodeOutsideFunction:
-			std::cout << "- Code found outside a function definition block";
-			break;
-		case ParseErrors::NestedFunctionDefinition:
-			std::cout << "- Nested function definition, 'function' keyword found inside an existing function";
-			break;
-		case ParseErrors::MissingFunctionBodyBrace:
-			std::cout << "- Missing opening '{' for function body";
-			break;
-		case ParseErrors::MissingFunctionName:
-			std::cout << "- Missing function name after 'function' keyword";
-			break;
-		case ParseErrors::MissingFunctionParameterList:
-			std::cout << "- Missing parameter list '(...)' after function name '" << converter.to_bytes((*itr)->data(0)) << "'";
-			break;
-		case ParseErrors::InvalidFunctionParameterType:
-			std::cout << "- Invalid parameter type '" << converter.to_bytes((*itr)->data(0)) << "' in function definition";
-			break;
-		case ParseErrors::MissingFunctionParameterVariable:
-			std::cout << "- Missing parameter variable after type '" << converter.to_bytes((*itr)->data(0)) << "'";
-			break;
-		case ParseErrors::DuplicateFunctionParameterName:
-			std::cout << "- Duplicate parameter name '" << converter.to_bytes((*itr)->data(0)) << "' in function definition";
-			break;
-		case ParseErrors::EndsubWithoutLabel:
-			std::cout << "- 'endsub' used before any label or sub has been defined";
-			break;
-		case ParseErrors::DuplicateLabel:
-			std::cout << "- Duplicate label or sub name '" << converter.to_bytes((*itr)->data(0)) << "'";
-			break;
-		case ParseErrors::MissingSubName:
-			std::cout << "- Missing sub name after 'sub' keyword";
-			break;
-		case ParseErrors::MissingSubParameterList:
-			std::cout << "- Missing '()' after sub name '" << converter.to_bytes((*itr)->data(0)) << "'";
-			break;
-		case ParseErrors::SubParametersNotAllowed:
-			std::cout << "- Sub '" << converter.to_bytes((*itr)->data(0)) << "' cannot take parameters";
-			break;
-		case ParseErrors::NestedSubDefinition:
-			std::cout << "- Nested sub definition, 'sub' keyword found inside an existing sub block";
-			break;
-		case ParseErrors::MissingSubBodyBrace:
-			std::cout << "- Missing opening '{' for sub body '" << converter.to_bytes((*itr)->data(0)) << "'";
-			break;
-		case ParseErrors::UserFunctionCallNotStandalone:
-			std::cout << "- User function '" << converter.to_bytes((*itr)->data(0)) << "' must be called as a standalone statement, not inside an expression";
-			break;
-		case ParseErrors::UserFunctionArgumentCountMismatch:
-			std::cout << "- User function '" << converter.to_bytes((*itr)->data(0)) << "' argument count mismatch (expected " << converter.to_bytes((*itr)->data(1)) << ", got " << converter.to_bytes((*itr)->data(2)) << ")";
-			break;
-		case ParseErrors::ReturnValueNotAllowed:
-			std::cout << "- 'return' with a value is not allowed here";
-			break;
-		case ParseErrors::DuplicateUserFunctionName:
-			std::cout << "- Duplicate user function name '" << converter.to_bytes((*itr)->data(0)) << "'";
-			break;
-		case ParseErrors::UserFunctionNameConflict:
-			std::cout << "- User function name '" << converter.to_bytes((*itr)->data(0)) << "' conflicts with an existing script command or constant";
-			break;
-		case ParseErrors::MissingObjectFunction:
-			std::cout << "- Missing object function name";
-			break;
-		case ParseErrors::MissingSpecialArgument:
-			std::cout << "- Missing special argument for function '" << converter.to_bytes((*itr)->data(0)) << "'";
-			break;
-		case ParseErrors::InvalidObject:
-			std::cout << "- Invalid object '" << converter.to_bytes((*itr)->data(0)) << "'";
-			break;
-		case ParseErrors::InvalidObjectDataType:
-			std::cout << "- Invalid object datatype for function '" << converter.to_bytes((*itr)->data(0)) << "'";
-			break;
-		case ParseErrors::InvalidSpecialArgument:
-			std::cout << "- Invalid special argument for function '" << converter.to_bytes((*itr)->data(0)) << "'";
-			break;
-		case ParseErrors::DataAfterFunction:
-			std::cout << "- Unexpected data after function call";
-			break;
-		case ParseErrors::InvalidString:
-			std::cout << "- Invalid string";
-			break;
-		case ParseErrors::InvalidDoubleCondition:
-			std::cout << "- Invalid double condition";
 			break;
 		}
 		std::cout << std::endl;
@@ -723,7 +624,7 @@ static bool _parseXsHeader(const std::wstring& path, CScriptData::ScriptDef& def
 			if (token[0] == L'$')
 			{
 				arg.pardef = static_cast<ParDef>(9); // VALUE
-				arg.name = token;
+				arg.name   = token;
 			}
 			else
 			{
@@ -731,14 +632,14 @@ static bool _parseXsHeader(const std::wstring& path, CScriptData::ScriptDef& def
 				size_t sp = token.find(L' ');
 				if (sp == std::wstring::npos) continue;
 				std::wstring pardefCode = token.substr(0, sp);
-				std::wstring varName = token.substr(sp + 1);
+				std::wstring varName    = token.substr(sp + 1);
 				varName.erase(0, varName.find_first_not_of(L" \t"));
 
 				const ParDefData* pd = g_scriptData->findParDefData(pardefCode);
 				if (pd)
 				{
 					arg.pardef = pd->id;
-					arg.name = varName;
+					arg.name   = varName;
 				}
 				else
 					continue; // unknown pardef — skip this arg
@@ -775,17 +676,17 @@ static bool _parseXmlArguments(const std::wstring& path, CScriptData::ScriptDef&
 
 	// Helper to get attribute value
 	auto attr = [](rapidxml::xml_node<wchar_t>* node, const wchar_t* name) -> std::wstring
-		{
-			if (!node) return L"";
-			auto* a = node->first_attribute(name);
-			return a ? std::wstring(a->value()) : L"";
-		};
+	{
+		if (!node) return L"";
+		auto* a = node->first_attribute(name);
+		return a ? std::wstring(a->value()) : L"";
+	};
 
 	// Helper: is this sval node an array?
 	auto isArray = [&](rapidxml::xml_node<wchar_t>* node) -> bool
-		{
-			return node && attr(node, L"type") == L"array";
-		};
+	{
+		return node && attr(node, L"type") == L"array";
+	};
 
 	try
 	{
@@ -853,7 +754,7 @@ static bool _parseXmlArguments(const std::wstring& path, CScriptData::ScriptDef&
 
 			CScriptData::ScriptArgDef arg;
 			arg.pardef = pd->id;
-			arg.desc = desc;
+			arg.desc   = desc;
 			// Match variable name by index from variables array
 			if (argIndex < static_cast<int>(varNames.size()))
 				arg.name = varNames[argIndex];
@@ -868,20 +769,20 @@ static bool _parseXmlArguments(const std::wstring& path, CScriptData::ScriptDef&
 	return true;
 }
 
-// ── Internal helper: scan one resolved directory ─────────────────────────────
-// xsNames tracks base names of .xs files seen across ALL directories so that
-// an .xml in a later directory is suppressed when an .xs with the same base
-// name was found in an earlier directory.
-// Returns the number of new script definitions registered.
-static unsigned int _scanOneDir(const std::wstring& workingDir, std::set<std::wstring>& xsNames)
+bool scanScriptFiles(const std::wstring& workingDir, const std::wstring& output)
 {
+	if (!g_scriptData)
+		return false;
+
 	std::wstring dir = workingDir.empty() ? L"." : workingDir;
+	// Ensure no trailing backslash issues
 	if (!dir.empty() && dir.back() != L'\\' && dir.back() != L'/')
 		dir += L'\\';
 
 	unsigned int found = 0;
 
 	// ── Step 1: scan .xs files ────────────────────────────────────────────────
+	std::set<std::wstring> xsNames; // base names of .xs files found (for dedup)
 	{
 		std::wstring pattern = dir + L"*.xs";
 		_wfinddata_t fd;
@@ -891,6 +792,7 @@ static unsigned int _scanOneDir(const std::wstring& workingDir, std::set<std::ws
 			do
 			{
 				std::wstring fname(fd.name);
+				// Strip .xs extension to get the base script name
 				std::wstring baseName = fname.substr(0, fname.size() - 3);
 				xsNames.insert(baseName);
 
@@ -902,12 +804,13 @@ static unsigned int _scanOneDir(const std::wstring& workingDir, std::set<std::ws
 					g_scriptData->addScript(def);
 					found++;
 				}
-			} while (_wfindnext(h, &fd) == 0);
+			}
+			while (_wfindnext(h, &fd) == 0);
 			_findclose(h);
 		}
 	}
 
-	// ── Step 2: scan .xml files where no .xs exists (in any dir so far) ───────
+	// ── Step 2: scan .xml files where no .xs exists ───────────────────────────
 	{
 		std::wstring pattern = dir + L"*.xml";
 		_wfinddata_t fd;
@@ -917,33 +820,25 @@ static unsigned int _scanOneDir(const std::wstring& workingDir, std::set<std::ws
 			do
 			{
 				std::wstring fname(fd.name);
+				// Strip .xml extension
 				std::wstring baseName = fname.substr(0, fname.size() - 4);
-				// Skip if any directory already provided a .xs for this name
+				// Skip if we already have a .xs version
 				if (xsNames.find(baseName) != xsNames.end()) continue;
 
 				CScriptData::ScriptDef def;
 				def.name = baseName;
+				// .xml-only: no return type available
 
 				if (_parseXmlArguments(dir + fname, def) && !def.args.empty())
 				{
 					g_scriptData->addScript(def);
 					found++;
 				}
-			} while (_wfindnext(h, &fd) == 0);
+			}
+			while (_wfindnext(h, &fd) == 0);
 			_findclose(h);
 		}
 	}
-
-	return found;
-}
-
-bool scanScriptFiles(const std::wstring& workingDir, const std::wstring& output)
-{
-	if (!g_scriptData)
-		return false;
-
-	std::set<std::wstring> xsNames;
-	unsigned int found = _scanOneDir(workingDir, xsNames);
 
 	std::cout << "\tRegistered " << found << " script definition(s)" << std::endl;
 
@@ -959,15 +854,69 @@ bool scanScriptFiles(const std::vector<std::wstring>& dirs, const std::wstring& 
 	if (!g_scriptData)
 		return false;
 
-	// xsNames is shared across all directories so .xs found in any dir
-	// suppresses an .xml of the same base name in any other dir.
-	std::set<std::wstring> xsNames;
-	unsigned int found = 0;
+	unsigned int totalFound = 0;
+	std::set<std::wstring> xsNames; // global dedup set across all directories
 
-	for (const auto& dir : dirs)
-		found += _scanOneDir(dir, xsNames);
+	for (size_t d = 0; d < dirs.size(); ++d)
+	{
+		std::wstring dir = dirs[d].empty() ? L"." : dirs[d];
+		if (!dir.empty() && dir.back() != L'\\' && dir.back() != L'/')
+			dir += L'\\';
 
-	std::cout << "\tRegistered " << found << " script definition(s)" << std::endl;
+		// ── Step 1: .xs files ────────────────────────────────────────────────
+		{
+			std::wstring pattern = dir + L"*.xs";
+			_wfinddata_t fd;
+			intptr_t h = _wfindfirst(pattern.c_str(), &fd);
+			if (h != -1)
+			{
+				do
+				{
+					std::wstring fname(fd.name);
+					std::wstring baseName = fname.substr(0, fname.size() - 3);
+					xsNames.insert(baseName);
+
+					CScriptData::ScriptDef def;
+					def.name = baseName;
+					if (_parseXsHeader(dir + fname, def))
+					{
+						g_scriptData->addScript(def);
+						totalFound++;
+					}
+				}
+				while (_wfindnext(h, &fd) == 0);
+				_findclose(h);
+			}
+		}
+
+		// ── Step 2: .xml files where no .xs exists ───────────────────────────
+		{
+			std::wstring pattern = dir + L"*.xml";
+			_wfinddata_t fd;
+			intptr_t h = _wfindfirst(pattern.c_str(), &fd);
+			if (h != -1)
+			{
+				do
+				{
+					std::wstring fname(fd.name);
+					std::wstring baseName = fname.substr(0, fname.size() - 4);
+					if (xsNames.find(baseName) != xsNames.end()) continue;
+
+					CScriptData::ScriptDef def;
+					def.name = baseName;
+					if (_parseXmlArguments(dir + fname, def) && !def.args.empty())
+					{
+						g_scriptData->addScript(def);
+						totalFound++;
+					}
+				}
+				while (_wfindnext(h, &fd) == 0);
+				_findclose(h);
+			}
+		}
+	}
+
+	std::cout << "\tRegistered " << totalFound << " script definition(s)" << std::endl;
 
 	if (output.empty())
 		return true;
@@ -991,4 +940,14 @@ bool exportUDL(const std::wstring& udlFile, const std::wstring& autoFile)
 bool exportUDL(const std::string& udlFile, const std::string& autoFile)
 {
 	return exportUDL(XScript::Utils::s2ws(udlFile), XScript::Utils::s2ws(autoFile));
+}
+
+bool viewData(const std::wstring& dataFile)
+{
+	XScript::CScriptData tmp;
+	return tmp.viewData(dataFile);
+}
+bool viewData(const std::string& dataFile)
+{
+	return viewData(XScript::Utils::s2ws(dataFile));
 }

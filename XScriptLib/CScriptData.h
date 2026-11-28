@@ -6,7 +6,7 @@
 #define SUBTYPE(typecode) ((typecode) & 0xFFFF)							/**< Get the subtype of a type code. */
 #define TYPECODE(maintype,subtype) (((maintype)<<16) | (subtype))		/**< Combine \a maintype and \a subtype in one integer. */
 
-#define DATAVERSION 2
+#define DATAVERSION 3
 
 // Forward declarations
 namespace XScript { class ParseArguments; }
@@ -242,6 +242,7 @@ namespace XScript
 			unsigned short returnType;
 			unsigned short returnCount;
 			unsigned char undefinedArgs;
+			unsigned short commandTextSize;
 		};
 		struct FunctionArgFileData
 		{
@@ -408,6 +409,7 @@ namespace XScript
 		bool saveData(const std::wstring& filename);
 		bool loadBinaryData(const std::wstring& filename);
 		bool loadData(const std::wstring& filename);
+		bool viewData(const std::wstring& filename) const;
 		void resetData();
 
 	private:

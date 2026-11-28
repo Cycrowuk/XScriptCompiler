@@ -97,6 +97,8 @@ int main(int argc, char *argv[])
         std::cout << "\t\t - Also scans each specified directory (current directory always included with --scan_scripts)" << std::endl;
         std::cout << "\t" << exe << " --load_data <datafile> --exportudl" << std::endl;
         std::cout << "\t\t - Exports notepad++ User Defined Language file" << std::endl;
+        std::cout << "\t" << exe << " --viewdata <data.dat>" << std::endl;
+        std::cout << "\t\t - Dumps the contents of a data file in human-readable form" << std::endl;
         return 0;
     }
 
@@ -112,6 +114,7 @@ int main(int argc, char *argv[])
             Decompile,
             BuildData,
             ExportUDL,
+            ViewData,
         };
 
         bool outputNeeded = false;
@@ -176,6 +179,12 @@ int main(int argc, char *argv[])
                 setType = CommandType::ExportUDL;
                 file = itr->second;
             }
+            else if (itr->first == "viewdata")
+            {
+                outputNeeded = false;
+                setType = CommandType::ViewData;
+                file = itr->second;
+            }
 
             if (setType != CommandType::None)
             {
@@ -201,9 +210,9 @@ int main(int argc, char *argv[])
         }
 
 #ifdef _DEBUG
-        loadXmlData("XML/x3fl.xml", data);
+       // loadXmlData("XML/x3fl.xml", data);
 #endif
-        if (type != CommandType::BuildData)
+        if (type != CommandType::BuildData && type != CommandType::ViewData)
         {
             std::cout << "Loading data file: " << data << "...  ";
             if (!loadData(data))
@@ -266,7 +275,7 @@ int main(int argc, char *argv[])
             std::cout << "\tXScript file: " << output << " has been written" << std::endl;
             break;
         case CommandType::BuildData:
-            std::cout << "Building new data file: " << file << "...  ";
+            std::cout << "Building new data file: " << file << "...  " << std::endl;
 
             // If a game directory is provided, initialise the VirtualFileSystem
             // so ScriptDataReader can extract game data files directly from it
@@ -322,6 +331,18 @@ int main(int argc, char *argv[])
             std::cout << "OK" << std::endl;
             std::cout << "\tAutocomplete file: xscript.xml written." << std::endl;
             std::cout << "\tUser Defined Language file: xscript_UDL.xml written." << std::endl;
+            break;
+        case CommandType::ViewData:
+            if (file.empty())
+            {
+                std::cout << "Syntax Error: --viewdata requires a data file path, e.g. --viewdata data.dat" << std::endl;
+                return 1;
+            }
+            if (!viewData(file))
+            {
+                std::cout << "FAILED" << std::endl;
+                return 1;
+            }
             break;
 
         default:

@@ -1,6 +1,9 @@
-﻿#include "pch.h"
+#include "pch.h"
 #include "CScript.h"
 #include "XScriptLib.h"
+#include <functional>
+#include <sstream>
+#include <cwctype>
 
 #include "BaseParse.h"
 #include "ParseFunction.h"
@@ -998,6 +1001,217 @@ void CScript::ensureReturn()
     _lastEnsureReturnInserted = true;
 }
 
+/*static*/ std::wstring CScript::_encodeSourceXml(const std::wstring& s)
+{
+    std::wstring r;
+    r.reserve(s.size() * 2);
+    for (wchar_t c : s)
+    {
+        switch (c)
+        {
+        case L'&': r += L"&amp;";  break;
+        case L'<': r += L"&lt;";   break;
+        case L'>': r += L"&gt;";   break;
+        case L' ': r += L"&#160;"; break;
+        default:   r += c;         break;
+        }
+    }
+    return r;
+}
+
+std::wstring CScript::_renderArgSourceText(const BaseParse* arg, bool isRetvar) const
+{
+    if (!arg)
+        return L"null";
+
+    switch (arg->type())
+    {
+    case ParseType::Variable:
+    {
+        const ParseVariable* v = dynamic_cast<const ParseVariable*>(arg);
+        std::wstring name = v->stringData();
+        if (isRetvar)
+            name += L" = ";
+        return name;
+    }
+    case ParseType::Condition:
+    {
+        const ParseCondition* cond = dynamic_cast<const ParseCondition*>(arg);
+        switch (cond->condition())
+        {
+        case Conditions::If:        return L"if ";
+        case Conditions::IfNot:     return L"if not ";
+        case Conditions::ElseIf:    return L"else if ";
+        case Conditions::ElseIfNot: return L"else if not ";
+        case Conditions::While:     return L"while ";
+        case Conditions::WhileNot:  return L"while not ";
+        case Conditions::Start:     return L"START ";
+        case Conditions::None:      return L"";
+        default:                    return L"";
+        }
+    }
+    case ParseType::Label:
+    {
+        const ParseLabel* lbl = dynamic_cast<const ParseLabel*>(arg);
+        return lbl ? lbl->label() : arg->stringData();
+    }
+    case ParseType::Operator:
+    {
+        const ParseOperator* op = dynamic_cast<const ParseOperator*>(arg);
+        if (op)
+        {
+            switch (op->operType())
+            {
+            case Operators::Add:           return L" + ";
+            case Operators::Subtract:      return L" - ";
+            case Operators::Multiple:      return L" * ";
+            case Operators::Divide:        return L" / ";
+            case Operators::Modulus:       return L" % ";
+            case Operators::Xor:           return L" ^ ";
+            case Operators::And:           return L" & ";
+            case Operators::Or:            return L" | ";
+            case Operators::BoolAnd:       return L" && ";
+            case Operators::BoolOr:        return L" || ";
+            case Operators::BoolNot:       return L"!";
+            case Operators::Not:           return L"~";
+            case Operators::Negate:        return L"-";
+            case Operators::Equals:        return L" == ";
+            case Operators::NotEquals:     return L" != ";
+            case Operators::Greater:       return L" > ";
+            case Operators::GreaterEquals: return L" >= ";
+            case Operators::Lesser:        return L" < ";
+            case Operators::LesserEquals:  return L" <= ";
+            case Operators::OpenBracket:   return L"(";
+            case Operators::CloseBracket:  return L")";
+            default:                       break;
+            }
+        }
+        break;
+    }
+    default:
+        break;
+    }
+
+    if (arg->dataType() == DataTypes::String)
+        return L"'" + arg->stringData() + L"'";
+
+    return arg->stringData();
+}
+
+std::wstring CScript::_generateSourceTextLine(
+    const ScriptFunction& func,
+    int depth,
+    const std::function<std::wstring(unsigned int)>& getCommandText) const
+{
+    std::wstring indent;
+    for (int i = 0; i < depth; ++i)
+        indent += L"&#160;";
+
+    const auto& args = func.arguments();
+    bool hasRetvar   = (func.retvarID >= 0);
+
+    // Expression command: retvar + infix expression spread
+    if (func.id == _pScriptData->expressionCommand())
+    {
+        std::wstring lineContent;
+        if (hasRetvar)
+        {
+            std::wstring retStr = _renderArgSourceText(args[func.retvarID], true);
+            if (!retStr.empty())
+                lineContent += L"<var>" + _encodeSourceXml(retStr) + L"</var>";
+        }
+        bool firstExprArg = true;
+        for (size_t i = 0; i < args.size(); ++i)
+        {
+            if (hasRetvar && static_cast<int>(i) == func.retvarID)
+                continue;
+            if (!firstExprArg)
+                lineContent += L"<text>&#160;</text>";
+            lineContent += L"<var>" + _encodeSourceXml(_renderArgSourceText(args[i], false)) + L"</var>";
+            firstExprArg = false;
+        }
+        return L"<line indent=\"" + indent + L"\">" + lineContent + L"</line>";
+    }
+
+    std::wstring tmpl = getCommandText(func.id);
+
+    if (tmpl.empty())
+    {
+        // No text page entry — use the function name if available, else cmd_N
+        const Function* fdata = _pScriptData->getFunction(func.id);
+        std::wstring label = (fdata && !fdata->name.empty())
+                           ? fdata->name
+                           : (L"cmd_" + std::to_wstring(func.id));
+        return L"<line indent=\"" + indent + L"\"><text>" + _encodeSourceXml(label) + L"</text></line>";
+    }
+
+    // Comment command (id=1)
+    if (func.id == 1)
+    {
+        std::wstring body = args.empty() ? L"" : _renderArgSourceText(args[0], false);
+        return L"<line indent=\"" + indent + L"\"><comment><text>*&#160;</text><var>"
+             + _encodeSourceXml(body) + L"</var></comment></line>";
+    }
+
+    // Split template on %N placeholders
+    struct Segment { bool isArg; std::wstring text; int argIdx; };
+    std::vector<Segment> segments;
+
+    size_t pos = 0;
+    while (pos < tmpl.size())
+    {
+        size_t pct = tmpl.find(L'%', pos);
+        if (pct == std::wstring::npos)
+        {
+            if (pos < tmpl.size())
+                segments.push_back({ false, tmpl.substr(pos), 0 });
+            break;
+        }
+        if (pct > pos)
+            segments.push_back({ false, tmpl.substr(pos, pct - pos), 0 });
+
+        size_t numStart = pct + 1;
+        size_t numEnd   = numStart;
+        while (numEnd < tmpl.size() && ::iswdigit(tmpl[numEnd]))
+            ++numEnd;
+
+        if (numEnd > numStart)
+        {
+            int idx = std::stoi(tmpl.substr(numStart, numEnd - numStart));
+            segments.push_back({ true, L"", idx });
+            pos = numEnd;
+        }
+        else
+        {
+            segments.push_back({ false, L"%", 0 });
+            pos = pct + 1;
+        }
+    }
+
+    std::wstring lineContent;
+    for (const auto& seg : segments)
+    {
+        if (!seg.isArg)
+        {
+            if (!seg.text.empty())
+                lineContent += L"<text>" + _encodeSourceXml(seg.text) + L"</text>";
+        }
+        else
+        {
+            size_t argIdx = static_cast<size_t>(seg.argIdx);
+            if (argIdx < args.size())
+            {
+                bool isRet = hasRetvar && (static_cast<int>(argIdx) == func.retvarID);
+                std::wstring rendered = _renderArgSourceText(args[argIdx], isRet);
+                if (!rendered.empty())
+                    lineContent += L"<var>" + _encodeSourceXml(rendered) + L"</var>";
+            }
+        }
+    }
+
+    return L"<line indent=\"" + indent + L"\">" + lineContent + L"</line>";
+}
+
 bool CScript::save(const std::wstring& file, const std::vector<Function>& functionData)
 {
     std::wofstream out;
@@ -1033,10 +1247,237 @@ bool CScript::save(const std::wstring& file, const std::vector<Function>& functi
         out << L"<argument index=\"" << i + 1 << L"\" name=\"" << _arguments[i].variable << L"\" type=\"" << _arguments[i].parDefName << L"\" desc=\"" << _arguments[i].description << L"\"/>" << std::endl;
     out << L"</arguments>" << std::endl;
 
-    // add the plain text as empty fields
+    // Generate sourcetext and sourceplaintext in one pass, then write both.
+    // sourceplaintext is the same content as sourcetext but as plain text (useful
+    // for reading the script in a text editor). Both are built into string streams
+    // first so sourceplaintext can be written before sourcetext in the XML.
+    std::wostringstream xmlLines;   // <line ...> elements for <sourcetext>
+    std::wostringstream plainLines; // plain-text lines for <sourceplaintext>
+    {
+        // Command text lookup: returns the template string for a given command id.
+        auto getCommandText = [&](unsigned int id) -> std::wstring {
+            const Function* f = _pScriptData->getFunction(id);
+            return (f && !f->commandText.empty()) ? f->commandText : L"";
+        };
+
+        // Helper: emit one line to both outputs.
+        // indent = number of spaces; xmlLine = full <line ...> element content (without newline).
+        // plainText = the decoded plain-text version of the same line.
+        auto emitLine = [&](int depth, const std::wstring& xmlLine, const std::wstring& plainText)
+        {
+            xmlLines << xmlLine << L"\n";
+            std::wstring pad(static_cast<size_t>(depth * 2), L' ');
+            plainLines << pad << plainText << L"\n";
+        };
+
+        // Compiler version comment — always first line
+        {
+            std::wstringstream vs;
+            vs << L"Compiled by XScript Compiler v" << XSCRIPT_VERSION;
+#ifdef XSCRIPT_BETA
+            vs << L" BETA";
+#endif
+            vs << L" - https://www.xpluginmanager.co.uk/xscript/";
+            std::wstring vstr = vs.str();
+            xmlLines << L"<line indent=\"\"><comment><text>*&#160;</text><var>"
+                     << _encodeSourceXml(vstr)
+                     << L"</var></comment></line>\n";
+            plainLines << L"* " << vstr << L"\n";
+        }
+
+        // Helper: strip XML tags and &#160; from a generated XML line to produce plain text.
+        // Removes <tag> and </tag>, replaces &#160; with space.
+        auto toPlain = [](const std::wstring& xml) -> std::wstring
+        {
+            std::wstring r;
+            r.reserve(xml.size());
+            size_t i = 0;
+            while (i < xml.size())
+            {
+                if (xml[i] == L'<')
+                {
+                    size_t end = xml.find(L'>', i);
+                    i = (end == std::wstring::npos) ? xml.size() : end + 1;
+                }
+                else if (i + 6 <= xml.size() && xml.substr(i, 6) == L"&#160;")
+                {
+                    r += L' ';
+                    i += 6;
+                }
+                else if (i + 5 <= xml.size() && xml.substr(i, 5) == L"&amp;")
+                {
+                    r += L'&';
+                    i += 5;
+                }
+                else if (i + 4 <= xml.size() && xml.substr(i, 4) == L"&lt;")
+                {
+                    r += L'<';
+                    i += 4;
+                }
+                else if (i + 4 <= xml.size() && xml.substr(i, 4) == L"&gt;")
+                {
+                    r += L'>';
+                    i += 4;
+                }
+                else
+                {
+                    r += xml[i++];
+                }
+            }
+            return r;
+        };
+
+        // Helper: extract just the content inside <line indent="...">...</line>
+        // then strip indent="..." from plain-text extraction (indent is in leading spaces already).
+        auto emitXmlAndPlain = [&](const std::wstring& xmlLine, int d)
+        {
+            xmlLines << xmlLine << L"\n";
+            // Extract content between first > and last <
+            size_t contentStart = xmlLine.find(L'>');
+            size_t contentEnd   = xmlLine.rfind(L'<');
+            std::wstring content = (contentStart != std::wstring::npos && contentEnd > contentStart)
+                                 ? xmlLine.substr(contentStart + 1, contentEnd - contentStart - 1)
+                                 : L"";
+            std::wstring pad(static_cast<size_t>(d * 2), L' ');
+            plainLines << pad << toPlain(content) << L"\n";
+        };
+
+        int depth = 0;
+
+        for (const auto& func : _functions)
+        {
+            // ---- end command: close one block level ----
+            if (func.id == _pScriptData->endCommand())
+            {
+                if (depth > 0) --depth;
+                std::wstring ind;
+                for (int i = 0; i < depth; ++i) ind += L"&#160;";
+                emitXmlAndPlain(L"<line indent=\"" + ind + L"\"><text>end</text></line>", depth);
+                continue;
+            }
+
+            // ---- else / else-if command ----
+            if (func.id == _pScriptData->elseCommand())
+            {
+                if (depth > 0) --depth;
+                std::wstring ind;
+                for (int i = 0; i < depth; ++i) ind += L"&#160;";
+
+                const auto& eArgs = func.arguments();
+                bool isElseIf = !eArgs.empty()
+                             && eArgs[0]->type() == ParseType::Condition
+                             && [&]{
+                                   const ParseCondition* c = dynamic_cast<const ParseCondition*>(eArgs[0]);
+                                   return c && (c->condition() == Conditions::ElseIf ||
+                                                c->condition() == Conditions::ElseIfNot);
+                                }();
+
+                if (!isElseIf)
+                {
+                    emitXmlAndPlain(L"<line indent=\"" + ind + L"\"><text>else</text></line>", depth);
+                }
+                else
+                {
+                    std::wstring lineContent;
+                    std::wstring condKeyword = _renderArgSourceText(eArgs[0], false);
+                    lineContent += L"<var>" + _encodeSourceXml(condKeyword) + L"</var>";
+                    for (size_t i = 1; i < eArgs.size(); ++i)
+                    {
+                        lineContent += L"<text>&#160;</text>";
+                        lineContent += L"<var>" + _encodeSourceXml(_renderArgSourceText(eArgs[i], false)) + L"</var>";
+                    }
+                    emitXmlAndPlain(L"<line indent=\"" + ind + L"\">" + lineContent + L"</line>", depth);
+                }
+
+                if (func.endBlock >= 0)
+                    ++depth;
+                continue;
+            }
+
+            // ---- hidden goto (internal continue/break target): skip ----
+            if (func.id == _pScriptData->hiddenGotoCommand())
+                continue;
+
+            // ---- goto: "goto label <name>" ----
+            if (func.id == _pScriptData->gotoCommand())
+            {
+                std::wstring ind;
+                for (int i = 0; i < depth; ++i) ind += L"&#160;";
+                std::wstring labelName;
+                if (!func.arguments().empty())
+                {
+                    if (func.firstArg()->type() == ParseType::Label)
+                    {
+                        const ParseLabel* lbl = dynamic_cast<const ParseLabel*>(func.firstArg());
+                        labelName = lbl ? lbl->label() : func.firstArg()->stringData();
+                    }
+                    else
+                        labelName = func.firstArg()->stringData();
+                }
+                emitXmlAndPlain(L"<line indent=\"" + ind + L"\"><text>goto&#160;label&#160;</text><var>"
+                    + _encodeSourceXml(labelName) + L"</var></line>", depth);
+                continue;
+            }
+
+            // ---- gosub: "gosub <name>" ----
+            if (func.id == _pScriptData->gosubCommand())
+            {
+                std::wstring ind;
+                for (int i = 0; i < depth; ++i) ind += L"&#160;";
+                std::wstring labelName;
+                if (!func.arguments().empty())
+                {
+                    if (func.firstArg()->type() == ParseType::Label)
+                    {
+                        const ParseLabel* lbl = dynamic_cast<const ParseLabel*>(func.firstArg());
+                        labelName = lbl ? lbl->label() : func.firstArg()->stringData();
+                    }
+                    else
+                        labelName = func.firstArg()->stringData();
+                }
+                emitXmlAndPlain(L"<line indent=\"" + ind + L"\"><text>gosub&#160;</text><var>"
+                    + _encodeSourceXml(labelName) + L"</var></line>", depth);
+                continue;
+            }
+
+            // ---- define label: "<name>:" ----
+            if (func.id == _pScriptData->defineLabelCommand())
+            {
+                std::wstring ind;
+                for (int i = 0; i < depth; ++i) ind += L"&#160;";
+                std::wstring labelName = func.arguments().empty()
+                                       ? L""
+                                       : func.firstArg()->stringData();
+                emitXmlAndPlain(L"<line indent=\"" + ind + L"\"><var>"
+                    + _encodeSourceXml(labelName) + L"</var><text>:</text></line>", depth);
+                continue;
+            }
+
+            // ---- all other commands: template-based rendering ----
+            emitXmlAndPlain(_generateSourceTextLine(func, depth, getCommandText), depth);
+
+            // Open a new indent block when this command's condition arg is a block condition
+            if (func.retvarID >= 0)
+            {
+                const BaseParse* retarg = func.retvarArgument();
+                if (retarg && retarg->type() == ParseType::Condition)
+                {
+                    const ParseCondition* cond = dynamic_cast<const ParseCondition*>(retarg);
+                    if (cond && cond->isBlock())
+                        ++depth;
+                }
+            }
+        }
+    }
+
+    // Write sourceplaintext first, then sourcetext
     out << L"<sourceplaintext>" << std::endl;
+    out << L"<![CDATA[" << std::endl;
+    out << plainLines.str();
+    out << L"]]>" << std::endl;
     out << L"</sourceplaintext>" << std::endl;
     out << L"<sourcetext>" << std::endl;
+    out << xmlLines.str();
     out << L"</sourcetext>" << std::endl;
 
     // now do the code array

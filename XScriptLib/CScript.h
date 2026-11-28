@@ -1,4 +1,5 @@
 #pragma once
+#include <functional>
 
 namespace XScript
 {
@@ -149,6 +150,10 @@ namespace XScript
 		std::vector<const BaseParse*> _convertToPostfixExpression(const std::vector<const BaseParse*>& list) const;
 		bool _isDatatypeString(DataTypes dt) const;
 		ScriptFunction* lastFunc();
+		std::wstring _renderArgSourceText(const BaseParse* arg, bool isRetvar) const;
+		static std::wstring _encodeSourceXml(const std::wstring& s);
+		std::wstring _generateSourceTextLine(const ScriptFunction& func, int depth,
+			const std::function<std::wstring(unsigned int)>& getCommandText) const;
 	};
 
 }
