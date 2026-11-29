@@ -2372,13 +2372,14 @@
 		<KeyWord name="Wing::White" func="no"/>
 		<KeyWord name="Xenon" func="no"/>
 		<KeyWord name="Yaki" func="no"/>
-		<KeyWord name="abbrevAdd" func="yes" descr="Adds a custom abbreviation mapping for the specified ID and value, with text page/ID and priority.">
+		<KeyWord name="abbrevAdd" func="yes" descr="Adds a custom abbreviation for the value in the category: a text and a description, each given as text page and text ID (read back by abbrevGetText / abbrevGetDesc).">
 			<Overload>
 				<Param name="NUMBER" descr="Abbreviation category ID"/>
 				<Param name="VALUE" descr="Value to map"/>
 				<Param name="NUMBER" descr="Text page ID"/>
 				<Param name="NUMBER" descr="Text ID"/>
-				<Param name="NUMBER" descr="Priority"/>
+				<Param name="NUMBER" descr="Description text page ID"/>
+				<Param name="NUMBER" descr="Description text ID"/>
 			</Overload>
 		</KeyWord>
 		<KeyWord name="abbrevGetDesc" func="yes" descr="Gets the abbreviation description text or ware for the specified category and value.">
@@ -3930,10 +3931,11 @@
 		</KeyWord>
 		<KeyWord name="convertGate" func="yes" descr="Converts the specified gate to a different type. Returns the new gate object on success.">
 			<Overload retVal="">
-				<Param name="WARPGATE" descr="Parameter 1"/>
+				<Param name="WARPGATE" descr="Gate to convert"/>
 				<Param name="NUMBER" descr="New gate type ID"/>
-				<Param name="VARBOOLEAN" descr="True to convert immediately, false to queue"/>
+				<Param name="VARBOOLEAN" descr="True to allow the conversion while the player is in another sector"/>
 				<Param name="SHIP" descr="Ship to use for the conversion sequence"/>
+				<Param name="VARBOOLEAN" descr="True to convert without closing the player's menus, as if the player were in another sector"/>
 			</Overload>
 		</KeyWord>
 		<KeyWord name="copyResupply" func="yes" descr="Copies the resupply settings from another ship to this ship.">
@@ -4526,6 +4528,7 @@
 		</KeyWord>
 		<KeyWord name="diplomacySetDefaultNotify" func="yes" descr="Enables or disables the default diplomacy completion notification.">
 			<Overload>
+				<Param name="VARBOOLEAN" descr="True to enable the notification"/>
 			</Overload>
 		</KeyWord>
 		<KeyWord name="diplomacySetDisabled" func="yes" descr="Enables or disables the entire diplomacy system.">
@@ -5374,7 +5377,6 @@
 				<Param name="VARSECTOR" descr="The sector to search from"/>
 				<Param name="STATIONSHIP" descr="The reference object"/>
 				<Param name="ARRAYTABLE" descr="The exclude array"/>
-				<Param name="WARE" descr="The resource ware"/>
 			</Overload>
 		</KeyWord>
 		<KeyWord name="findShip" func="yes" descr="Searches for ships within an object (sector, station, carrier) matching the given class, race, flags, reference object, count limit, and homebase. Returns a single ship or an array of ships.">
@@ -7424,9 +7426,10 @@
 			<Overload retVal="">
 			</Overload>
 		</KeyWord>
-		<KeyWord name="getSectorProducts" func="yes" descr="Gets an array of wares produced by stations in this sector. Pass true to include all wares, false for tradeable products only.">
+		<KeyWord name="getSectorProducts" func="yes" descr="Gets an array of the wares produced by the stations in this sector.">
 			<Overload retVal="">
-				<Param name="VARBOOLEAN" descr="True for all products, false for tradeable only"/>
+				<Param name="VARBOOLEAN" descr="True to include the player's own stations"/>
+				<Param name="VARBOOLEAN" descr="True to skip stations the player does not know"/>
 			</Overload>
 		</KeyWord>
 		<KeyWord name="getSectorResources" func="yes" descr="Gets an array of wares consumed as resources by stations in this sector.">
@@ -8246,10 +8249,12 @@
 		</KeyWord>
 		<KeyWord name="godAddExcludeProduct" func="yes" descr="Adds a product ware to the GOD engine exclusion list (will not build stations producing this).">
 			<Overload>
+				<Param name="WARE" descr="Product ware"/>
 			</Overload>
 		</KeyWord>
 		<KeyWord name="godAddExcludeResource" func="yes" descr="Adds a resource ware to the GOD engine exclusion list.">
 			<Overload>
+				<Param name="WARE" descr="Resource ware"/>
 			</Overload>
 		</KeyWord>
 		<KeyWord name="godAddExcludeSector" func="yes" descr="Adds a sector to the GOD engine exclusion list (no GOD stations will be built here).">
@@ -8285,12 +8290,12 @@
 				<Param name="TABLE" descr="Secondary resources table"/>
 			</Overload>
 		</KeyWord>
-		<KeyWord name="godGetExcludeProducts" func="yes" descr="Gets the array of product wares on the GOD engine exclusion list.">
-			<Overload>
+		<KeyWord name="godGetExcludeProducts" func="yes" descr="Gets the table of product wares on the GOD engine exclusion list.">
+			<Overload retVal="">
 			</Overload>
 		</KeyWord>
-		<KeyWord name="godGetExcludeResources" func="yes" descr="Gets the array of resource wares on the GOD engine exclusion list.">
-			<Overload>
+		<KeyWord name="godGetExcludeResources" func="yes" descr="Gets the table of resource wares on the GOD engine exclusion list.">
+			<Overload retVal="">
 			</Overload>
 		</KeyWord>
 		<KeyWord name="godGetExcludeSectors" func="yes" descr="Gets the array of sectors on the GOD engine exclusion list.">
@@ -8393,10 +8398,12 @@
 		</KeyWord>
 		<KeyWord name="godRemoveExcludeProduct" func="yes" descr="Removes a product ware from the GOD engine exclusion list.">
 			<Overload>
+				<Param name="WARE" descr="Product ware"/>
 			</Overload>
 		</KeyWord>
 		<KeyWord name="godRemoveExcludeResource" func="yes" descr="Removes a resource ware from the GOD engine exclusion list.">
 			<Overload>
+				<Param name="WARE" descr="Resource ware"/>
 			</Overload>
 		</KeyWord>
 		<KeyWord name="godRemoveExcludeSector" func="yes" descr="Removes a sector from the GOD engine exclusion list.">
@@ -8567,19 +8574,21 @@
 		</KeyWord>
 		<KeyWord name="hotkeyRegisterEventString" func="yes" descr="Registers a hotkey by display name string that fires a script event. Returns the hotkey handle.">
 			<Overload retVal="">
-				<Param name="VARSTRING" descr="Hotkey display name string"/>
-				<Param name="NUMBER" descr="Primary key code"/>
-				<Param name="NUMBER" descr="Modifier key flags"/>
-				<Param name="NUMBER" descr="Hotkey flags"/>
+				<Param name="VARSTRING" descr="Name of the script the hotkey calls"/>
+				<Param name="NUMBER" descr="Value stored with the hotkey"/>
+				<Param name="NUMBER" descr="Default key"/>
+				<Param name="NUMBER" descr="Text ID of the hotkey name"/>
+				<Param name="NUMBER" descr="Hotkey ID to reuse (1536 or above), 0 for a new one"/>
 			</Overload>
 		</KeyWord>
 		<KeyWord name="hotkeyRegisterMenuString" func="yes" descr="Registers a hotkey by display name string that opens a menu. Returns the hotkey handle.">
 			<Overload retVal="">
-				<Param name="VARSTRING" descr="Menu script display name string"/>
-				<Param name="NUMBER" descr="Primary key code"/>
-				<Param name="NUMBER" descr="Modifier key flags"/>
-				<Param name="NUMBER" descr="Hotkey flags"/>
-				<Param name="VARBOOLEAN" descr="True to show in hotkey list"/>
+				<Param name="VARSTRING" descr="Name of the menu script the hotkey calls"/>
+				<Param name="NUMBER" descr="Value stored with the hotkey"/>
+				<Param name="NUMBER" descr="Default key"/>
+				<Param name="NUMBER" descr="Text ID of the hotkey name"/>
+				<Param name="VARBOOLEAN" descr="Hotkey context: true for context 1022, false for context 2"/>
+				<Param name="NUMBER" descr="Hotkey ID to reuse (1536 or above), 0 for a new one"/>
 			</Overload>
 		</KeyWord>
 		<KeyWord name="hqAddBlueprint" func="yes" descr="Adds a ship or station blueprint to the player HQ, unlocking the ability to build that type.">
@@ -11670,6 +11679,7 @@
 		</KeyWord>
 		<KeyWord name="playerAddHonour" func="yes" descr="Adds honour points to the player's total.">
 			<Overload>
+				<Param name="NUMBER" descr="Honour points to add"/>
 			</Overload>
 		</KeyWord>
 		<KeyWord name="playerAddMoneyTransaction" func="yes" descr="Records a money transaction for the player with the specified parameters.">
@@ -11804,7 +11814,7 @@
 			</Overload>
 		</KeyWord>
 		<KeyWord name="playerGetHonour" func="yes" descr="Gets the player's current honour point total.">
-			<Overload>
+			<Overload retVal="">
 			</Overload>
 		</KeyWord>
 		<KeyWord name="playerGetIdleTime" func="yes" descr="Gets the duration in ms that the player has been idle.">
@@ -12038,6 +12048,7 @@
 		</KeyWord>
 		<KeyWord name="playerSetHonour" func="yes" descr="Sets the player's honour points directly.">
 			<Overload>
+				<Param name="NUMBER" descr="Honour points"/>
 			</Overload>
 		</KeyWord>
 		<KeyWord name="playerSetLFLTarget" func="yes" descr="Sets or clears this object as a player Long-range FLy-to target.">
@@ -12134,9 +12145,9 @@
 		</KeyWord>
 		<KeyWord name="raceAddFaceID" func="yes" descr="Adds a face ID to the specified race face pool.">
 			<Overload>
-				<Param name="NUMBER" descr="Race to add the face to"/>
-				<Param name="VARBOOLEAN" descr="Face ID to add"/>
-				<Param name="RACE" descr="True for female face pool, false for male"/>
+				<Param name="NUMBER" descr="Face ID to add"/>
+				<Param name="VARBOOLEAN" descr="True for the female face pool, false for male"/>
+				<Param name="RACE" descr="Race entry inside the pool (null = this race)"/>
 			</Overload>
 		</KeyWord>
 		<KeyWord name="raceAddFlags" func="yes" descr="Adds flags to the specified race's flags bitmask.">
@@ -12227,15 +12238,15 @@
 		</KeyWord>
 		<KeyWord name="raceGetFaceByID" func="yes" descr="Gets the face data for the specified face ID in the race face pool.">
 			<Overload retVal="">
-				<Param name="NUMBER" descr="Race to query"/>
-				<Param name="VARBOOLEAN" descr="Face ID to look up"/>
-				<Param name="RACE" descr="True for female pool, false for male"/>
+				<Param name="NUMBER" descr="Face index (taken modulo the pool size)"/>
+				<Param name="VARBOOLEAN" descr="True for the female face pool, false for male"/>
+				<Param name="RACE" descr="Race entry inside the pool (null = this race)"/>
 			</Overload>
 		</KeyWord>
 		<KeyWord name="raceGetFaces" func="yes" descr="Gets an array of all face IDs in the specified race face pool.">
 			<Overload retVal="">
-				<Param name="VARBOOLEAN" descr="Race to query"/>
-				<Param name="RACE" descr="True for female pool, false for male"/>
+				<Param name="VARBOOLEAN" descr="True for the female face pool, false for male"/>
+				<Param name="RACE" descr="Race entry inside the pool (null = this race)"/>
 			</Overload>
 		</KeyWord>
 		<KeyWord name="raceGetFlags" func="yes" descr="Gets the flags bitmask for the specified race.">
@@ -12496,9 +12507,9 @@
 		</KeyWord>
 		<KeyWord name="raceRemoveFaceID" func="yes" descr="Removes a face ID from the specified race face pool.">
 			<Overload>
-				<Param name="NUMBER" descr="Race to remove the face from"/>
-				<Param name="VARBOOLEAN" descr="Face ID to remove"/>
-				<Param name="RACE" descr="True for female pool, false for male"/>
+				<Param name="NUMBER" descr="Face ID to remove"/>
+				<Param name="VARBOOLEAN" descr="True for the female face pool, false for male"/>
+				<Param name="RACE" descr="Race entry inside the pool (null = this race)"/>
 			</Overload>
 		</KeyWord>
 		<KeyWord name="raceRemoveFlags" func="yes" descr="Removes flags from the specified race's flags bitmask.">
@@ -14458,6 +14469,7 @@
 		</KeyWord>
 		<KeyWord name="shipTypeGetClassCode" func="yes" descr="Gets the single-letter class code string for the specified ship type (e.g. M, L).">
 			<Overload retVal="">
+				<Param name="SHIPSTATIONTYPE" descr="Ship type"/>
 			</Overload>
 		</KeyWord>
 		<KeyWord name="shipTypeGetClassLongName" func="yes" descr="Gets the full class name string for the specified ship type.">
@@ -14915,6 +14927,8 @@
 				<Param name="NUMBER" descr="Turret slot index"/>
 				<Param name="VALUE" descr="Command parameter 1"/>
 				<Param name="VALUE" descr="Command parameter 2"/>
+				<Param name="VALUE" descr="Command parameter 3"/>
+				<Param name="VALUE" descr="Command parameter 4"/>
 			</Overload>
 		</KeyWord>
 		<KeyWord name="statGet" func="yes" descr="Gets the current value of a global game statistic counter.">
@@ -15128,9 +15142,10 @@
 				<Param name="VARSTRING" descr="Serialised object string"/>
 			</Overload>
 		</KeyWord>
-		<KeyWord name="stringTrim" func="yes" descr="Trims leading and trailing whitespace from a string and returns the result.">
+		<KeyWord name="stringTrim" func="yes" descr="Shortens the string with '...' so that it fits the given width in pixels in the HUD font (the game's CheckString). Returns the string unchanged if it already fits.">
 			<Overload retVal="">
-				<Param name="VARSTRING" descr="String to trim"/>
+				<Param name="VARSTRING" descr="String to shorten"/>
+				<Param name="NUMBER" descr="Maximum width in pixels"/>
 			</Overload>
 		</KeyWord>
 		<KeyWord name="stringTrimWhitespace" func="yes" descr="Trims leading and trailing whitespace from the string and returns the result.">

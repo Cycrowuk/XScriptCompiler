@@ -1273,7 +1273,7 @@ bool CScript::save(const std::wstring& file, const std::vector<Function>& functi
         // Compiler version comment — always first line
         {
             std::wstringstream vs;
-            vs << L"Compiled by XScript Compiler v" << XSCRIPT_VERSION;
+            vs << L"Compiled by XScript Compiler v" << XSCRIPT_VERSION_W;
 #ifdef XSCRIPT_BETA
             vs << L" BETA";
 #endif
@@ -1690,7 +1690,7 @@ bool CScript::save(const std::wstring& file, const std::vector<Function>& functi
     }
 
     std::wstringstream versionStream;
-    versionStream << L"Compiled by XScript Compiler v" << XSCRIPT_VERSION;
+    versionStream << L"Compiled by XScript Compiler v" << XSCRIPT_VERSION_W;
 #ifdef XSCRIPT_BETA
     versionStream << L" BETA";
 #endif

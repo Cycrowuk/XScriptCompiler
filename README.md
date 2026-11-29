@@ -1,5 +1,5 @@
 # XScript Compiler
-### Version 0.9 BETA
+### Version 1.0
 #### X3 Farnham's Legacy Script Compiler
 
 Website: https://www.xpluginmanager.co.uk/xscript/
@@ -14,7 +14,7 @@ XScript Compiler translates human-readable XScript source files (`.xs`) into the
 
 ## Requirements
 
-- `default_data.dat` (or `x3fl.dat`) — the compiled game data file containing all function definitions, constants, and datatypes. This file is generated from the `x3fl.xml` definition file using the data compiler.
+- A compiled game data file (`.dat`) — contains all function definitions, constants, and datatypes. Generated from one of the provided XML definition files using the data compiler. Pre-built data files for each supported game are included in the release.
 
 ---
 
@@ -26,6 +26,7 @@ XScriptCompiler.exe --load_data <datafile> --compile <input.xs> --out <output.xm
 XScriptCompiler.exe --builddata <x3fl.xml> --out <output.dat>
 XScriptCompiler.exe --builddata <x3fl.xml> --out <output.dat> --gamedir <x3fl_dir> --scan_scripts --working <scripts_dir>
 XScriptCompiler.exe --load_data <datafile> --decompile <input.xml> --out <output.xs>
+XScriptCompiler.exe --viewdata <datafile>
 ```
 
 ### Compile a script
@@ -38,7 +39,7 @@ XScriptCompiler.exe --load_data default_data.dat --compile myscript.xs --out mys
 
 | Argument | Description |
 |----------|-------------|
-| `--load_data <file>` | Path to the compiled game data file (`default_data.dat` or `x3fl.dat`) |
+| `--load_data <file>` | Path to the compiled game data file |
 | `--compile <file>` | Path to the XScript source file (`.xs`) to compile |
 | `--out <file>` | Path for the compiled XML script output |
 | `--define:NAME` | Pre-define a symbol for use with `#ifdef`. Multiple `--define:` arguments are supported. |
@@ -47,7 +48,7 @@ XScriptCompiler.exe --load_data default_data.dat --compile myscript.xs --out mys
 
 ### Build the data file
 
-Compiles `x3fl.xml` and the associated game data files into a binary `.dat` file. This must be done before compiling or decompiling scripts, and must be re-run whenever `x3fl.xml` is updated.
+Compiles a game definition XML file and the associated game data files into a binary `.dat` file. This must be done before compiling or decompiling scripts, and must be re-run whenever the definition XML is updated.
 
 ```
 XScriptCompiler.exe --builddata x3fl.xml --out default_data.dat
@@ -57,9 +58,9 @@ XScriptCompiler.exe --builddata x3fl.xml --out default_data.dat
 
 | Argument | Description |
 |----------|-------------|
-| `--builddata <file>` | Path to the XScript definition XML file (`x3fl.xml`) |
+| `--builddata <file>` | Path to the XScript definition XML file |
 | `--out <file>` | Path for the compiled binary data file output |
-| `--gamedir <dir>` | Path to the X3 Farnham's Legacy installation directory. When supplied, game data files (text files, ware type lists) are read directly from the game's `cat`/`dat` archives via the VirtualFileSystem — no manual `Data\` layout required. Use `--gamemod` to additionally layer a mod's `cat`/`dat` on top. |
+| `--gamedir <dir>` | Path to the game installation directory. When supplied, game data files (text files, ware type lists) are read directly from the game's `cat`/`dat` archives via the VirtualFileSystem — no manual `Data\` layout required. Use `--gamemod` to additionally layer a mod's `cat`/`dat` on top. |
 | `--gamemod <name>` | Name of a mod `cat`/`dat` file (without extension) to load on top of the base game archives when `--gamedir` is set. Allows the compiler to read files overridden or added by a mod (e.g. `--gamemod MyMod` loads `MyMod.cat`/`MyMod.dat` from the game directory). |
 | `--scan_scripts` | After building the data file, scan all `.xs` files in the working directory (and any `--working` directories) to register user-defined function argument and return types in the output `.dat`. |
 | `--working <dir>` | Additional directory to include when scanning `.xs` files with `--scan_scripts`. May be specified multiple times for multiple directories. |
@@ -71,7 +72,7 @@ When `--gamedir` is not specified the build process expects game data files to b
 | File | Description |
 |------|-------------|
 | `Data\0001-L044.xml` | Game text file — display names and descriptions for object commands and ware types |
-| `Data\<name>.txt` | Ware type files — one per `<WareType>` entry in `x3fl.xml` |
+| `Data\<name>.txt` | Ware type files — one per `<WareType>` entry in the definition XML |
 
 A typical manual directory layout:
 
@@ -83,7 +84,7 @@ Data\
     TShips.txt
     TDocks.txt
     TMissiles.txt
-    ... (other ware type files as referenced in x3fl.xml)
+    ... (other ware type files as referenced in the definition XML)
 ```
 
 **Using `--gamedir` (recommended):**
@@ -123,7 +124,38 @@ XScriptCompiler.exe --load_data default_data.dat --decompile myscript.xml --out 
 | `--out <file>` | Path for the XScript source output |
 | `--usenamespace` | Emit namespaced function calls (e.g. `Utils::random`) where a mapping exists |
 
-The decompiler outputs v0.8 syntax — scripts are wrapped in a `function main(...)` block with argument descriptions preserved as comments, and `#VERSION`/`#DESCRIPTION`/`#COMMAND` directives emitted before the function.
+The decompiler outputs scripts wrapped in a `function main(...)` block with argument descriptions preserved as comments, and `#VERSION`/`#DESCRIPTION`/`#COMMAND` directives emitted before the function.
+
+---
+
+### Inspect a data file
+
+Loads a compiled `.dat` file and prints its entire contents in human-readable form — useful for verifying what was built into a data file or debugging definition issues.
+
+```
+XScriptCompiler.exe --viewdata default_data.dat
+```
+
+**Arguments:**
+
+| Argument | Description |
+|----------|-------------|
+| `--viewdata <file>` | Path to the compiled binary data file to inspect |
+
+Output sections: game metadata, all functions with command text and descriptions, constants, constant groups, races, datatypes, pardefs, ware types, object command lists, global function name→id map, namespace functions, and special keywords.
+
+---
+
+## Game Data Files
+
+The release includes pre-built definition XML files for each supported X3 game. Build a `.dat` file from whichever matches your target game:
+
+| File | Game |
+|------|------|
+| `x3tc.xml` | X3 Terran Conflict |
+| `x3ap.xml` | X3 Albion Prelude |
+| `x3fl.xml` | X3 Farnham's Legacy |
+| `x3fl_up.xml` | X3 Farnham's Legacy — Unofficial Patch |
 
 ---
 
@@ -145,9 +177,9 @@ Errors prevent the output file from being written. Warnings are informational �
 
 ## Language Reference
 
-### Script Structure (v0.8)
+### Script Structure
 
-Every v0.8 XScript file follows this structure:
+Every XScript file follows this structure:
 
 ```xscript
 // Optional metadata directives — must appear before the function
@@ -289,9 +321,9 @@ $race = Xenon;                // top-level race constant
 
 ---
 
-### Function Main (v0.8)
+### Function Main
 
-`function main(...)` is the required script entry point, replacing the old `SetArgument()` pattern:
+`function main(...)` is the required script entry point:
 
 ```xscript
 #DESCRIPTION "My script"
@@ -308,7 +340,7 @@ The parameter list declares script arguments using pardef type names (`VARSECTOR
 
 ---
 
-### User-Defined Functions (v0.8)
+### User-Defined Functions
 
 Local-scoped functions define reusable routines with full variable isolation. All `$variables` inside a user function are private — the compiler mangles them automatically to `$var_fn.funcName` so they never collide with anything outside the function.
 
@@ -370,7 +402,7 @@ function DATATYPE_INT checkSector(VARSECTOR $sector)
 
 ---
 
-### Subs (v0.8 Block Syntax)
+### Subs
 
 Subs are top-level routines that share the global variable scope — they are the X3-native `label:`/`endsub;` mechanism wrapped in more readable syntax.
 
@@ -608,7 +640,7 @@ foreach($item, $myArray)
 }
 ```
 
-Macros expand at compile time to native XScript. Additional macros may be defined in `x3fl.xml` under `<Macros>`.
+Macros expand at compile time to native XScript. Additional macros may be defined in the game definition XML under `<Macros>`.
 
 Macros may be used freely inside `function` and `sub` bodies, including nested inside other control structures. The compiler correctly isolates macro expansion from the enclosing block depth tracking so that nested `foreach` loops and `foreach` inside a `sub` produce correct output.
 
@@ -642,7 +674,7 @@ The compiler tracks object types through assignments and function return values.
 
 A Visual Studio Code extension (`xscript-x3fl-extension.zip`) provides editor support for `.xs` files.
 
-**Features (v1.5.0):**
+**Features:**
 - Syntax highlighting — keywords (`function`, `sub`, `endsub`, `void`, `foreach`), function/sub definition headers, pardef return types, variables, operators, strings, preprocessor directives
 - Snippet completions — `function main`, `function`, `sub`, `foreach`, `if`, `while` structural templates with tab stops
 - IntelliSense — autocomplete for all ~2,500 functions, methods, properties, constants, namespaces, and macros; `scriptCheck` arguments show script-name completions
@@ -661,52 +693,22 @@ A Visual Studio Code extension (`xscript-x3fl-extension.zip`) provides editor su
 | `xscript.compiler.compileOnSave` | Set to `true` to compile automatically on every save |
 | `xscript.compiler.defines` | Array of symbols to pre-define, e.g. `["DEBUG", "PLATFORM_PC"]` |
 
-Place `default_data.dat` (or `x3fl.dat`) in your workspace root and the extension loads function definitions automatically on startup.
+Place the `.dat` file in your workspace root and the extension loads function definitions automatically on startup.
 
 ---
 
-## Version History
+## Feature Summary
 
-**0.9 BETA** — Current release
-- **`--gamedir` flag** — builddata can now read game data files (text pages, ware type lists) directly from the X3 Farnham's Legacy installation's `cat`/`dat` archives via the VirtualFileSystem; no manual `Data\` folder required
-- **`--gamemod <name>`** — name of a mod `cat`/`dat` file to layer on top of the base game archives when using `--gamedir`; allows the compiler to pick up files added or overridden by a mod
-- **`--scan_scripts` flag** — after building the data file, scans `.xs` files to register user-defined function argument and return types in the output `.dat`
-- **`--working <dir>` flag (multi-directory)** — specifies additional directories scanned by `--scan_scripts`; may be given multiple times; `.xs` files take priority over same-named `.xml` files across all directories
-- **`foreach` macro nested sub fix** — `foreach` (and other macros) now work correctly inside `sub` bodies and when nested inside other block structures; the compiler's block-depth tracking is correctly isolated from macro expansion
-- **`scriptCheck` and `allowNullObject` function argument flags** — functions can mark an argument as expecting a script name (`scriptCheck`) or accepting `call()` bare invocation (`allowNullObject`); the VS Code extension uses these for context-sensitive completions
-- **Dynamic text file scanning** — `--builddata` scans `Data\t\*-L044.xml` dynamically rather than using a hardcoded filename
-- **VS Code extension v1.5.0** — `foreach` snippet and highlighting; `scriptCheck` script-name completions; `addDefine` command; binary `.dat` loader (`binaryParser.ts`)
-
-**0.8 BETA** — Previous release
-- **`function main(...)` wrapper** — all scripts wrap their body in a `function main(...)` block; arguments declared as typed parameters; `#DESCRIPTION`, `#VERSION`, `#COMMAND` replace the equivalent runtime calls; `return(value)` at end of main
-- **User-defined local-scoped functions** — `function name(params) { ... }` with full variable isolation via automatic name mangling (`$var` → `$var_fn.name`); `return($x)` exits the function; forward declarations via prepass scan; recursion warning; name-collision checking against existing commands
-- **`sub name() { ... }` block syntax** — readable wrapper for native label/gosub/endsub; subs share the global variable scope; `endsub;` for early exit; correct output ordering regardless of source position relative to `main`
-- **Pardef-free parameters** — `function test($var)` defaults untyped parameters to `VALUE`
-- **`DATATYPE_*` constants in parameter lists** — accepted where an exact single-type pardef match exists
-- **Duplicate label/sub/function detection** — clear errors for name collisions across labels, subs, and user functions
-- **Decompiler updated** — output uses `function main(...)` syntax; argument descriptions preserved as comments; `#VERSION`/`#DESCRIPTION`/`#COMMAND` directives emitted before the function
-- **VS Code extension v1.4.0** — `function`/`sub`/`endsub`/`void` keyword highlighting; function and sub definition header patterns; structural snippet completions
-
-**0.7 BETA**
-- Double (chained) assignment
-- Function overloads/aliases — multiple functions sharing a name, resolved by argument count
-- Namespaces — `Utils::random(...)`, namespaced constants
-- Function macros — `foreach($value, $array) { ... }` and custom macros defined in `x3fl.xml`
-- `#datatype` preprocessor directive
-- Multi-line `#define` with `\` continuation
-- VS Code extension v1.3.0
-
-**0.6 BETA**
-- While loop condition re-evaluation with `++`/`--` and function calls
-- `break` and `continue` inside while loops
-- Nested function calls as arguments and in conditions
-- Post-increment in array subscripts
-- Preprocessor system — `#define`, `#ifdef`/`#ifndef`/`#elseif`/`#else`/`#endif`, `#include`
-- Script metadata — `#DESCRIPTION`, `#VERSION`, `#COMMAND`
-- Command-line `--define:NAME` flag
-
-**0.5 BETA**
-- Full XScript language — arrays, tables, compound assignment, namespace constants, object methods/properties
-- Two-pass compilation for correct type tracking across gosub/label boundaries
-- Object type propagation through assignments and function return values
-- DataType prefix support for mod-added commands (`SHIPCOMMAND_1000`)
+- **Full XScript language** — arrays, tables, compound assignment, namespace constants, object methods and properties, two-pass compilation for correct type tracking
+- **`function main(...)` entry point** — arguments declared as typed parameters; `#DESCRIPTION`, `#VERSION`, `#COMMAND` metadata directives; typed `return(value)`
+- **User-defined local-scoped functions** — `function name(params) { ... }` with full variable isolation via automatic name mangling; forward declarations; recursion warning; name-collision checking
+- **`sub name() { ... }` block syntax** — readable wrapper for native label/gosub/endsub; subs share global variable scope; `endsub;` for early exit
+- **Function overloads and namespaces** — multiple functions sharing a name resolved by argument count; `Utils::random(...)` and namespaced constants
+- **Function macros** — `foreach($value, $array) { ... }` and custom macros defined in the game definition XML; correct behaviour when nested or used inside subs
+- **Preprocessor** — `#define`/`#undef`, `#ifdef`/`#ifndef`/`#elseif`/`#else`/`#endif` with optional comparison operators, `#include`, `#datatype`, multi-line defines, command-line `--define:NAME`
+- **`scriptCheck` and `allowNullObject` function flags** — context-sensitive script-name completions in the VS Code extension; `call()` bare-invocation support
+- **`--gamedir` and `--gamemod`** — build the data file by reading text pages and ware type lists directly from the game's `cat`/`dat` archives; layer a mod's archives on top
+- **`--scan_scripts` and `--working`** — register user-defined function signatures in the output `.dat` by scanning `.xs` files across multiple directories
+- **Multi-game data files** — pre-made definition XML files for X3 Terran Conflict, X3 Albion Prelude, X3 Farnham's Legacy, and X3 Farnham's Legacy Unofficial Patch
+- **Decompiler** — converts compiled X3 XML scripts back to XScript source; `--usenamespace` for namespaced output
+- **VS Code extension** — syntax highlighting, IntelliSense, signature help, hover docs, error squiggles, compile on save, compile-time define command

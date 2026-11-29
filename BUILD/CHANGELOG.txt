@@ -1,57 +1,32 @@
-V0.2
-	Added PCK support for compiling/decompiling script files
-	Updated function data id 100-500
-
-v0.3
-	Updated function data id 500-600
-	Added namespaces to constants
-	Improved error messages for loading xml data
-
-v0.4
-	Updated function data id 600-900
-	Added properties
-
-v0.5	Updated all remaining function data
-	Added #define preprocessor
-	Added increment/decrement symbols (++/--)
-	Various compiling fixes
-	Improved variable warnings when using gosubs
-	Added support for Visual Studio Code
-
-v0.6
-	Improved inline while conditions including nested functions
-	Fixed inc/dec commands when used in nested conditions
-	Fixed post increment/decrement when mixed with nested calls
-	Fixed else if nested conditionals
-	Added Preprocessors conditionals, #ifdef, #elseif
-	Added Preprocessor metadata, #DESCRIPTION, #VERSION, #COMMAND
-	Added #include, to include other script files
-	Improved uninitialized variable checks
-
-v0.7
-	Fixed minus operator '-' correctly working as negative integer
-	Fixed nested if with incorrect "end"
-	Added chained assignment expression, ie $x = $y = 1;
-	Added function overloads, allowing multiple functions with the same name but different arguments
-	Added namespace support to functions
-	Added Macro support to data file
-	Added "foreach" macro
-	Added #datatype preprocessor to advise the compiler
-	Added multi-line #define statements using a trailing \
-
-v0.8
-	Fixed writing out labels to work with X-Studio
-	Fixed function overrides for object functions
-	Added main function (most code must be inside functions)
-	Added local-scoped functions
-	Added sub blocks
-	Updated decompiler to decompile to function blocks
-
-v0.9
-	Added --gamedir flag to load game data directly from cat/dat archives
-	Added --gamemod flag to layer a mod's cat/dat file on top of the base game archives
-	Added --scan_scripts flag to register user-defined function argument/return types in the data file
-	Added --working flag to specify additional directories for --scan_scripts (repeatable)
-	Fixed foreach macro not expanding correctly inside sub blocks
-	Fixed foreach macro not expanding correctly when nested inside other block structures
-	Updated VS Code extension to v1.5.0
+v1.0
+	Full XScript language compiler for X3 Farnham's Legacy
+	Compiles .xs source files to X3 XML script format
+	Decompiler to convert compiled XML scripts back to XScript source
+	function main(...) entry point with typed parameters and return type checking
+	Local-scoped user-defined functions with automatic variable name mangling
+	Sub blocks (sub name() { ... }) as readable wrappers for label/gosub/endsub
+	Function overloads — multiple functions sharing a name resolved by argument count
+	Namespace support for functions and constants
+	Object methods and properties, including getters and setters
+	Chained (double) assignment expressions ($x = $y = value)
+	Compound assignment operators (+=, -=, *=, /=, ++, --)
+	Arrays and tables with subscript expressions including post-increment
+	break and continue inside while loops
+	START modifier for fire-and-forget function calls
+	Macro support, including foreach($item, $array) { ... }
+	Macros correctly expand when nested or used inside sub blocks
+	Preprocessor: #define, #undef, #ifdef, #ifndef, #elseif, #else, #endif
+	Preprocessor comparisons in conditionals (==, !=, >, <, >=, <=)
+	Multi-line #define statements using a trailing backslash
+	#include to include other script files
+	#datatype hint to advise the compiler of a variable's type
+	#DESCRIPTION, #VERSION, #COMMAND metadata directives
+	Command-line --define:NAME to pre-define symbols at compile time
+	--gamedir flag to load game data directly from cat/dat archives
+	--gamemod flag to layer a mod's cat/dat file on top of the base game archives
+	--scan_scripts flag to register user-defined function argument/return types in the data file
+	--working flag to specify additional directories for --scan_scripts (repeatable)
+	Pre-made game definition XML files for X3 Terran Conflict, X3 Albion Prelude, X3 Farnham's Legacy, and X3 Farnham's Legacy Unofficial Patch
+	--viewdata flag to inspect the contents of a compiled .dat file in human-readable form
+	PCK support for compiling and decompiling script files
+	VS Code extension with syntax highlighting, IntelliSense, signature help, hover docs, error squiggles, compile on save, and compile-time define command

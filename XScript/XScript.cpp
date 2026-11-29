@@ -99,6 +99,8 @@ int main(int argc, char *argv[])
         std::cout << "\t\t - Prints verbose output: files used, section counts, commandText stats" << std::endl;
         std::cout << "\t" << exe << " --load_data <datafile> --exportudl" << std::endl;
         std::cout << "\t\t - Exports notepad++ User Defined Language file" << std::endl;
+        std::cout << "\t" << exe << " --viewdata <data.dat>" << std::endl;
+        std::cout << "\t\t - Prints the contents of a compiled data file in human-readable form" << std::endl;
         return 0;
     }
 
@@ -114,6 +116,7 @@ int main(int argc, char *argv[])
             Decompile,
             BuildData,
             ExportUDL,
+            ViewData,
         };
 
         bool outputNeeded = false;
@@ -181,6 +184,12 @@ int main(int argc, char *argv[])
                 setType = CommandType::ExportUDL;
                 file = itr->second;
             }
+            else if (itr->first == "viewdata")
+            {
+                outputNeeded = false;
+                setType = CommandType::ViewData;
+                file = itr->second;
+            }
 
             if (setType != CommandType::None)
             {
@@ -208,7 +217,7 @@ int main(int argc, char *argv[])
 #ifdef _DEBUG
        // loadXmlData("XML/x3fl.xml", data);
 #endif
-        if (type != CommandType::BuildData)
+        if (type != CommandType::BuildData && type != CommandType::ViewData)
         {
             std::cout << "Loading data file: " << data << "...  ";
             if (!loadData(data))
@@ -334,6 +343,10 @@ int main(int argc, char *argv[])
             std::cout << "OK" << std::endl;
             std::cout << "\tAutocomplete file: xscript.xml written." << std::endl;
             std::cout << "\tUser Defined Language file: xscript_UDL.xml written." << std::endl;
+            break;
+        case CommandType::ViewData:
+            if (!viewData(file))
+                return 1;
             break;
 
         default:
