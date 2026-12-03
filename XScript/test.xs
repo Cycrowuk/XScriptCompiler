@@ -159,6 +159,7 @@ function main(VARSECTOR $sector, SHIP $ship)
     $count--;
 
     // ── Arrays ───────────────────────────────────────────────
+	$array = array::alloc();
     $array[0] = 100;
     $array[1] = 200;
     $val = $array[0];

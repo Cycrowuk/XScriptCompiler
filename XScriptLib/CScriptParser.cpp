@@ -8759,8 +8759,12 @@ bool CScriptParser::_parseUserFunctionDefinition(const std::vector<const BasePar
 			else
 				(*_pVariables)[mangled] = { DataTypes::Unknown };
 		}
-		// The return variable is also local to this function's scope
-		(*_pVariables)[_userFunctionReturnVar(funcName)] = { DataTypes::Unknown };
+		// The return variable is also local to this function's scope.
+		// Use the declared return type so callers don't get a false-positive
+		// NullVariable warning when they assign the function's return value.
+		(*_pVariables)[_userFunctionReturnVar(funcName)] = returnDataTypes.empty()
+			? std::unordered_set<DataTypes>{ DataTypes::Unknown }
+			: returnDataTypes;
 	}
 
 	_currentUserFunction = funcName;
@@ -8792,8 +8796,11 @@ bool CScriptParser::_parseUserFunctionDefinition(const std::vector<const BasePar
 			(*_pVariables)[mangled] = { DataTypes::Unknown };
 		_mangledToOriginal[mangled] = p.name;
 	}
-	// Return variable is always considered "initialised" (we reset it to null at the top)
-	(*_pVariables)[_userFunctionReturnVar(funcName)] = { DataTypes::Unknown };
+	// Return variable is considered "initialised" (we reset it to null at the top).
+	// Use the declared return type so the real pass propagates it correctly.
+	(*_pVariables)[_userFunctionReturnVar(funcName)] = returnDataTypes.empty()
+		? std::unordered_set<DataTypes>{ DataTypes::Unknown }
+		: returnDataTypes;
 
 	// Emit the label and the return-variable reset, exactly as if the user
 	// had written "funcName:" then "$fn.funcName.return = null;" themselves.
@@ -9011,6 +9018,13 @@ bool CScriptParser::_expandUserFunctionCall(ParseFunction* function, const UserF
 
 		ParseVariable* target = const_cast<ParseVariable*>(function->returnVariable());
 		_emitMangledAssignment(target, returnSrc);
+
+		// Mark the caller's target variable as initialised with the function's
+		// declared return type, so _checkWarnings doesn't fire a false-positive
+		// NullVariable warning when the return value is used after the call.
+		(*_pVariables)[target->name()] = def.returnTypes.empty()
+			? std::unordered_set<DataTypes>{ DataTypes::Unknown }
+			: def.returnTypes;
 	}
 
 	// If we forced a block open, close it now that all our statements are in —
