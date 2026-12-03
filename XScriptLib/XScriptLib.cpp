@@ -384,6 +384,96 @@ int displayError(XScript::CScriptParser& parser, const std::wstring& line)
 		case ParseErrors::AmbiguousObjectFunction:
 			std::cout << "- Ambiguous object function '" << converter.to_bytes((*itr)->data(0)) << "', unable to determine matching function: " << converter.to_bytes((*itr)->data(1));
 			break;
+		case ParseErrors::MissingObjectFunction:
+			std::cout << "- Missing object function name";
+			break;
+		case ParseErrors::MissingSpecialArgument:
+			std::cout << "- Missing special argument for function '" << converter.to_bytes((*itr)->data(0)) << "'";
+			break;
+		case ParseErrors::InvalidObject:
+			std::cout << "- Invalid object '" << converter.to_bytes((*itr)->data(0)) << "'";
+			break;
+		case ParseErrors::InvalidObjectDataType:
+			std::cout << "- Invalid object datatype for function '" << converter.to_bytes((*itr)->data(0)) << "'";
+			break;
+		case ParseErrors::InvalidSpecialArgument:
+			std::cout << "- Invalid special argument for function '" << converter.to_bytes((*itr)->data(0)) << "'";
+			break;
+		case ParseErrors::DataAfterFunction:
+			std::cout << "- Unexpected data after function call";
+			break;
+		case ParseErrors::InvalidString:
+			std::cout << "- Invalid string";
+			break;
+		case ParseErrors::InvalidDoubleCondition:
+			std::cout << "- Invalid double condition";
+			break;
+		case ParseErrors::IncompleteLine:
+			std::cout << "- Incomplete line, expression or statement is not complete";
+			break;
+		case ParseErrors::InvalidFunctionDefinition:
+			std::cout << "- Invalid function definition";
+			break;
+		case ParseErrors::CodeOutsideFunction:
+			std::cout << "- Code found outside a function definition block";
+			break;
+		case ParseErrors::NestedFunctionDefinition:
+			std::cout << "- Nested function definition, 'function' keyword found inside an existing function";
+			break;
+		case ParseErrors::MissingFunctionBodyBrace:
+			std::cout << "- Missing opening '{' for function body";
+			break;
+		case ParseErrors::MissingFunctionName:
+			std::cout << "- Missing function name after 'function' keyword";
+			break;
+		case ParseErrors::MissingFunctionParameterList:
+			std::cout << "- Missing parameter list '(...)' after function name '" << converter.to_bytes((*itr)->data(0)) << "'";
+			break;
+		case ParseErrors::InvalidFunctionParameterType:
+			std::cout << "- Invalid parameter type '" << converter.to_bytes((*itr)->data(0)) << "' in function definition";
+			break;
+		case ParseErrors::MissingFunctionParameterVariable:
+			std::cout << "- Missing parameter variable after type '" << converter.to_bytes((*itr)->data(0)) << "'";
+			break;
+		case ParseErrors::DuplicateFunctionParameterName:
+			std::cout << "- Duplicate parameter name '" << converter.to_bytes((*itr)->data(0)) << "' in function definition";
+			break;
+		case ParseErrors::EndsubWithoutLabel:
+			std::cout << "- 'endsub' used before any label or sub has been defined";
+			break;
+		case ParseErrors::DuplicateLabel:
+			std::cout << "- Duplicate label or sub name '" << converter.to_bytes((*itr)->data(0)) << "'";
+			break;
+		case ParseErrors::MissingSubName:
+			std::cout << "- Missing sub name after 'sub' keyword";
+			break;
+		case ParseErrors::MissingSubParameterList:
+			std::cout << "- Missing '()' after sub name '" << converter.to_bytes((*itr)->data(0)) << "'";
+			break;
+		case ParseErrors::SubParametersNotAllowed:
+			std::cout << "- Sub '" << converter.to_bytes((*itr)->data(0)) << "' cannot take parameters";
+			break;
+		case ParseErrors::NestedSubDefinition:
+			std::cout << "- Nested sub definition, 'sub' keyword found inside an existing sub block";
+			break;
+		case ParseErrors::MissingSubBodyBrace:
+			std::cout << "- Missing opening '{' for sub body '" << converter.to_bytes((*itr)->data(0)) << "'";
+			break;
+		case ParseErrors::UserFunctionCallNotStandalone:
+			std::cout << "- User function '" << converter.to_bytes((*itr)->data(0)) << "' must be called as a standalone statement, not inside an expression";
+			break;
+		case ParseErrors::UserFunctionArgumentCountMismatch:
+			std::cout << "- User function '" << converter.to_bytes((*itr)->data(0)) << "' argument count mismatch (expected " << converter.to_bytes((*itr)->data(1)) << ", got " << converter.to_bytes((*itr)->data(2)) << ")";
+			break;
+		case ParseErrors::ReturnValueNotAllowed:
+			std::cout << "- 'return' with a value is not allowed here";
+			break;
+		case ParseErrors::DuplicateUserFunctionName:
+			std::cout << "- Duplicate user function name '" << converter.to_bytes((*itr)->data(0)) << "'";
+			break;
+		case ParseErrors::UserFunctionNameConflict:
+			std::cout << "- User function name '" << converter.to_bytes((*itr)->data(0)) << "' conflicts with an existing script command or constant";
+			break;
 		}
 		std::cout << std::endl;
 		std::cout << "\t" + sLine << std::endl;

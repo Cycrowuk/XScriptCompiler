@@ -93,6 +93,8 @@ int main(int argc, char *argv[])
         std::cout << "\t\t - Loads game data from the installation directory with a mod applied" << std::endl;
         std::cout << "\t" << exe << " --builddata <game.xml> --out <data.dat> --scan_scripts" << std::endl;
         std::cout << "\t\t - Builds data file and scans script files for argument/return type definitions" << std::endl;
+        std::cout << "\t" << exe << " --builddata <game.xml> --out <data.dat> --gamedir <path> --scan_scripts" << std::endl;
+        std::cout << "\t\t - Also scans gamedir/scripts automatically (current directory always included)" << std::endl;
         std::cout << "\t" << exe << " --builddata <game.xml> --out <data.dat> --scan_scripts --working <dir> [--working <dir2> ...]" << std::endl;
         std::cout << "\t\t - Also scans each specified directory (current directory always included with --scan_scripts)" << std::endl;
         std::cout << "\t" << exe << " --builddata <game.xml> --out <data.dat> [--gamedir <path>] --verbose" << std::endl;
@@ -100,7 +102,7 @@ int main(int argc, char *argv[])
         std::cout << "\t" << exe << " --load_data <datafile> --exportudl" << std::endl;
         std::cout << "\t\t - Exports notepad++ User Defined Language file" << std::endl;
         std::cout << "\t" << exe << " --viewdata <data.dat>" << std::endl;
-        std::cout << "\t\t - Prints the contents of a compiled data file in human-readable form" << std::endl;
+        std::cout << "\t\t - Dumps the contents of a data file in human-readable form" << std::endl;
         return 0;
     }
 
@@ -299,6 +301,9 @@ int main(int argc, char *argv[])
                 std::wstring wgameDir(gameDir.begin(), gameDir.end());
                 std::wstring wgameMod(gameMod.begin(), gameMod.end());
                 setGameDir(wgameDir, wgameMod);
+                std::cout << std::endl << "\tGame directory: " << gameDir << std::endl;
+                if (!gameMod.empty())
+                    std::cout << "\tGame mod: " << gameMod << std::endl;
             }
 
             if (!loadXmlData(file, output))
@@ -312,6 +317,7 @@ int main(int argc, char *argv[])
             // Scan script files for argument/return type information
             // Only runs when --scan_scripts is specified.
             // Always includes the current directory; --working adds extra directories.
+            // If --gamedir was provided, also scans gamedir/scripts automatically.
             if (scanScripts)
             {
                 // Build the directory list: current dir (L"") first, then each --working dir
@@ -320,11 +326,24 @@ int main(int argc, char *argv[])
                 for (const auto& d : workingDirs)
                     scanDirs.push_back(std::wstring(d.begin(), d.end()));
 
+                // If a game directory was specified, automatically include gamedir/scripts
+                std::string gameDirScripts;
+                if (!gameDir.empty())
+                {
+                    gameDirScripts = gameDir;
+                    if (gameDirScripts.back() != '/' && gameDirScripts.back() != '\\')
+                        gameDirScripts += '/';
+                    gameDirScripts += "scripts";
+                    scanDirs.push_back(std::wstring(gameDirScripts.begin(), gameDirScripts.end()));
+                }
+
                 std::wstring woutput(output.begin(), output.end());
 
                 std::cout << "Scanning script files in: current directory";
                 for (const auto& d : workingDirs)
                     std::cout << ", " << d;
+                if (!gameDirScripts.empty())
+                    std::cout << ", " << gameDirScripts;
                 std::cout << "..." << std::endl;
 
                 if (!scanScriptFiles(scanDirs, woutput))
@@ -345,8 +364,16 @@ int main(int argc, char *argv[])
             std::cout << "\tUser Defined Language file: xscript_UDL.xml written." << std::endl;
             break;
         case CommandType::ViewData:
-            if (!viewData(file))
+            if (file.empty())
+            {
+                std::cout << "Syntax Error: --viewdata requires a data file path, e.g. --viewdata data.dat" << std::endl;
                 return 1;
+            }
+            if (!viewData(file))
+            {
+                std::cout << "FAILED" << std::endl;
+                return 1;
+            }
             break;
 
         default:
