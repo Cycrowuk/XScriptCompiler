@@ -11168,7 +11168,7 @@
 			</Arguments>
 			<Example>$resources = $hq->hqGetRecycleResources(ShipType.M3, 1)</Example>
 		</Function>
-		<Function id="1733" name="tableAlloc" description="Allocates and returns a new empty table (key-value map).">
+		<Function id="1733" name="tableAlloc" namespace="table" namespaceAlias="alloc" description="Allocates and returns a new empty table (key-value map).">
 			<Arguments>
 				<ReturnValue type="return">
 					<ReturnValue>29</ReturnValue>

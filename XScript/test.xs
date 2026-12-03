@@ -168,6 +168,7 @@ function main(VARSECTOR $sector, SHIP $ship)
     $array[$count] = $result;
 
     // ── Tables ───────────────────────────────────────────────
+	$table = table::alloc();
     $table["key"]  = "value";
     $table[1]      = TRUE;
     $table[$count] = $result;

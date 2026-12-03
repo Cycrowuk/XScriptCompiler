@@ -215,7 +215,7 @@ int main(int argc, char *argv[])
         }
 
 #ifdef _DEBUG
-       // loadXmlData("XML/x3fl.xml", data);
+       loadXmlData("XML/x3fl_up.xml", data);
 #endif
         if (type != CommandType::BuildData && type != CommandType::ViewData)
         {
