@@ -1,4 +1,5 @@
 #include "pch.h"
+#include "linux_wfile.h"
 #include "CScript.h"
 #include "XScriptLib.h"
 #include <functional>
@@ -239,7 +240,9 @@ bool CScript::_addEndBlock(bool forceBlock)
     _forceEnd = false;
 
     if (!lastFunc())
+    {
         return false;
+    }
     int count = 0;
     for (auto itr = _functions.rbegin(); itr != _functions.rend(); itr++)
     {
@@ -249,12 +252,16 @@ bool CScript::_addEndBlock(bool forceBlock)
             {
                 const ParseCondition* cond = dynamic_cast<const ParseCondition*>(
                     itr->firstArg());
-                if (cond->condition() != Conditions::None && (cond->isBlock() || forceBlock))
+                bool firstArgIsWhile = (cond->condition() == Conditions::While || cond->condition() == Conditions::WhileNot);
+                bool firstArgMatch = cond->condition() != Conditions::None &&
+                    (cond->isBlock() || forceBlock) &&
+                    !(forceBlock && firstArgIsWhile);
+                if (firstArgMatch)
                 {
                     flushPostRun(); // flush before end so post-run appears inside the block
                     if (forceBlock && !cond->isBlock())
                         const_cast<ParseCondition*>(cond)->setBlock(true);
-                    const_cast<ParseCondition*>(cond)->setBlockCount(count);
+                    const_cast<ParseCondition*>(cond)->setBlockCount(count, "CScript-firstArg");
                     itr->endBlock = static_cast<int>(_functions.size());
                     _functions.push_back({ _pScriptData->endCommand(), nullptr });
                     _lastAddedIndex = static_cast<int>(_functions.size() - 1);
@@ -269,12 +276,19 @@ bool CScript::_addEndBlock(bool forceBlock)
                 {
                     const ParseCondition* cond = dynamic_cast<const ParseCondition*>(
                         parse);
-                    if (cond->condition() != Conditions::None && (cond->isBlock() || forceBlock))
+                    // When forceBlock is true, only close braceless non-while conditions.
+                    // Never force-close a While/WhileNot condition — only an explicit '}'
+                    // should close a while block.
+                    bool isWhileCond = (cond->condition() == Conditions::While || cond->condition() == Conditions::WhileNot);
+                    bool condMatch = cond->condition() != Conditions::None &&
+                        (cond->isBlock() || forceBlock) &&
+                        !(forceBlock && isWhileCond);
+                    if (condMatch)
                     {
                         flushPostRun(); // flush before end so post-run appears inside the block
                         if (forceBlock && !cond->isBlock())
                             const_cast<ParseCondition*>(cond)->setBlock(true);
-                        const_cast<ParseCondition*>(cond)->setBlockCount(count);
+                        const_cast<ParseCondition*>(cond)->setBlockCount(count, "CScript-retvar");
                         itr->endBlock = static_cast<int>(_functions.size());
                         _functions.push_back({ _pScriptData->endCommand(), nullptr });
                         _lastAddedIndex = static_cast<int>(_functions.size() - 1);
@@ -365,6 +379,12 @@ bool CScript::addEndBlock(bool forceBlock)
                         return true;
                     }
                 }
+                else
+                {
+                }
+            }
+            else
+            {
             }
         }
         ++count;
@@ -374,6 +394,7 @@ bool CScript::addEndBlock(bool forceBlock)
 
 void CScript::forceLastConditionBlock()
 {
+    int cnt = 0;
     for (auto itr = _functions.rbegin(); itr != _functions.rend(); itr++)
     {
         if (itr->endBlock == -1)
@@ -399,8 +420,28 @@ void CScript::forceLastConditionBlock()
                         return;
                     }
                 }
+                else
+                {
+                }
+            }
+            else
+            {
+                // No elseCmd and no retvarID:
+                // For `if (this->method())` the condition is attached directly to the
+                // ParseFunction via fn->condition(), not stored as a retvar argument.
+                // Check the ScriptFunction's function pointer for a condition.
+                if (itr->function && itr->function->condition())
+                {
+                    const ParseCondition* cond = itr->function->condition();
+                    if (cond->condition() != Conditions::None && !cond->isBlock())
+                    {
+                        const_cast<ParseCondition*>(cond)->setBlock(true);
+                        return;
+                    }
+                }
             }
         }
+        ++cnt;
     }
 }
 
@@ -636,7 +677,7 @@ bool CScript::finalise()
                     if (!cond->isBlock())
                     {
                         const_cast<ParseCondition*>(cond)->setBlock(true);
-                        const_cast<ParseCondition*>(cond)->setBlockCount(1);
+                        const_cast<ParseCondition*>(cond)->setBlockCount(1, "CScript-else-firstArg");
                         itr->endBlock = static_cast<int>(_functions.size() - std::distance(_functions.rbegin(), itr));
                         _functions.insert(_functions.begin() + itr->endBlock + 1, { _pScriptData->endCommand(), nullptr });
                         doneAny = true;
@@ -657,7 +698,7 @@ bool CScript::finalise()
                         if (hasElse && !cond->isBlock())
                         {
                             const_cast<ParseCondition*>(cond)->setBlock(true);
-                            const_cast<ParseCondition*>(cond)->setBlockCount(1);
+                            const_cast<ParseCondition*>(cond)->setBlockCount(1, "CScript-if-hasElse");
                         }
                         hasElse = false;
                     }
@@ -666,7 +707,7 @@ bool CScript::finalise()
                         if (!hasElse && itr->endBlock == -1 && !cond->isBlock())
                         {
                             const_cast<ParseCondition*>(cond)->setBlock(true);
-                            const_cast<ParseCondition*>(cond)->setBlockCount(1);
+                            const_cast<ParseCondition*>(cond)->setBlockCount(1, "CScript-elseif-noElse");
                             itr->endBlock = static_cast<int>(_functions.size() - std::distance(_functions.rbegin(), itr));
                             _functions.insert(_functions.begin() + itr->endBlock + 1, { _pScriptData->endCommand(), nullptr });
                             doneAny = true;
@@ -675,7 +716,7 @@ bool CScript::finalise()
                         else if (hasElse && !cond->isBlock())
                         {
                             const_cast<ParseCondition*>(cond)->setBlock(true);
-                            const_cast<ParseCondition*>(cond)->setBlockCount(1);
+                            const_cast<ParseCondition*>(cond)->setBlockCount(1, "CScript-elseif-hasElse");
                         }
 
                         hasElse = true;
@@ -685,7 +726,7 @@ bool CScript::finalise()
                         if (itr->endBlock == -1 && !cond->isBlock())
                         {
                             const_cast<ParseCondition*>(cond)->setBlock(true);
-                            const_cast<ParseCondition*>(cond)->setBlockCount(1);
+                            const_cast<ParseCondition*>(cond)->setBlockCount(1, "CScript-while");
                             itr->endBlock = static_cast<int>(_functions.size() - std::distance(_functions.rbegin(), itr));
                             _functions.insert(_functions.begin() + itr->endBlock + 1, { _pScriptData->endCommand(), nullptr });
                             doneAny = true;
@@ -1214,8 +1255,7 @@ std::wstring CScript::_generateSourceTextLine(
 
 bool CScript::save(const std::wstring& file, const std::vector<Function>& functionData)
 {
-    std::wofstream out;
-    out.open(file);
+    WOFSTREAM_OPEN(out, file);
 
     if (!out.is_open())
         return false;

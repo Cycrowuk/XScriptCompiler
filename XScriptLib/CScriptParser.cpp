@@ -1,4 +1,5 @@
 #include "pch.h"
+#include "linux_wfile.h"
 #include "CScriptParser.h"
 #include <fstream>
 
@@ -209,7 +210,7 @@ bool CScriptParser::includeFile(const std::wstring& filename)
 		}
 	}
 
-	std::wifstream infile(filename);
+	WIFSTREAM_OPEN(infile, filename);
 	if (!infile.is_open())
 	{
 		// Emit an error — we don't have a parse node here so use a minimal stub
@@ -399,9 +400,13 @@ bool CScriptParser::_expandMacro(const MacroData* macro, const std::vector<std::
 			// the conditionStack entry is popped immediately, and continue/break fail.
 			if (ok &&
 				(rlineIdx + 1 < routine.size()) &&
-				(routine[rlineIdx + 1].type == MacroRoutineLine::Type::StartBlock) &&
-				(_macroParseStack.empty() || !_macroParseStack.back()->isBlock()))
+				(routine[rlineIdx + 1].type == MacroRoutineLine::Type::StartBlock))
 			{
+				// Mark the most-recent pending expression with a condition as a block.
+				// This applies both at top-level AND when nested inside an outer macro body
+				// (e.g. if(...) { inside a while(TRUE) { ... }).  setBlock(true) is
+				// idempotent, so calling it on an already-marked condition is harmless.
+				bool markedInDataList = false;
 				for (int i = static_cast<int>(_currentDataList.size()) - 1; i >= 0; --i)
 				{
 					const BaseParse* item = _currentDataList[i];
@@ -413,10 +418,16 @@ bool CScriptParser::_expandMacro(const MacroData* macro, const std::vector<std::
 							const_cast<ParseCondition*>(
 								dynamic_cast<const ParseCondition*>(expr->condition())
 							)->setBlock(true);
+							markedInDataList = true;
 							break;
 						}
 					}
 				}
+				// Fallback: if the condition was already flushed to _functions (e.g. the
+				// if-expression was expanded from a nested macro routine and went through
+				// _parseDataList→_runDataList before this KEY FIX runs), mark it there.
+				if (!markedInDataList && _currentScript)
+					_currentScript->forceLastConditionBlock();
 			}
 			break;
 		}
@@ -452,6 +463,9 @@ bool CScriptParser::_expandMacro(const MacroData* macro, const std::vector<std::
 					startBrace->setLinePosition(linePos);
 					startBrace->setFile(_currentFile.empty() ? L"" : _currentFile.back());
 					_currentDataList.push_back(startBrace);
+				}
+				else
+				{
 				}
 			}
 			ok = true;
@@ -3609,6 +3623,10 @@ bool CScriptParser::_parseExpressions(const std::vector<const BaseParse*>& origi
 			}
 			else if (sym->symbol() == SymbolType::StartBlock)
 			{
+				if (previous && previous->type() == ParseType::Function)
+				{
+					const ParseFunction* dbgFn = dynamic_cast<const ParseFunction*>(previous);
+				}
 				if (previous && (previous->type() == ParseType::Function || previous->type() == ParseType::Array))
 				{
 					// If previous is a post-run function (e.g. inc from $i++), the condition
@@ -3669,18 +3687,75 @@ bool CScriptParser::_parseExpressions(const std::vector<const BaseParse*>& origi
 					}
 					else
 					{
-						if (expression->size() == 0 && !parseList.empty() && parseList.back() == expression)
+						// 'previous' is a Function/Array token but NOT a post-run function and
+						// NOT an else/elseif. This happens when the if-expression was finalized
+						// before { is encountered (e.g. `if (this->isInActiveSector())` on one
+						// line, then `{` on the next). The condition lives in the most recently
+						// finalized expression in parseList.  Search for it and call setBlock.
+						bool foundCondInList = false;
+						for (int pi = static_cast<int>(parseList.size()) - 1; pi >= 0; pi--)
 						{
-							if (!parseList.empty() && parseList.back()->type() == ParseType::Expression)
+							if (parseList[pi]->type() == ParseType::Expression)
 							{
-								parseList.pop_back();
-								delete expression;
-								expression = const_cast<ParseExpression*>(dynamic_cast<const ParseExpression*>(parseList.back()));
+								const ParseExpression* candidate = dynamic_cast<const ParseExpression*>(parseList[pi]);
+								if (candidate->condition())
+								{
+									const_cast<ParseCondition*>(candidate->condition())->setBlock(true);
+									finalise(const_cast<ParseExpression*>(candidate));
+									foundCondInList = true;
+									break;
+								}
 							}
 						}
-						expression->addParse(const_cast<BaseParse*>(parse));
-						finalise(expression);
-						expression = NULL;
+						if (!foundCondInList)
+						{
+							// No Expression-with-condition in parseList yet, but the if-condition
+							// may be attached directly to a Function (e.g. `if (this->method())` →
+							// parseFunctions produces a Function whose condition() is the if-cond).
+							// Search parseList for such a Function and call setBlock(true) on it.
+							bool foundCondInFunc = false;
+							for (int pi = static_cast<int>(parseList.size()) - 1; pi >= 0; pi--)
+							{
+								if (parseList[pi]->type() == ParseType::Expression)
+								{
+									const ParseExpression* candExpr = dynamic_cast<const ParseExpression*>(parseList[pi]);
+									for (const auto* item : candExpr->list())
+									{
+										if (item->type() == ParseType::Function)
+										{
+											const ParseFunction* fn = dynamic_cast<const ParseFunction*>(item);
+											if (fn && fn->condition())
+											{
+												const_cast<ParseCondition*>(fn->condition())->setBlock(true);
+												foundCondInFunc = true;
+												break;
+											}
+										}
+									}
+									if (foundCondInFunc)
+										break;
+								}
+							}
+							if (!foundCondInFunc)
+							{
+								// Last resort: preserve { as a raw symbol in parseList so
+								// _runDataList → _runParse can handle it via forceLastConditionBlock.
+								if (expression && expression->size() == 0 &&
+									!parseList.empty() && parseList.back() == expression)
+								{
+									parseList.pop_back();
+									delete expression;
+									expression = nullptr;
+								}
+								parseList.push_back(const_cast<BaseParse*>(parse));
+								parse = NULL;
+								expression = nullptr;
+								previous = sym;
+								continue;
+							}
+						}
+						delete parse;
+						parse = NULL;
 					}
 				}
 				else if (previous && previous->type() == ParseType::Expression)
@@ -3688,8 +3763,29 @@ bool CScriptParser::_parseExpressions(const std::vector<const BaseParse*>& origi
 					const ParseExpression* expr = dynamic_cast<const ParseExpression*>(previous);
 					if (expr->condition())
 					{
-						const_cast<ParseCondition*>(expr->condition())->setBlock(true);
-						finalise(const_cast<ParseExpression*>(expr));
+						// Guard against stale 'previous' pointers. After an inner while (or
+						// any block) closes and control returns to the outer _parseExpressions
+						// call, 'previous' may still point to an expression from the inner
+						// block's parseList — which is no longer the current parseList.
+						// Calling setBlock(true) on a stale expr corrupts block tracking.
+						// A valid 'previous' must be a member of the current parseList.
+						bool exprInList = false;
+						for (const auto* item : parseList)
+						{
+							if (item == expr)
+							{
+								exprInList = true;
+								break;
+							}
+						}
+						if (exprInList)
+						{
+							const_cast<ParseCondition*>(expr->condition())->setBlock(true);
+							finalise(const_cast<ParseExpression*>(expr));
+						}
+						else
+						{
+						}
 					}
 					delete parse;
 					parse = NULL;
@@ -3702,6 +3798,30 @@ bool CScriptParser::_parseExpressions(const std::vector<const BaseParse*>& origi
 					parseList.push_back(expression);
 					delete parse;
 					parse = NULL;
+				}
+				else
+				{
+					// A lone { with no preceding condition in this parseLine batch means the
+					// if/while-condition and its { arrived in separate parseLine calls
+					// (e.g. the condition on line N and { on line N+1).
+					// Preserve { as a raw ParseSymbol in parseList so it flows through to
+					// _currentDataList and reaches _runDataList → _runParse StartBlock,
+					// which will find the preceding condition expression and call setBlock(true).
+					// Without this, the { is discarded and addEndBlock(false) fails (Error #5).
+					// Mirror the } EndBlock handling: discard any empty in-progress expression,
+					// keep { as a raw symbol, clear expression/previous.
+					if (expression && expression->size() == 0 &&
+						!parseList.empty() && parseList.back() == expression)
+					{
+						parseList.pop_back();
+						delete expression;
+						expression = nullptr;
+					}
+					parseList.push_back(const_cast<BaseParse*>(parse));
+					parse = NULL;
+					expression = nullptr;
+					previous = sym;
+					continue;
 				}
 
 				previous = parse;
@@ -3938,6 +4058,17 @@ bool CScriptParser::_parseExpressions(const std::vector<const BaseParse*>& origi
 		finalise(expression);
 
 	// check for multiple line expression for if
+	for (size_t _dbgi = 0; _dbgi < parseList.size(); ++_dbgi)
+	{
+		const BaseParse* _dbgp = parseList[_dbgi];
+		const char* _dbgt = "other";
+		if (_dbgp->type() == ParseType::Expression) {
+			const ParseExpression* _dbge = dynamic_cast<const ParseExpression*>(_dbgp);
+		} else if (_dbgp->type() == ParseType::Symbol) {
+			_dbgt = "Symbol";
+		} else {
+		}
+	}
 	if (parseList.size() > 1)
 	{
 		std::vector<const BaseParse*> list(parseList);
@@ -3953,10 +4084,12 @@ bool CScriptParser::_parseExpressions(const std::vector<const BaseParse*>& origi
 			{
 				const ParseExpression* prevExpr = dynamic_cast<const ParseExpression*>(previous);
 				const ParseExpression* expr = dynamic_cast<const ParseExpression*>(parse);
-				if (prevExpr->condition() && !prevExpr->condition()->isBlock() && expr->lineCount() > 1)
+				Conditions _hcobCondType = prevExpr->condition() ? prevExpr->condition()->condition() : Conditions::None;
+				bool _hcobIsWhile = (_hcobCondType == Conditions::While || _hcobCondType == Conditions::WhileNot);
+				if (!_hcobIsWhile && prevExpr->condition() && !prevExpr->condition()->isBlock() && expr->lineCount() > 1)
 				{
 					const_cast<ParseCondition*>(prevExpr->condition())->setBlock(true);
-					const_cast<ParseCondition*>(prevExpr->condition())->setBlockCount(expr->lineCount());
+					const_cast<ParseCondition*>(prevExpr->condition())->setBlockCount(expr->lineCount(), "hcob-branch1");
 					ParseSymbol* endBrace = new ParseSymbol(L"}", L"}");
 					ParseExpression* newExpr = new ParseExpression(L"}");
 					newExpr->addParse(endBrace);
@@ -3984,11 +4117,14 @@ bool CScriptParser::_parseExpressions(const std::vector<const BaseParse*>& origi
 					if (hasContinueOrBreak)
 					{
 						const_cast<ParseCondition*>(prevExpr->condition())->setBlock(true);
-						const_cast<ParseCondition*>(prevExpr->condition())->setBlockCount(1);
+						const_cast<ParseCondition*>(prevExpr->condition())->setBlockCount(1, "hcob-branch2");
 						ParseSymbol* endBrace = new ParseSymbol(L"}", L"}");
 						ParseExpression* newExpr = new ParseExpression(L"}");
 						newExpr->addParse(endBrace);
 						parseList.push_back(newExpr);
+					}
+					else
+					{
 					}
 				}
 			}
@@ -5297,8 +5433,6 @@ bool CScriptParser::_doGlobalFunction(const Function* func, ParseFunction* funct
 			for (const auto& entry : _conditionStack)
 				if (entry.type == ConditionType::While) { inWhile = true; break; }
 
-			for (size_t _ci=0; _ci<_conditionStack.size(); _ci++)
-
 			if (!inWhile)
 			{
 				_addError(ParseErrors::MissingWhile, functionData);
@@ -6314,6 +6448,7 @@ bool CScriptParser::_parseDataList(std::vector<const BaseParse*>& list)
 	if (!_parseFunctionDef(list))
 		return false;
 
+
 	// Desugar ++, --, +=, -=, *=, /= before any other processing
 	if (!_parseCompoundAssignment(list))
 		return false;
@@ -6454,7 +6589,9 @@ bool CScriptParser::_parseDataList(std::vector<const BaseParse*>& list)
 	{
 		ParseMacro* macroNode = _macroParseStack.back();
 		for (auto* item : list)
+		{
 			macroNode->addItem(item);
+		}
 		list.clear();
 
 		if (_macroDone)
@@ -6651,12 +6788,30 @@ bool CScriptParser::_runExpressionList(const ParseExpression* expression, bool t
 
 	const ScriptFunction* previousFunc = _currentScript->previousFunction();
 	bool addEndBlock = false;
+	bool crossLineBracelessIf = false; // true when we already popped the If entry — don't pop again
 	if (previousExpr && previousExpr->condition() && !previousExpr->condition()->isBlock())
 		addEndBlock = true;
 	if (previousExpr && !previousExpr->condition() && !previousExpr->list().empty() && previousExpr->list().front()->type() == ParseType::Function) {
 		const ParseFunction* fn = dynamic_cast<const ParseFunction*>(previousExpr->list().front());
 		if (fn->condition() && !fn->condition()->isBlock())
 			addEndBlock = true;
+	}
+	// Cross-line braceless if: when previousExpr is null (new parseLine call) but
+	// the top conditionStack entry is a braceless If, the CURRENT expression is the
+	// single-statement body of that if.  Pop the stale If entry NOW (before any
+	// function call like 'continue' checks _conditionStack for a While), and set
+	// addEndBlock so the EndBlock is emitted AFTER the body statement below.
+	// crossLineBracelessIf=true tells the addEndBlock paths below NOT to pop again.
+	// DEBUG: log top of conditionStack on every _runExpressionList entry
+	if (!_prePassMode) {
+	}
+	if (!addEndBlock && !previousExpr && !_conditionStack.empty() &&
+		_conditionStack.back().type == ConditionType::If &&
+		_conditionStack.back().braceless)
+	{
+		_conditionStack.pop_back(); // pop stale If NOW so continue/break can find the While
+		addEndBlock = true;
+		crossLineBracelessIf = true;
 	}
 
 	// Push the condition stack entry immediately so that any inline functions
@@ -6671,24 +6826,38 @@ bool CScriptParser::_runExpressionList(const ParseExpression* expression, bool t
 		isCurrentCondition = condType != Conditions::None;
 		if (isWhile)
 		{
-			_conditionStack.push_back(ConditionEntry(ConditionType::While, expression));
+			ConditionEntry ceWhile(ConditionType::While, expression);
+			ceWhile.condPtr = cond;
+			_conditionStack.push_back(ceWhile);
 		}
 		else if (condType == Conditions::If || condType == Conditions::IfNot ||
 			condType == Conditions::SkipIf || condType == Conditions::SkipIfNot)
 		{
-			_conditionStack.push_back(ConditionEntry(ConditionType::If));
+			ConditionEntry ce(ConditionType::If);
+			ce.braceless = !cond->isBlock();
+			ce.condPtr = cond;
+			_conditionStack.push_back(ce);
 		}
 		else if (condType == Conditions::ElseIf || condType == Conditions::ElseIfNot)
-			_conditionStack.push_back(ConditionEntry(ConditionType::ElseIf));
+			{
+				ConditionEntry ce2(ConditionType::ElseIf);
+				ce2.condPtr = cond;
+				_conditionStack.push_back(ce2);
+			}
 		else if (condType == Conditions::Else)
-			_conditionStack.push_back(ConditionEntry(ConditionType::Else));
+			{
+				ConditionEntry ce2(ConditionType::Else);
+				ce2.condPtr = cond;
+				_conditionStack.push_back(ce2);
+			}
 	}
 	else if (!_prePassMode && !expression->condition() && !list.empty())
 	{
-		// else/elseif: the condition may be on the first function in the list rather
-		// than directly on the expression (set by parseFunctions line 2514).
-		// Push the condition stack so EndBlock knows to pop an else/elseif entry.
-		// The actual else/elseif command is emitted by _runFunction in the loop below.
+		// The condition may be on the first function in the list rather than directly on
+		// the expression (set by parseFunctions when if/else/while precedes a method call
+		// like "if (this->method())" or a plain function call like "if (checkVersion())").
+		// Push the condition stack entry so EndBlock knows what to pop.
+		// The actual command is emitted by _runFunction in the loop below.
 		if (list.front()->type() == ParseType::Function)
 		{
 			const ParseFunction* fn = dynamic_cast<const ParseFunction*>(list.front());
@@ -6696,10 +6865,26 @@ bool CScriptParser::_runExpressionList(const ParseExpression* expression, bool t
 			{
 				const ParseCondition* cond = dynamic_cast<const ParseCondition*>(fn->condition());
 				isCurrentCondition = cond->condition() != Conditions::None;
-				if (cond->condition() == Conditions::ElseIf || cond->condition() == Conditions::ElseIfNot)
-					_conditionStack.push_back(ConditionEntry(ConditionType::ElseIf));
+				if (cond->condition() == Conditions::If || cond->condition() == Conditions::IfNot ||
+					cond->condition() == Conditions::SkipIf || cond->condition() == Conditions::SkipIfNot)
+				{
+					ConditionEntry ce(ConditionType::If);
+					ce.braceless = !cond->isBlock();
+					ce.condPtr = cond;
+					_conditionStack.push_back(ce);
+				}
+				else if (cond->condition() == Conditions::ElseIf || cond->condition() == Conditions::ElseIfNot)
+					{
+						ConditionEntry ce2(ConditionType::ElseIf);
+						ce2.condPtr = cond;
+						_conditionStack.push_back(ce2);
+					}
 				else if (cond->condition() == Conditions::Else)
-					_conditionStack.push_back(ConditionEntry(ConditionType::Else));
+					{
+						ConditionEntry ce2(ConditionType::Else);
+						ce2.condPtr = cond;
+						_conditionStack.push_back(ce2);
+					}
 			}
 		}
 	}
@@ -6821,8 +7006,43 @@ bool CScriptParser::_runExpressionList(const ParseExpression* expression, bool t
 		{
 			Conditions prevType = prevCond->condition();
 			bool prevIsWhile = (prevType == Conditions::While || prevType == Conditions::WhileNot);
+			bool prevIsIf = (prevType == Conditions::If || prevType == Conditions::IfNot ||
+			                 prevType == Conditions::SkipIf || prevType == Conditions::SkipIfNot);
 
-			if (!_conditionStack.empty())
+			// Safety check: if prevCond is not found anywhere in the conditionStack,
+			// it's stale — from a braceless if body that already closed and was popped.
+			// Popping with a stale prevCond corrupts the stack, causing cascade errors.
+			// NOTE: we check the whole stack (not just top) so that legitimate nested
+			// conditions (inner if already popped, outer if still open) are not blocked.
+			bool shouldPop = !_conditionStack.empty();
+			if (shouldPop && prevCond != nullptr)
+			{
+				bool prevCondInStack = false;
+				for (const auto& ce : _conditionStack)
+				{
+					if (ce.condPtr == prevCond)
+					{
+						prevCondInStack = true;
+						break;
+					}
+				}
+				if (!prevCondInStack)
+				{
+					// prevCond was already popped — it's stale. Skip the pop.
+					shouldPop = false;
+					addEndBlock = false;
+				}
+			}
+			// Also guard: stale If prevCond vs a While at stack top (condPtr may be null
+			// for older While entries that pre-date the condPtr field being set).
+			if (shouldPop && prevIsIf && _conditionStack.back().type == ConditionType::While
+			    && _conditionStack.back().condPtr == nullptr)
+			{
+				shouldPop = false;
+				addEndBlock = false;
+			}
+
+			if (shouldPop)
 			{
 				// For single-line while, explicitly add the end block so the parser
 				// controls placement — finalise would insert it too late (after post-run).
@@ -6849,6 +7069,13 @@ bool CScriptParser::_runExpressionList(const ParseExpression* expression, bool t
 				}
 			}
 
+		}
+		else if (addEndBlock)
+		{
+			// Cross-line braceless if body: conditionStack entry already popped above.
+			// Emit the EndBlock now, after the body statement (e.g. continue/break).
+			if (!_prePassMode)
+				_currentScript->addEndBlock(true);
 		}
 		return true;
 	}
@@ -6997,7 +7224,7 @@ bool CScriptParser::_runExpressionList(const ParseExpression* expression, bool t
 				_addExpressionItem(*itr);
 		}
 
-		if (addEndBlock)
+		if (addEndBlock && !crossLineBracelessIf)
 		{
 			// Single-line condition — pop immediately, no StartBlock/EndBlock will fire
 			if (!_conditionStack.empty())
@@ -7056,7 +7283,7 @@ bool CScriptParser::_runExpressionList(const ParseExpression* expression, bool t
 	for (auto itr = expression->list().begin(); itr != expression->list().end(); itr++)
 		_addExpressionItem(*itr);
 
-	if (addEndBlock)
+	if (addEndBlock && !crossLineBracelessIf)
 	{
 		if (!_conditionStack.empty())
 		{
@@ -7189,6 +7416,12 @@ bool CScriptParser::_runParse(const BaseParse* parse, const BaseParse* previous,
 			{
 				if (condition && !condition->isBlock())
 					const_cast<ParseCondition*>(condition)->setBlock(true);
+				else if (!condition && _currentScript)
+				{
+					// { encountered with no previous/condition — if-expression was finalized
+					// on a prior line.  Force-mark the last open condition in _functions.
+					_currentScript->forceLastConditionBlock();
+				}
 			}
 		}
 		else if (symb->symbol() == SymbolType::EndBlock)
@@ -8742,7 +8975,7 @@ bool CScriptParser::_expandUserFunctionCall(ParseFunction* function, const UserF
 		// Count how many statements we're about to emit: N argument
 		// assignments + 1 gosub + (1 return-retrieval if used)
 		size_t emittedCount = def.params.size() + 1 + (function->returnVariable() ? 1 : 0);
-		const_cast<ParseCondition*>(cond)->setBlockCount(emittedCount);
+		const_cast<ParseCondition*>(cond)->setBlockCount(static_cast<unsigned int>(emittedCount), "gosub-expansion");
 		forcedBlock = true;
 	}
 

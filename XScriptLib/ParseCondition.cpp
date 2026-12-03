@@ -21,10 +21,11 @@ void ParseCondition::setBlock(bool block)
 	_isBlock = block;
 }
 
-void ParseCondition::setBlockCount(unsigned int count)
+void ParseCondition::setBlockCount(unsigned int count, const char* caller)
 {
-	if(count > 0)
+	if(count > 0) {
 		_isBlock = true;
+	}
 	_blockCount = count;
 }
 

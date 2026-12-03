@@ -17,7 +17,7 @@ namespace XScript
 		virtual ~ParseCondition();
 
 		void setBlock(bool block);
-		void setBlockCount(unsigned int count);
+		void setBlockCount(unsigned int count, const char* caller = "unknown");
 
 		bool isBlock() const;
 		unsigned int blockCount() const;

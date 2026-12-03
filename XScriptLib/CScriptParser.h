@@ -241,8 +241,10 @@ namespace XScript {
 			size_t whilePostRunStart; // index of first post-run function in _functions
 			size_t whilePostRunCount; // number of post-run functions to duplicate
 			std::vector<const BaseParse*> whilePostRunNodes; // ParseFunction* nodes for inc/dec
+			bool braceless; // true when this If/While entry has no opening brace (single-statement body)
+			const ParseCondition* condPtr; // condition pointer used when this entry was pushed (for stale-prevCond detection)
 			ConditionEntry(ConditionType t, const ParseExpression* expr = nullptr)
-				: type(t), whileExpression(expr), whilePostRunStart(0), whilePostRunCount(0) {}
+				: type(t), whileExpression(expr), whilePostRunStart(0), whilePostRunCount(0), braceless(false), condPtr(nullptr) {}
 		};
 		std::vector<ConditionEntry> _conditionStack;
 
