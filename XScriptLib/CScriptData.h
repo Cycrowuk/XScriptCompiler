@@ -71,7 +71,7 @@ namespace XScript
 		std::wstring code;
 		std::wstring desc;
 		std::wstring strID;
-		unsigned int intID = 0;
+		int intID = 0;
 	};
 
 	struct CustomData
@@ -82,10 +82,10 @@ namespace XScript
 		DataTypes datatype = DataTypes::Unknown;
 		std::map<std::wstring, CustomDataEntry> entries;
 		std::vector<std::wstring> strKeys;
-		std::vector<unsigned int> intKeys;
+		std::vector<int> intKeys;
 		std::map<std::wstring, unsigned int> keyMap;
 		std::map<std::wstring, std::wstring> strLookup;
-		std::map<unsigned int, std::wstring> intLookup;
+		std::map<int, std::wstring> intLookup;
 	};
 	class ConstantData
 	{
@@ -280,7 +280,7 @@ namespace XScript
 			unsigned short codeSize;
 			unsigned short descSize;
 			unsigned short idSize;
-			unsigned short id;
+			short id;
 		};
 		struct RaceFileData
 		{
