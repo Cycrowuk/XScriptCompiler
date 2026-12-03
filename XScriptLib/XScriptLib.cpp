@@ -2,6 +2,7 @@
 //
 
 #include "pch.h"
+#include "linux_wfile.h"
 #include "framework.h"
 #include "XScriptLib.h"
 #include "CScriptParser.h"
@@ -19,7 +20,9 @@
 #include <iomanip>
 #include <fstream>
 #include <set>
+#ifdef _WIN32
 #include <io.h>
+#endif
 
 #include "rapidxml_include.h"
 
@@ -390,14 +393,29 @@ int displayError(XScript::CScriptParser& parser, const std::wstring& line)
 bool compileScriptFile(const std::wstring& filename, const std::wstring& out)
 {
 	if (!g_scriptData)
-		throw std::exception("Unable to Compile script, No game data loaded");
+		throw std::runtime_error("Unable to Compile script, No game data loaded");
 
 	// load the script parser
 	XScript::CScriptParser parser(g_scriptData);
 
-	// read the script file using the parser
+	// Pass 1: pre-pass — collect sub variable types into _subVariables so the
+	// real pass can merge them at gosub call sites and suppress false-positive
+	// "variable not initialised" warnings for variables set inside subs.
 	parser.addCurrentFile(filename);
-	std::wifstream infile(filename);
+	{
+		WIFSTREAM_OPEN(infile, filename);
+		std::wstring line;
+		int iLine = 0;
+		while (std::getline(infile, line))
+		{
+			++iLine;
+			parser.prePassLine(iLine, line);
+		}
+	} // infile closed here by destructor
+	parser.resetForRealPass();
+
+	// Pass 2: real compile pass.
+	WIFSTREAM_OPEN(infile, filename);
 	std::wstring line;
 	int iLine = 0;
 	while (std::getline(infile, line))
@@ -444,14 +462,28 @@ bool compileScriptFile(const std::string& filename, const std::string& out)
 bool compileScriptFile(const std::wstring& filename, const std::wstring& out, const std::vector<std::wstring>& defines)
 {
 	if (!g_scriptData)
-		throw std::exception("Unable to Compile script, No game data loaded");
+		throw std::runtime_error("Unable to Compile script, No game data loaded");
 
 	XScript::CScriptParser parser(g_scriptData);
 	for (const auto& d : defines)
 		parser.addDefine(d);
 
+	// Pass 1: pre-pass — collect sub variable types into _subVariables.
 	parser.addCurrentFile(filename);
-	std::wifstream infile(filename);
+	{
+		WIFSTREAM_OPEN(infile, filename);
+		std::wstring line;
+		int iLine = 0;
+		while (std::getline(infile, line))
+		{
+			++iLine;
+			parser.prePassLine(iLine, line);
+		}
+	} // infile closed here by destructor
+	parser.resetForRealPass();
+
+	// Pass 2: real compile pass.
+	WIFSTREAM_OPEN(infile, filename);
 	std::wstring line;
 	int iLine = 0;
 	while (std::getline(infile, line))
@@ -494,7 +526,7 @@ bool compileScriptFile(const std::string& filename, const std::string& out, cons
 bool decompileScriptFile(const std::wstring& filename, const std::wstring& output)
 {
 	if (!g_scriptData)
-		throw std::exception("Unable to Compile script, No game data loaded");
+		throw std::runtime_error("Unable to Compile script, No game data loaded");
 
 	XScript::ScriptRead reader(g_scriptData);
 
@@ -512,7 +544,7 @@ bool decompileScriptFile(const std::string& filename, const std::string& output)
 bool decompileScriptFile(const std::wstring& filename, const std::wstring& output, bool useNamespace)
 {
 	if (!g_scriptData)
-		throw std::exception("Unable to decompile script, No game data loaded");
+		throw std::runtime_error("Unable to decompile script, No game data loaded");
 
 	XScript::ScriptRead reader(g_scriptData);
 	reader.setUseNamespace(useNamespace);
@@ -564,7 +596,7 @@ bool loadXmlData(const std::string& filename, const std::string& output)
 // .xs source file. Returns false if no function main() header is found.
 static bool _parseXsHeader(const std::wstring& path, CScriptData::ScriptDef& def)
 {
-	std::wifstream f(path);
+	WIFSTREAM_OPEN(f, path);
 	if (!f.is_open()) return false;
 	f.imbue(std::locale(std::locale(), new std::codecvt_utf8<wchar_t>));
 
@@ -952,7 +984,7 @@ bool scanScriptFiles(const std::vector<std::wstring>& dirs, const std::wstring& 
 bool exportUDL(const std::wstring& udlFile, const std::wstring& autoFile)
 {
 	if (!g_scriptData)
-		throw std::exception("Unable to export UDL file, No game data loaded");
+		throw std::runtime_error("Unable to export UDL file, No game data loaded");
 
 	XScript::XScriptUDL exporter(g_scriptData);
 	if (exporter.writeUDL(udlFile))
