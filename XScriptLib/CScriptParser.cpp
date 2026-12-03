@@ -2330,6 +2330,8 @@ bool CScriptParser::_parseNamespaces(std::vector<const BaseParse*>& list)
 				{
 					ParseNamespace* ns = new ParseNamespace(parse->line());
 					ns->setPosition(previous->startingPos(), (*itr)->endingPos());
+					ns->setLinePosition(previous->linePos());
+					ns->setFile(_currentFile.back());
 					ns->setKeyword((*itr)->data());
 					ns->setNamespace(previous->data());
 					list.pop_back();

@@ -175,6 +175,7 @@ function main(VARSECTOR $sector, SHIP $ship)
     $tval = $table["key"];
 
     // ── Multi-dimensional arrays ──────────────────────────────
+	$grid = array::alloc();
     $grid[0][0] = 1;
     $grid[1][2] = $count;
     $gval = $grid[0][0];
@@ -281,6 +282,7 @@ function main(VARSECTOR $sector, SHIP $ship)
     $result = NULL->call("plugin.test.script", $count);
 
     // ── v0.9: Foreach — single loop, simple body ─────────────
+	$shipList = array::alloc();
     $shipList[0] = PLAYERSHIP;
     $shipList[1] = PLAYERSHIP;
     $shipList[2] = PLAYERSHIP;
@@ -313,6 +315,7 @@ function main(VARSECTOR $sector, SHIP $ship)
     }
 
     // ── v0.9: Foreach — body with if/else/while ───────────────
+	$itemList = array::alloc();	
     $itemList[0] = 1;
     $itemList[1] = 2;
     $itemList[2] = 3;
@@ -403,6 +406,7 @@ function main(VARSECTOR $sector, SHIP $ship)
     }
 
     // ── v0.9: Foreach — deeply nested (3 levels) ─────────────
+	$levelList = array::alloc();
     $levelList[0] = 1;
     $levelList[1] = 2;
 
