@@ -153,6 +153,12 @@ void displayWarning(const Warnings& warning)
 	case ParseWarnings::InvalidConstantGroup:
 		std::cout << "- Invalid Constant '" << converter.to_bytes(warning.data[0]) << "' for argument " << std::stoi(warning.data[1]) << ", Expected Group: " << converter.to_bytes(warning.data[2]);
 		break;
+	case ParseWarnings::RecursiveFunctionCall:
+		std::cout << "- Recursive call to function '" << converter.to_bytes(warning.data[0]) << "'";
+		break;
+	case ParseWarnings::UnknownScript:
+		std::cout << "- Script '" << converter.to_bytes(warning.data[0]) << "' is not registered (no script definitions loaded or script not found)";
+		break;
 	}
 
 	std::cout << std::endl;
