@@ -44,6 +44,8 @@ XScriptCompiler.exe --load_data default_data.dat --compile myscript.xs --out mys
 | `--out <file>` | Path for the compiled XML script output |
 | `--define:NAME` | Pre-define a symbol for use with `#ifdef`. Multiple `--define:` arguments are supported. |
 
+If `--out` specifies a `.pck` path, the compiled XML is automatically compressed into PCK format after writing.
+
 ---
 
 ### Build the data file
@@ -60,10 +62,11 @@ XScriptCompiler.exe --builddata x3fl.xml --out default_data.dat
 |----------|-------------|
 | `--builddata <file>` | Path to the XScript definition XML file |
 | `--out <file>` | Path for the compiled binary data file output |
-| `--gamedir <dir>` | Path to the game installation directory. When supplied, game data files (text files, ware type lists) are read directly from the game's `cat`/`dat` archives via the VirtualFileSystem — no manual `Data\` layout required. Use `--gamemod` to additionally layer a mod's `cat`/`dat` on top. |
+| `--gamedir <dir>` | Path to the game installation directory. When supplied, game data files (text files, ware type lists) are read directly from the game's `cat`/`dat` archives via the VirtualFileSystem — no manual `Data\` layout required. Use `--gamemod` to additionally layer a mod's `cat`/`dat` on top. Relative paths are resolved to absolute automatically. |
 | `--gamemod <name>` | Name of a mod `cat`/`dat` file (without extension) to load on top of the base game archives when `--gamedir` is set. Allows the compiler to read files overridden or added by a mod (e.g. `--gamemod MyMod` loads `MyMod.cat`/`MyMod.dat` from the game directory). |
 | `--scan_scripts` | After building the data file, scan all `.xs` files in the working directory (and any `--working` directories) to register user-defined function argument and return types in the output `.dat`. |
 | `--working <dir>` | Additional directory to include when scanning `.xs` files with `--scan_scripts`. May be specified multiple times for multiple directories. |
+| `--verbose` | Print detailed progress during the build: files read, section counts, and command text statistics. |
 
 **Required game files (without `--gamedir`):**
 
@@ -124,7 +127,7 @@ XScriptCompiler.exe --load_data default_data.dat --decompile myscript.xml --out 
 | `--out <file>` | Path for the XScript source output |
 | `--usenamespace` | Emit namespaced function calls (e.g. `Utils::random`) where a mapping exists |
 
-The decompiler outputs scripts wrapped in a `function main(...)` block with argument descriptions preserved as comments, and `#VERSION`/`#DESCRIPTION`/`#COMMAND` directives emitted before the function.
+The decompiler outputs scripts wrapped in a `function main(...)` block with argument descriptions preserved as comments, and `#VERSION`/`#DESCRIPTION`/`#COMMAND` directives emitted before the function. If the input file has a `.pck` extension it is automatically decompressed before reading.
 
 ---
 
@@ -496,6 +499,13 @@ $name   = $ship->name;          // getter
 $ship->name = "My Freighter";   // setter
 ```
 
+Methods may also use namespace-qualified names where the function belongs to a namespace:
+
+```xscript
+$flying.ware->player::setLFLTarget(TRUE, 200000);
+$ship->Utils::random(10);
+```
+
 ### Nested Function Calls
 
 ```xscript
@@ -654,10 +664,7 @@ The compiler tracks object types through assignments and function return values.
 
 ## Data File
 
-**Priority order when searching for the data file:**
-1. Path specified via `--load_data`
-2. `x3fl.dat` in the working directory
-3. `default_data.dat` in the working directory
+If `--load_data` is not specified, the compiler looks for `default_data.dat` in the working directory.
 
 ---
 
@@ -703,11 +710,12 @@ Place the `.dat` file in your workspace root and the extension loads function de
 - **`function main(...)` entry point** — arguments declared as typed parameters; `#DESCRIPTION`, `#VERSION`, `#COMMAND` metadata directives; typed `return(value)`
 - **User-defined local-scoped functions** — `function name(params) { ... }` with full variable isolation via automatic name mangling; forward declarations; recursion warning; name-collision checking
 - **`sub name() { ... }` block syntax** — readable wrapper for native label/gosub/endsub; subs share global variable scope; `endsub;` for early exit
-- **Function overloads and namespaces** — multiple functions sharing a name resolved by argument count; `Utils::random(...)` and namespaced constants
+- **Function overloads and namespaces** — multiple functions sharing a name resolved by argument count; `Utils::random(...)` and namespaced constants; namespace-qualified object method calls (`$obj->namespace::method(...)`)
 - **Function macros** — `foreach($value, $array) { ... }` and custom macros defined in the game definition XML; correct behaviour when nested or used inside subs
 - **Preprocessor** — `#define`/`#undef`, `#ifdef`/`#ifndef`/`#elseif`/`#else`/`#endif` with optional comparison operators, `#include`, `#datatype`, multi-line defines, command-line `--define:NAME`
 - **`scriptCheck` and `allowNullObject` function flags** — context-sensitive script-name completions in the VS Code extension; `call()` bare-invocation support
-- **`--gamedir` and `--gamemod`** — build the data file by reading text pages and ware type lists directly from the game's `cat`/`dat` archives; layer a mod's archives on top
+- **PCK support** — `.pck` output files are automatically compressed after compile; `.pck` input files are automatically decompressed before decompile
+- **`--gamedir` and `--gamemod`** — build the data file by reading text pages and ware type lists directly from the game's `cat`/`dat` archives; layer a mod's archives on top; relative paths are resolved automatically
 - **`--scan_scripts` and `--working`** — register user-defined function signatures in the output `.dat` by scanning `.xs` files across multiple directories
 - **Multi-game data files** — pre-made definition XML files for X3 Terran Conflict, X3 Albion Prelude, X3 Farnham's Legacy, and X3 Farnham's Legacy Unofficial Patch
 - **Decompiler** — converts compiled X3 XML scripts back to XScript source; `--usenamespace` for namespaced output
