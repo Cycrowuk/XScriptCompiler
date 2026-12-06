@@ -298,6 +298,12 @@ int main(int argc, char *argv[])
             // so ScriptDataReader can extract game data files directly from it
             if (!gameDir.empty())
             {
+                // Resolve to an absolute path so libspk's VFS always gets an
+                // unambiguous base directory regardless of the caller's CWD.
+                char absGameDir[MAX_PATH];
+                if (_fullpath(absGameDir, gameDir.c_str(), MAX_PATH))
+                    gameDir = absGameDir;
+
                 std::wstring wgameDir(gameDir.begin(), gameDir.end());
                 std::wstring wgameMod(gameMod.begin(), gameMod.end());
                 setGameDir(wgameDir, wgameMod);
