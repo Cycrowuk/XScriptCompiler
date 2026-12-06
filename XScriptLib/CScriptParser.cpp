@@ -2378,6 +2378,31 @@ bool CScriptParser::findProperties(const std::vector<const BaseParse*>& list, st
 					break;
 				}
 
+				// Allow namespace-qualified method calls: $obj->namespace::method(args)
+				// ParseNamespace nodes are produced by findNamespaces for "ns::keyword" and
+				// must be treated like a keyword when followed by brackets (function call).
+				if ((*itr)->type() == ParseType::Namespace)
+				{
+					// A namespace-qualified token can only be a function call, not a property.
+					if ((itr + 1) != list.end() && (*(itr + 1))->type() == ParseType::Brackets)
+					{
+						// Pass through: $obj, ->, namespace::method, (args)
+						// parseFunctions will create ParseFunction from namespace+brackets,
+						// then attach $obj as the object when it sees the -> symbol.
+						newList.push_back(*(itr - 1));  // push ->
+						newList.push_back(*itr);         // push namespace node
+						previous = *itr;
+						continue;
+					}
+					// namespace::something without brackets is invalid in object context
+					_addError(ParseErrors::InvalidObject, *itr);
+					error = true;
+					newList.push_back(symb);
+					newList.push_back(*itr);
+					previous = *itr;
+					continue;
+				}
+
 				if ((*itr)->type() != ParseType::Keyword)
 				{
 					_addError(ParseErrors::InvalidObject, *itr);
@@ -7404,6 +7429,13 @@ bool CScriptParser::_runParse(const BaseParse* parse, const BaseParse* previous,
 					const ParseCondition* cond = dynamic_cast<const ParseCondition*>(expr->condition());
 					const_cast<ParseCondition*>(cond)->setBlock(true);
 				}
+				else if (!expr->condition())
+				{
+					// Expression with no condition — the { belongs to a prior condition
+					// (e.g. from a different parseLine call). Fall through to forceLastConditionBlock.
+					if (_currentScript)
+						_currentScript->forceLastConditionBlock();
+				}
 			}
 			else if (previous && previous->type() == ParseType::Array)
 			{
@@ -7417,7 +7449,9 @@ bool CScriptParser::_runParse(const BaseParse* parse, const BaseParse* previous,
 			else
 			{
 				if (condition && !condition->isBlock())
+				{
 					const_cast<ParseCondition*>(condition)->setBlock(true);
+				}
 				else if (!condition && _currentScript)
 				{
 					// { encountered with no previous/condition — if-expression was finalized

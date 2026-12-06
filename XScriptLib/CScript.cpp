@@ -279,8 +279,12 @@ bool CScript::_addEndBlock(bool forceBlock)
                     // When forceBlock is true, only close braceless non-while conditions.
                     // Never force-close a While/WhileNot condition — only an explicit '}'
                     // should close a while block.
+                    // Never close a Start condition via explicit '}' either — START does
+                    // not open a block; the enclosing if/while owns the brace.
                     bool isWhileCond = (cond->condition() == Conditions::While || cond->condition() == Conditions::WhileNot);
-                    bool condMatch = cond->condition() != Conditions::None &&
+                    bool isStartCond = (cond->condition() == Conditions::Start);
+                    bool condMatch = !isStartCond &&
+                        cond->condition() != Conditions::None &&
                         (cond->isBlock() || forceBlock) &&
                         !(forceBlock && isWhileCond);
                     if (condMatch)
@@ -296,6 +300,12 @@ bool CScript::_addEndBlock(bool forceBlock)
                         return true;
                     }
                 }
+                else
+                {
+                }
+            }
+            else
+            {
             }
         }
         ++count;
@@ -358,7 +368,7 @@ bool CScript::addEndBlock(bool forceBlock)
                     itr->firstArg());
                 if (cond->condition() != Conditions::None && (cond->isBlock() || forceBlock))
                 {
-                    flushPostRun(); // flush before end so post-run appears inside the block
+                    flushPostRun();
                     _forceEnd = forceBlock;
                     _pendingEnd = true;
                     return true;
@@ -369,22 +379,18 @@ bool CScript::addEndBlock(bool forceBlock)
                 const BaseParse* parse = itr->retvarArgument();
                 if (parse && parse->type() == ParseType::Condition)
                 {
-                    const ParseCondition* cond = dynamic_cast<const ParseCondition*>(
-                        parse);
-                    if (cond->condition() != Conditions::None && (cond->isBlock() || forceBlock))
+                    const ParseCondition* cond = dynamic_cast<const ParseCondition*>(parse);
+                    bool isStartCond = (cond->condition() == Conditions::Start);
+                    // START conditions never open explicit { } blocks — skip them so
+                    // an enclosing if/while block can be found and closed correctly.
+                    if (!isStartCond && cond->condition() != Conditions::None && (cond->isBlock() || forceBlock))
                     {
-                        flushPostRun(); // flush before end so post-run appears inside the block
+                        flushPostRun();
                         _forceEnd = forceBlock;
                         _pendingEnd = true;
                         return true;
                     }
                 }
-                else
-                {
-                }
-            }
-            else
-            {
             }
         }
         ++count;
@@ -414,14 +420,12 @@ void CScript::forceLastConditionBlock()
                 if (parse && parse->type() == ParseType::Condition)
                 {
                     const ParseCondition* cond = dynamic_cast<const ParseCondition*>(parse);
-                    if (cond && cond->condition() != Conditions::None && !cond->isBlock())
+                    bool isStartCond = (cond->condition() == Conditions::Start);
+                    if (!isStartCond && cond && cond->condition() != Conditions::None && !cond->isBlock())
                     {
                         const_cast<ParseCondition*>(cond)->setBlock(true);
                         return;
                     }
-                }
-                else
-                {
                 }
             }
             else
@@ -429,11 +433,23 @@ void CScript::forceLastConditionBlock()
                 // No elseCmd and no retvarID:
                 // For `if (this->method())` the condition is attached directly to the
                 // ParseFunction via fn->condition(), not stored as a retvar argument.
-                // Check the ScriptFunction's function pointer for a condition.
+                // Only treat this as a block owner if it's a block-controlling condition
+                // type (If, IfNot, While, WhileNot, Else, ElseIf, ElseIfNot).
+                // Regular functions that happen to have an incidental condition attached
+                // must NOT be treated as block owners — doing so causes
+                // forceLastConditionBlock() to return early and miss the real enclosing
+                // if/while entry that has retvarID set (e.g. `if not ($x) { ... }`).
                 if (itr->function && itr->function->condition())
                 {
                     const ParseCondition* cond = itr->function->condition();
-                    if (cond->condition() != Conditions::None && !cond->isBlock())
+                    bool isBlockCond = (cond->condition() == Conditions::If ||
+                                        cond->condition() == Conditions::IfNot ||
+                                        cond->condition() == Conditions::While ||
+                                        cond->condition() == Conditions::WhileNot ||
+                                        cond->condition() == Conditions::Else ||
+                                        cond->condition() == Conditions::ElseIf ||
+                                        cond->condition() == Conditions::ElseIfNot);
+                    if (isBlockCond && !cond->isBlock())
                     {
                         const_cast<ParseCondition*>(cond)->setBlock(true);
                         return;
