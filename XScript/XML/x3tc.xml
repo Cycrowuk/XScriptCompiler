@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <XScript>
 	<!-- Defines the game to extract data from -->
-	<Game id="X3TC" name="X3 Terran Conflict" directory="addon" language="44">
+	<Game id="X3TC" name="X3 Terran Conflict" directory="" language="44">
 		<EngineVersion min="34" max="45"/>
 		<TextPrefix value="35"/>
 	</Game>
@@ -554,26 +554,6 @@
 				<DataType id="DATATYPE_SECTOR"/>
 			</DataTypes>
 		</ParDef>
-		<ParDef id="70" keyword="FLEET" name="Var/Fleet" description="A selection of all available fleets">
-			<Flags>
-				<Flag value="Variable"/>
-				<Flag value="Constant"/>
-				<Flag value="Object"/>
-			</Flags>
-			<DataTypes>
-				<DataType id="DATATYPE_SHIP"/>
-			</DataTypes>
-		</ParDef>
-		<ParDef id="71" keyword="GLOBALVALUE" name="Var/Global Value" description="A global value (from globals.txt file)">
-			<Flags>
-				<Flag value="Variable"/>
-				<Flag value="Constant"/>
-				<Flag value="String"/>
-			</Flags>
-			<DataTypes>
-				<DataType id="DATATYPE_STRING"/>
-			</DataTypes>
-		</ParDef>
 	</ParDefs>
 	<Constants>
 		<Constant id="1" code="this" description="The current object the script is running on" type="DATATYPE_OBJECT"/>
@@ -585,17 +565,6 @@
 		<Constant id="9" code="FALSE" description="Boolean value for false" type="DATATYPE_INT"/>
 		<Constant id="10" code="TRUE" description="Boolean value for true" type="DATATYPE_INT"/>
 		<Constant id="11" code="DOCKEDAT" description="The current docked environment of 'this'" type="DATATYPE_OBJECT"/>
-		<Constant id="12" code="NULL" description="Null value" type="DATATYPE_NULL"/>
-		<Constant id="13" code="TRUEOWNER" description="The current true race owner of 'this'" type="10"/>
-		<ConstantGroup code="Abbrev" description="Abbreviations" namespace="true">
-			<Constant id="520" code="Classes" description="Abbrev.Classes" type="DATATYPE_INT"/>
-			<Constant id="521" code="Ships" description="Abbrev.Ships" type="DATATYPE_INT"/>
-			<Constant id="522" code="Stations" description="Abbrev.Stations" type="DATATYPE_INT"/>
-			<Constant id="523" code="Weapon" description="Abbrev.Weapon" type="DATATYPE_INT"/>
-			<Constant id="524" code="Equipment" description="Abbrev.Equipment" type="DATATYPE_INT"/>
-			<Constant id="525" code="Sectors" description="Abbrev.Sectors" type="DATATYPE_INT"/>
-			<Constant id="526" code="General" description="Abbrev.General" type="DATATYPE_INT"/>
-		</ConstantGroup>
 		<ConstantGroup code="Action" description="Object movement actions" namespace="true">
 			<Constant id="400" code="None" description="Action.None" type="DATATYPE_INT"/>
 			<Constant id="401" code="StartStart" globalcode="Action.Start.In.Station" description="Action.Start.In.Station" type="DATATYPE_INT"/>
@@ -615,30 +584,6 @@
 			<Constant id="415" code="Collect" globalcode="Action.Collect" description="Action.Collect" type="DATATYPE_INT"/>
 			<Constant id="421" code="Jump" globalcode="Action.Jump" description="Action.Jump" type="DATATYPE_INT"/>
 			<Constant id="422" code="Board" globalcode="Action.Board" description="Action.Board" type="DATATYPE_INT"/>
-			<Constant id="423" code="FlyObject" globalcode="Action.Flytoobject" description="Action.Flytoobject" type="DATATYPE_INT"/>
-			<Constant id="420" code="FlyPositionCont" globalcode="Action.Fly.To.Positioncontinue" description="Action.Fly.To.Positioncontinue" type="DATATYPE_INT"/>
-		</ConstantGroup>
-		<ConstantGroup code="Agentkill" description="Agent Kill reasons" namespace="true">
-			<Constant id="770" code="None" globalcode="Agentkill.None" description="Agentkill.None" type="DATATYPE_INT"/>
-			<Constant id="771" code="Station" globalcode="Agentkill.Station" description="Agentkill.Station" type="DATATYPE_INT"/>
-			<Constant id="772" code="Caught" globalcode="Agentkill.Caught" description="Agentkill.Caught" type="DATATYPE_INT"/>
-		</ConstantGroup>
-		<ConstantGroup code="AttackResponse" description="Attack Response Types" namespace="true">
-			<Constant id="395" code="Ignore" description="Attacked.Ignore" type="DATATYPE_INT"/>
-			<Constant id="397" code="Evade" description="Attacked.Evade" type="DATATYPE_INT"/>
-			<Constant id="398" code="Flee" description="Attacked.Flee" type="DATATYPE_INT"/>
-			<Constant id="396" code="Defend" description="Attacked.Defend" type="DATATYPE_INT"/>
-		</ConstantGroup>
-		<ConstantGroup code="Blacklist" description="Blacklist" namespace="true">
-			<Constant id="830" code="Disabled" globalcode="Blacklist.Disabled" description="Blacklist.Disabled" type="DATATYPE_INT"/>
-			<Constant id="831" code="Auto" globalcode="Blacklist.Auto" description="Blacklist.Auto" type="DATATYPE_INT"/>
-			<Constant id="832" code="Manual" globalcode="Blacklist.Manual" description="Blacklist.Manual" type="DATATYPE_INT"/>
-			<Constant id="833" code="None" globalcode="Blacklist.None" description="Blacklist.None" type="DATATYPE_INT"/>
-			<Constant id="834" code="Avoid" globalcode="Blacklist.Avoid" description="Blacklist.Avoid" type="DATATYPE_INT"/>
-			<Constant id="835" code="Block" globalcode="Blacklist.Block" description="Blacklist.Block" type="DATATYPE_INT"/>
-			<Constant id="836" code="Whitelist" globalcode="Blacklist.Whitelist" description="Blacklist.Whitelist" type="DATATYPE_INT"/>
-			<Constant id="837" code="GlobalFF" globalcode="Blacklist.GlobalFF" description="Use global friend/foe as blacklist" type="DATATYPE_INT"/>
-			<Constant id="838" code="AutoSingle" globalcode="Blacklist.AutoSingle" description="" type="DATATYPE_INT"/>
 		</ConstantGroup>
 		<ConstantGroup code="Bulletfxf" description="Bulletfxf" namespace="true">
 			<Constant id="3060" code="Smoke" globalcode="Bulletfxf.Smoke" description="Bulletfxf.Smoke" type="DATATYPE_INT"/>
@@ -657,24 +602,6 @@
 			<Constant id="3073" code="Charge" globalcode="Bulletfxf.Charge" description="Bulletfxf.Charge" type="DATATYPE_INT"/>
 			<Constant id="3074" code="FireDelay" globalcode="Bulletfxf.Firedelay" description="Bulletfxf.Firedelay" type="DATATYPE_INT"/>
 		</ConstantGroup>
-		<ConstantGroup code="ClientState" description="Clientstate" namespace="true">
-			<Constant id="780" code="NoMenus" globalcode="Client.Nomenus" description="Client.Nomenus" type="DATATYPE_INT"/>
-			<Constant id="781" code="NoTracker" globalcode="Client.Notracker" description="Client.Notracker" type="DATATYPE_INT"/>
-			<Constant id="782" code="NoMonitors" globalcode="Client.Nomonitors" description="Client.Nomonitors" type="DATATYPE_INT"/>
-			<Constant id="783" code="NoChangeView" globalcode="Client.Nochangeview" description="Client.Nochangeview" type="DATATYPE_INT"/>
-			<Constant id="784" code="NoChangeShip" globalcode="Client.Nochangeship" description="Client.Nochangeship" type="DATATYPE_INT"/>
-			<Constant id="785" code="NoCommands" globalcode="Client.Nocommands" description="Client.Nocommands" type="DATATYPE_INT"/>
-			<Constant id="786" code="NoJumpdrive" globalcode="Client.Nojumpdrive" description="Client.Nojumpdrive" type="DATATYPE_INT"/>
-			<Constant id="787" code="NoSectorMusic" globalcode="Client.Nosectormusic" description="Client.Nosectormusic" type="DATATYPE_INT"/>
-			<Constant id="788" code="NoProperty" globalcode="Client.Noproperty" description="Client.Noproperty" type="DATATYPE_INT"/>
-			<Constant id="789" code="NoAccount" globalcode="Client.Noaccount" description="Client.Noaccount" type="DATATYPE_INT"/>
-			<Constant id="790" code="NoAttackWarning" globalcode="Client.Noattackwarning" description="Client.Noattackwarning" type="DATATYPE_INT"/>
-			<Constant id="791" code="LockNotoriety" globalcode="Client.Locknotoriety" description="Client.Locknotoriety" type="DATATYPE_INT"/>
-			<Constant id="792" code="NoSave" globalcode="Client.Nosave" description="Client.Nosave" type="DATATYPE_INT"/>
-			<Constant id="793" code="NoSwitchOverlay" globalcode="Client.Noswitchoverlay" description="Client.Noswitchoverlay" type="DATATYPE_INT"/>
-			<Constant id="794" code="NoCustomMenus" globalcode="Client.Nocustommenus" description="Client.Nocustommenus" type="DATATYPE_INT"/>
-			<Constant id="795" code="NoSidebar" globalcode="Client.Nosidebar" description="Client.Nosidebar" type="DATATYPE_INT"/>
-		</ConstantGroup>
 		<ConstantGroup code="CmdFlag" description="Cmdconflg" namespace="true">
 			<Constant id="117" code="Available" globalcode="Cmdconflg.Available" description="Cmdconflg.Available" type="DATATYPE_INT"/>
 			<Constant id="118" code="Disabled" globalcode="Cmdconflg.Disabled" description="Cmdconflg.Disabled" type="DATATYPE_INT"/>
@@ -686,76 +613,6 @@
 			<Constant id="3051" code="NeedFleet" globalcode="Cmdconflg.Needfleet" description="Cmdconflg.Needfleet" type="DATATYPE_INT"/>
 			<Constant id="130" code="NoConfirm" globalcode="Cmdconflg.Noconfirmation" description="Cmdconflg.Noconfirmation" type="DATATYPE_INT"/>
 			<Constant id="133" code="NoTempRemove" globalcode="Cmdconflg.Notempremove" description="Cmdconflg.Notempremove" type="DATATYPE_INT"/>
-		</ConstantGroup>
-		<ConstantGroup code="CmdMenu" description="Cmdconsolemenu" namespace="true">
-			<Constant id="980" code="Nav" globalcode="Cmdmenu.Nav" description="Cmdmenu.Nav" type="DATATYPE_INT"/>
-			<Constant id="981" code="Combat" globalcode="Cmdmenu.Combat" description="Cmdmenu.Combat" type="DATATYPE_INT"/>
-			<Constant id="982" code="Trade" globalcode="Cmdmenu.Trade" description="Cmdmenu.Trade" type="DATATYPE_INT"/>
-			<Constant id="983" code="Special" globalcode="Cmdmenu.Special" description="Cmdmenu.Special" type="DATATYPE_INT"/>
-			<Constant id="984" code="Custom" globalcode="Cmdmenu.Custom" description="Cmdmenu.Custom" type="DATATYPE_INT"/>
-			<Constant id="985" code="Piracy" globalcode="Cmdmenu.Piracy" description="Cmdmenu.Piracy" type="DATATYPE_INT"/>
-			<Constant id="986" code="General" globalcode="Cmdmenu.General" description="Cmdmenu.General" type="DATATYPE_INT"/>
-			<Constant id="987" code="Fleet" globalcode="Cmdmenu.Fleet" description="Cmdmenu.Fleet" type="DATATYPE_INT"/>
-			<Constant id="988" code="Carrier" globalcode="Cmdmenu.Carrier" description="Cmdmenu.Carrier" type="DATATYPE_INT"/>
-			<Constant id="989" code="Drone" globalcode="Cmdmenu.Drone" description="Cmdmenu.Drone" type="DATATYPE_INT"/>
-			<Constant id="990" code="Ship" globalcode="Cmdmenu.Ship" description="Cmdmenu.Ship" type="DATATYPE_INT"/>
-			<Constant id="991" code="Turret" globalcode="Cmdmenu.Turret" description="Cmdmenu.Turret" type="DATATYPE_INT"/>
-			<Constant id="992" code="Station" globalcode="Cmdmenu.Station" description="Cmdmenu.Station" type="DATATYPE_INT"/>
-		</ConstantGroup>
-		<ConstantGroup code="Comm" description="Communictions Types" namespace="true">
-			<Constant id="250" code="Dialog.Contract" globalcode="Comm.Dialog.Contact" description="Comm.Dialog.Contact" type="DATATYPE_INT"/>
-			<Constant id="251" code="Dialog.Enermy" globalcode="Comm.Dialog.Enermy" description="Comm.Dialog.Enermy" type="DATATYPE_INT"/>
-			<Constant id="252" code="Dialog.CapitalContract" globalcode="Comm.Dialog.Cap.Contact" description="Comm.Dialog.Cap.Contact" type="DATATYPE_INT"/>
-			<Constant id="253" code="Dialog.CapitalEnermy" globalcode="Comm.Dialog.Cap.Enermy" description="Comm.Dialog.Cap.Enermy" type="DATATYPE_INT"/>
-			<Constant id="259" code="Dialog.MakeRequest" globalcode="Comm.Dialog.Makerequest" description="Comm.Dialog.Makerequest" type="DATATYPE_INT"/>
-			<Constant id="260" code="Dialog.Onboard" globalcode="Comm.Dialog.Onboard" description="Comm.Dialog.Onboard" type="DATATYPE_INT"/>
-			<Constant id="254" code="Surrender" globalcode="Comm.Surrender" description="Comm.Surrender" type="DATATYPE_INT"/>
-			<Constant id="255" code="SurrenderFreight" globalcode="Comm.Surrenderfreight" description="Comm.Surrenderfreight" type="DATATYPE_INT"/>
-			<Constant id="256" code="Sorry" globalcode="Comm.Sorry" description="Comm.Sorry" type="DATATYPE_INT"/>
-			<Constant id="257" code="WayShipyard" globalcode="Comm.Wayshipyard" description="Comm.Wayshipyard" type="DATATYPE_INT"/>
-			<Constant id="258" code="WayEquipment" globalcode="Comm.Wayequipment" description="Comm.Wayequipment" type="DATATYPE_INT"/>
-			<Constant id="2004" code="Dialog.CapitalFight" globalcode="Dlg.C.Start.Fighting" description="Dlg.C.Start.Fighting" type="DATATYPE_INT"/>
-			<Constant id="2075" code="Dialog.Illegal" globalcode="Dlg.Pol.Illegal.Goods" description="Dlg.Pol.Illegal.Goods" type="DATATYPE_INT"/>
-			<Constant id="2076" code="Dialog.Warning" globalcode="Dlg.Pol.Last.Warning" description="Dlg.Pol.Last.Warning" type="DATATYPE_INT"/>
-			<Constant id="2077" code="Dialog.Legal" globalcode="Dlg.Pol.Legal.Goods" description="Dlg.Pol.Legal.Goods" type="DATATYPE_INT"/>
-		</ConstantGroup>
-		<ConstantGroup code="CommMood" description="Communications Portait Mood" namespace="true">
-			<Constant id="236" code="Normal" globalcode="Cmood.Normal" description="Cmood.Normal" type="DATATYPE_INT"/>
-			<Constant id="237" code="Good" globalcode="Cmood.Good" description="Cmood.Good" type="DATATYPE_INT"/>
-			<Constant id="238" code="Evil" globalcode="Cmood.Evil" description="Cmood.Evil" type="DATATYPE_INT"/>
-		</ConstantGroup>
-		<ConstantGroup code="DestroyReason" description="The reason for an object destruction" namespace="true">
-			<Constant id="760" code="Killed" globalcode="Destroy.Gkilled" description="Killed OOS" type="DATATYPE_INT"/>
-			<Constant id="761" code="Parent" globalcode="Destroy.Parent" description="Object docked at killed" type="DATATYPE_INT"/>
-			<Constant id="762" code="Environment" globalcode="Destroy.Env" description="Destroy.Env" type="DATATYPE_INT"/>
-			<Constant id="763" code="SelfDestruct" globalcode="Destroy.Selfdestruct" description="Destroy.Selfdestruct" type="DATATYPE_INT"/>
-			<Constant id="764" code="Planet" globalcode="Destroy.Planet" description="Killed by being too close to planets" type="DATATYPE_INT"/>
-			<Constant id="765" code="Collision" globalcode="Destroy.Coll" description="Killed by a collision" type="DATATYPE_INT"/>
-			<Constant id="766" code="Collected" globalcode="Destroy.Collected" description="Item has been collected (ie a flying ware)" type="DATATYPE_INT"/>
-		</ConstantGroup>
-		<ConstantGroup code="DockFlags" description="Flags for docking ports" namespace="true">
-			<Constant id="370" code="Hangar" globalcode="Dockport.Hangar" description="Dock port is connected to internal hangar" type="DATATYPE_INT"/>
-			<Constant id="371" code="QuickLaunch" globalcode="Dockport.Quicklaunch" description="Dock port allows quick launching" type="DATATYPE_INT"/>
-			<Constant id="372" code="LandOnly" globalcode="Dockport.Landonly" description="Dock Port is for landing only (Hangar)" type="DATATYPE_INT"/>
-			<Constant id="373" code="StartOnly" globalcode="Dockport.Startonly" description="Dock Port is for launching only (Hangar)" type="DATATYPE_INT"/>
-			<Constant id="374" code="TL" globalcode="Dockport.Tl" description="Allow TL (Large Transports)" type="DATATYPE_INT"/>
-			<Constant id="375" code="TS" globalcode="Dockport.Ts" description="Allow TS (Small Transports)" type="DATATYPE_INT"/>
-			<Constant id="376" code="M1" globalcode="Dockport.M1" description="Allow M1 (Carriers)" type="DATATYPE_INT"/>
-			<Constant id="377" code="M2" globalcode="Dockport.M2" description="Allow M2 (Destroyers)" type="DATATYPE_INT"/>
-			<Constant id="378" code="M3" globalcode="Dockport.M3" description="Allow M3 (Fighter)" type="DATATYPE_INT"/>
-			<Constant id="389" code="M4" globalcode="Dockport.M4" description="Allow M4 (Inteceptor)" type="DATATYPE_INT"/>
-			<Constant id="380" code="M5" globalcode="Dockport.M5" description="Allow M5 (Scout)" type="DATATYPE_INT"/>
-			<Constant id="381" code="M6" globalcode="Dockport.M6" description="Allow M6 (Corvette" type="DATATYPE_INT"/>
-			<Constant id="382" code="TP" globalcode="Dockport.Tp" description="Allow TP (Passenger Transport)" type="DATATYPE_INT"/>
-			<Constant id="383" code="M7" globalcode="Dockport.M7" description="Allow M7 (Frigate)" type="DATATYPE_INT"/>
-			<Constant id="384" code="TM" globalcode="Dockport.Tm" description="Allow TM (Military Transport)" type="DATATYPE_INT"/>
-			<Constant id="385" code="M8" globalcode="Dockport.M8" description="Allow M8 (Bomber)" type="DATATYPE_INT"/>
-			<Constant id="386" code="Fighter" globalcode="Dockport.Fighter" description="Allow any Fighters (M5, M4, M3)" type="DATATYPE_INT"/>
-			<Constant id="387" code="Transport" globalcode="Dockport.Transport" description="Allow Transports (TP, TS)" type="DATATYPE_INT"/>
-			<Constant id="388" code="Little" globalcode="Dockport.Littleship" description="Allow any little ships (M5, M4, M3, TP, TS)" type="DATATYPE_INT"/>
-			<Constant id="389" code="Huge" globalcode="Dockport.Hugeship" description="Allow any Huge Ship (M1, M2, M7)" type="DATATYPE_INT"/>
-			<Constant id="390" code="Big" globalcode="Dockport.Bigship" description="Allow any big ship (M6, M8, TM)" type="DATATYPE_INT"/>
-			<Constant id="391" code="Standard" globalcode="Dockport.Standard" description="Standard Dock Port" type="DATATYPE_INT"/>
 		</ConstantGroup>
 		<ConstantGroup code="Find" description="Flags to be used in the various Find Commands to filter the result" namespace="true">
 			<Constant id="105" code="Random" globalcode="Find.Random" description="Find.Random" type="DATATYPE_INT"/>
@@ -783,13 +640,6 @@
 			<Constant id="4101" code="Hyperspeed" globalcode="Find.Hyperspeed" description="Find.Hyperspeed" type="DATATYPE_INT"/>
 			<Constant id="131" code="DockingAllowed" globalcode="Find.Dockingallowed" description="Find.Dockingallowed" type="DATATYPE_INT"/>
 			<Constant id="271" code="NoSound" globalcode="Find.Nosound" description="Find.Nosound" type="DATATYPE_INT"/>
-			<Constant id="4102" code="ExcludeGates" globalcode="Find.Excludegates" description="Find.Excludegates" type="DATATYPE_INT"/>
-			<Constant id="4103" code="ExcludeTerranGates" globalcode="Find.Excludetgates" description="Find.Excludetgates" type="DATATYPE_INT"/>
-			<Constant id="4104" code="Unlocked" globalcode="Find.Unlocked" description="Find.Unlocked" type="DATATYPE_INT"/>
-			<Constant id="272" code="ExcludeDiplomacy" globalcode="Find.Excludediplomacy" description="Find.Excludediplomacy" type="DATATYPE_INT"/>
-			<Constant id="273" code="Scanned" globalcode="Find.Scanned" description="Find.Scanned" type="DATATYPE_INT"/>
-			<Constant id="274" code="NonInvincible" globalcode="Find.Noninvincible" description="Find.Noninvincible" type="DATATYPE_INT"/>
-			<Constant id="4105" code="Deployed" globalcode="Find.Deployed" description="Find.Deployed" type="DATATYPE_INT"/>
 		</ConstantGroup>
 		<ConstantGroup code="Formation" description="Ship Formation types" namespace="true">
 			<Constant id="100" code="Delta" globalcode="Formation.Delta" description="Formation.Delta" type="DATATYPE_INT"/>
@@ -802,74 +652,6 @@
 			<Constant id="137" code="Shield" globalcode="Formation.Shield" description="Formation.Shield" type="DATATYPE_INT"/>
 			<Constant id="104" code="Random" globalcode="Formation.Random" description="Formation.Random" type="DATATYPE_INT"/>
 		</ConstantGroup>
-		<ConstantGroup code="Graphevent" description="Graphevent" namespace="true">
-			<Constant id="740" code="Series" globalcode="Graphevent.Series" description="Graphevent.Series" type="DATATYPE_STRING"/>
-			<Constant id="741" code="Finished" globalcode="Graphevent.Finished" description="Graphevent.Finished" type="DATATYPE_STRING"/>
-			<Constant id="742" code="GetOption" globalcode="Graphevent.Getopt" description="Graphevent.Getopt" type="DATATYPE_STRING"/>
-			<Constant id="743" code="SwitchOption" globalcode="Graphevent.Switchopt" description="Graphevent.Switchopt" type="DATATYPE_STRING"/>
-		</ConstantGroup>
-		<ConstantGroup code="Hotkey" description="Menu Hotkeys" namespace="true">
-			<Constant id="4000" code="Info" globalcode="Menu.Hotkey.Info" description="Menu.Hotkey.Info" type="DATATYPE_INT"/>
-			<Constant id="4001" code="Details" globalcode="Menu.Hotkey.Details" description="Menu.Hotkey.Details" type="DATATYPE_INT"/>
-			<Constant id="4002" code="Comm" globalcode="Menu.Hotkey.Comm" description="Menu.Hotkey.Comm" type="DATATYPE_INT"/>
-			<Constant id="4003" code="Tracking" globalcode="Menu.Hotkey.Tracking" description="Menu.Hotkey.Tracking" type="DATATYPE_INT"/>
-			<Constant id="4004" code="Frieght" globalcode="Menu.Hotkey.Freight" description="Menu.Hotkey.Freight" type="DATATYPE_INT"/>
-			<Constant id="4005" code="Rename" globalcode="Menu.Hotkey.Rename" description="Menu.Hotkey.Rename" type="DATATYPE_INT"/>
-			<Constant id="4006" code="SectorMap" globalcode="Menu.Hotkey.Sectormap" description="Menu.Hotkey.Sectormap" type="DATATYPE_INT"/>
-			<Constant id="4007" code="GalaxyMap" globalcode="Menu.Hotkey.Galaxymap" description="Menu.Hotkey.Galaxymap" type="DATATYPE_INT"/>
-			<Constant id="4008" code="BestBuy" globalcode="Menu.Hotkey.Bestbuy" description="Menu.Hotkey.Bestbuy" type="DATATYPE_INT"/>
-			<Constant id="4009" code="BestSell" globalcode="Menu.Hotkey.Bestsell" description="Menu.Hotkey.Bestsell" type="DATATYPE_INT"/>
-			<Constant id="4010" code="Delete" globalcode="Menu.Hotkey.Delete" description="Menu.Hotkey.Delete" type="DATATYPE_INT"/>
-		</ConstantGroup>
-		<ConstantGroup code="InputContext" description="Input Context types" namespace="true">
-			<Constant id="1050" code="Trade" globalcode="Icontext.Trade" description="Icontext.Trade" type="DATATYPE_INT"/>
-			<Constant id="1051" code="Select" globalcode="Icontext.Select" description="Icontext.Select" type="DATATYPE_INT"/>
-			<Constant id="1052" code="Property" globalcode="Icontext.Property" description="Icontext.Property" type="DATATYPE_INT"/>
-			<Constant id="1053" code="ScriptEditor" globalcode="Icontext.Scripteditor" description="Icontext.Scripteditor" type="DATATYPE_INT"/>
-			<Constant id="1054" code="ScriptSelect" globalcode="Icontext.Scriptselect" description="Icontext.Scriptselect" type="DATATYPE_INT"/>
-		</ConstantGroup>
-		<ConstantGroup code="IconType" description="Menu Icon Types" namespace="true">
-			<Constant id="330" code="Gui" globalcode="Icontype.Gui" description="Icontype.Gui" type="DATATYPE_INT"/>
-			<Constant id="331" code="Hud" globalcode="Icontype.Hud" description="Icontype.Hud" type="DATATYPE_INT"/>
-			<Constant id="332" code="Weapons" globalcode="Icontype.Weapons" description="Icontype.Weapons" type="DATATYPE_INT"/>
-		</ConstantGroup>
-		<ConstantGroup code="InputType" description="Input sections for new hotkeys" namespace="true">
-			<Constant id="860" code="Custom" globalcode="Input.Custom" description="Input.Custom" type="DATATYPE_INT"/>
-			<Constant id="861" code="Menus" globalcode="Input.Menus" description="Input.Menus" type="DATATYPE_INT"/>
-			<Constant id="862" code="General" globalcode="Input.General" description="Input.General" type="DATATYPE_INT"/>
-			<Constant id="864" code="Object" globalcode="Input.Obj" description="Input.Obj" type="DATATYPE_INT"/>
-			<Constant id="865" code="Freight" globalcode="Input.Freight" description="Input.Freight" type="DATATYPE_INT"/>
-			<Constant id="866" code="Commands" globalcode="Input.Cmds" description="Input.Cmds" type="DATATYPE_INT"/>
-			<Constant id="867" code="Info" globalcode="Input.Info" description="Input.Info" type="DATATYPE_INT"/>
-			<Constant id="868" code="Target" globalcode="Input.Target" description="Input.Target" type="DATATYPE_INT"/>
-			<Constant id="869" code="Weapons" globalcode="Input.Weapons" description="Input.Weapons" type="DATATYPE_INT"/>
-			<Constant id="870" code="Flight" globalcode="Input.Flight" description="Input.Flight" type="DATATYPE_INT"/>
-			<Constant id="863" code="Upgrades" globalcode="Input.Upgrades" description="Input.Upgrades" type="DATATYPE_INT"/>
-		</ConstantGroup>
-		<ConstantGroup code="JumpAllow" description="Jump Beacon allow" namespace="true">
-			<Constant id="230" code="NoOne" globalcode="Jumpallow.Noone" description="Jumpallow.Noone" type="DATATYPE_INT"/>
-			<Constant id="231" code="Any" globalcode="Jumpallow.Any" description="Jumpallow.Any" type="DATATYPE_INT"/>
-			<Constant id="232" code="Friends" globalcode="Jumpallow.Friends" description="Jumpallow.Friends" type="DATATYPE_INT"/>
-			<Constant id="233" code="Self" globalcode="Jumpallow.Self" description="Jumpallow.Self" type="DATATYPE_INT"/>
-		</ConstantGroup>
-		<ConstantGroup code="Loadout" description="Loadout types" namespace="true">
-			<Constant id="653" code="Ammo" globalcode="Loadout.Ammunition" description="Loadout.Ammunition" type="DATATYPE_INT"/>
-			<Constant id="654" code="Equipment" globalcode="Loadout.Equipment" description="Loadout.Equipment" type="DATATYPE_INT"/>
-			<Constant id="651" code="Laser" globalcode="Loadout.Lasers" description="Loadout.Lasers" type="DATATYPE_INT"/>
-			<Constant id="652" code="Missiles" globalcode="Loadout.Missiles" description="Loadout.Missiles" type="DATATYPE_INT"/>
-			<Constant id="650" code="Shields" globalcode="Loadout.Shields" description="Loadout.Shields" type="DATATYPE_INT"/>
-			<Constant id="655" code="Upgrade" globalcode="Loadout.Upgrade" description="Loadout.Upgrade" type="DATATYPE_INT"/>
-			<Constant id="657" code="Settings" globalcode="Loadout.Settings" description="Loadout.Settings" type="DATATYPE_INT"/>
-			<Constant id="656" code="Other" globalcode="Loadout.Other" description="Loadout.Other" type="DATATYPE_INT"/>
-		</ConstantGroup>
-		<ConstantGroup code="PlayerLog" description="Player log Types" namespace="true">
-			<Constant id="360" code="Normal" globalcode="Log.Normal" description="Log.Normal" type="DATATYPE_INT"/>
-			<Constant id="361" code="Alert" globalcode="Log.Alert" description="Log.Alert" type="DATATYPE_INT"/>
-			<Constant id="362" code="Important" globalcode="Log.Important" description="Log.Important" type="DATATYPE_INT"/>
-			<Constant id="363" code="Own" globalcode="Log.Own" description="Log.Own" type="DATATYPE_INT"/>
-			<Constant id="364" code="Event" globalcode="Log.Event" description="Log.Event" type="DATATYPE_INT"/>
-			<Constant id="365" code="Debug" globalcode="Log.Debug" description="Log.Debug" type="DATATYPE_INT"/>
-		</ConstantGroup>
 		<ConstantGroup code="MarineSkill" description="Marine Skill Flags" namespace="true">
 			<Constant id="320" code="None" globalcode="Marineskill.None" description="Marineskill.None" type="DATATYPE_INT"/>
 			<Constant id="321" code="Random" globalcode="Marineskill.Random" description="Marineskill.Random" type="DATATYPE_INT"/>
@@ -878,119 +660,6 @@
 			<Constant id="324" code="Eng" globalcode="Marineskill.Eng" description="Marineskill.Eng" type="DATATYPE_INT"/>
 			<Constant id="325" code="Mech" globalcode="Marineskill.Mech" description="Marineskill.Mech" type="DATATYPE_INT"/>
 			<Constant id="326" code="All" globalcode="Marineskill.All" description="Marineskill.All" type="DATATYPE_INT"/>
-		</ConstantGroup>
-		<ConstantGroup code="MenuTradeText" description="Trade bar text types for custom menus" namespace="true">
-			<Constant id="720" code="Left1" globalcode="Menu.Tradetext.Left1" description="Menu.Tradetext.Left1" type="DATATYPE_INT"/>
-			<Constant id="722" code="Right1" globalcode="Menu.Tradetext.Right1" description="Menu.Tradetext.Right1" type="DATATYPE_INT"/>
-			<Constant id="721" code="Left2" globalcode="Menu.Tradetext.Left2" description="Menu.Tradetext.Left2" type="DATATYPE_INT"/>
-			<Constant id="723" code="Right2" globalcode="Menu.Tradetext.Right2" description="Menu.Tradetext.Right2" type="DATATYPE_INT"/>
-			<Constant id="724" code="InfoLeft" globalcode="Menu.Tradetext.Info.Left" description="Menu.Tradetext.Info.Left" type="DATATYPE_INT"/>
-			<Constant id="725" code="InfoRight" globalcode="Menu.Tradetext.Info.Right" description="Menu.Tradetext.Info.Right" type="DATATYPE_INT"/>
-			<Constant id="726" code="NotoLeft" globalcode="Menu.Tradetext.Noto.Left" description="Menu.Tradetext.Noto.Left" type="DATATYPE_INT"/>
-			<Constant id="727" code="NotoRight" globalcode="Menu.Tradetext.Noto.Right" description="Menu.Tradetext.Noto.Right" type="DATATYPE_INT"/>
-			<Constant id="728" code="Noto2Left" globalcode="Menu.Tradetext.Noto2.Left" description="Menu.Tradetext.Noto2.Left" type="DATATYPE_INT"/>
-			<Constant id="729" code="Noto2Right" globalcode="Menu.Tradetext.Noto2.Right" description="Menu.Tradetext.Noto2.Right" type="DATATYPE_INT"/>
-		</ConstantGroup>
-		<ConstantGroup code="MenuCallback" description="Menu Callback flags" namespace="true">
-			<Constant id="580" code="TradeBar" globalcode="Menucallback.Tradebar" description="Menucallback.Tradebar" type="DATATYPE_INT"/>
-			<Constant id="581" code="Selection" globalcode="Menucallback.Selection" description="Menucallback.Selection" type="DATATYPE_INT"/>
-			<Constant id="582" code="Switch" globalcode="Menucallback.Switch" description="Menucallback.Switch" type="DATATYPE_INT"/>
-			<Constant id="583" code="TabChanged" globalcode="Menucallback.Tabchanged" description="Menucallback.Tabchanged" type="DATATYPE_INT"/>
-			<Constant id="585" code="Group" globalcode="Menucallback.Group" description="Menucallback.Group" type="DATATYPE_INT"/>
-			<Constant id="586" code="TradebarChanged" globalcode="Menucallback.Tradebar.Ch" description="Menucallback.Tradebar.Ch" type="DATATYPE_INT"/>
-			<Constant id="584" code="All" globalcode="Menucallback.All" description="Menucallback.All" type="DATATYPE_INT"/>
-		</ConstantGroup>
-		<ConstantGroup code="MenuColour" description="Menu colours" namespace="true">
-			<Constant id="670" code="Normal" globalcode="Menucol.Normal" description="Menucol.Normal" type="DATATYPE_INT"/>
-			<Constant id="671" code="Inverse" globalcode="Menucol.Inverse" description="Menucol.Inverse" type="DATATYPE_INT"/>
-			<Constant id="672" code="Bold" globalcode="Menucol.Bold" description="Menucol.Bold" type="DATATYPE_INT"/>
-			<Constant id="673" code="Head" globalcode="Menucol.Head" description="Menucol.Head" type="DATATYPE_INT"/>
-			<Constant id="674" code="Alert" globalcode="Menucol.Alert" description="Menucol.Alert" type="DATATYPE_INT"/>
-			<Constant id="675" code="Player" globalcode="Menucol.Player" description="Menucol.Player" type="DATATYPE_INT"/>
-			<Constant id="676" code="PlayerShip" globalcode="Menucol.Playership" description="Menucol.Playership" type="DATATYPE_INT"/>
-			<Constant id="677" code="TabOn" globalcode="Menucol.Tab.On" description="Menucol.Tab.On" type="DATATYPE_INT"/>
-			<Constant id="678" code="Black" globalcode="Menucol.Black" description="Menucol.Black" type="DATATYPE_INT"/>
-			<Constant id="679" code="White" globalcode="Menucol.White" description="Menucol.White" type="DATATYPE_INT"/>
-			<Constant id="680" code="Red" globalcode="Menucol.Red" description="Menucol.Red" type="DATATYPE_INT"/>
-			<Constant id="681" code="Green" globalcode="Menucol.Green" description="Menucol.Green" type="DATATYPE_INT"/>
-			<Constant id="682" code="Blue" globalcode="Menucol.Blue" description="Menucol.Blue" type="DATATYPE_INT"/>
-			<Constant id="683" code="Gray" globalcode="Menucol.Gray" description="Menucol.Gray" type="DATATYPE_INT"/>
-			<Constant id="684" code="Cyan" globalcode="Menucol.Cyan" description="Menucol.Cyan" type="DATATYPE_INT"/>
-			<Constant id="685" code="Magenta" globalcode="Menucol.Magenta" description="Menucol.Magenta" type="DATATYPE_INT"/>
-			<Constant id="686" code="MouseOver" globalcode="Menucol.Mouseover" description="Menucol.Mouseover" type="DATATYPE_INT"/>
-			<Constant id="687" code="Disabled" globalcode="Menucol.Disabled" description="Menucol.Disabled" type="DATATYPE_INT"/>
-			<Constant id="688" code="CustomWing" globalcode="Menucol.Userwing" description="Menucol.Userwing" type="DATATYPE_INT"/>
-			<Constant id="689" code="Wing" globalcode="Menucol.Wing" description="Menucol.Wing" type="DATATYPE_INT"/>
-			<Constant id="690" code="GoldWing" globalcode="Menucol.Goldwing" description="Menucol.Goldwing" type="DATATYPE_INT"/>
-			<Constant id="691" code="RedWing" globalcode="Menucol.Redwing" description="Menucol.Redwing" type="DATATYPE_INT"/>
-			<Constant id="692" code="BlueWing" globalcode="Menucol.Bluewing" description="Menucol.Bluewing" type="DATATYPE_INT"/>
-			<Constant id="693" code="GreenWing" globalcode="Menucol.Greenwing" description="Menucol.Greenwing" type="DATATYPE_INT"/>
-			<Constant id="694" code="PurpleWing" globalcode="Menucol.Purplewing" description="Menucol.Purplewing" type="DATATYPE_INT"/>
-			<Constant id="695" code="WhiteWing" globalcode="Menucol.Whitewing" description="Menucol.Whitewing" type="DATATYPE_INT"/>
-			<Constant id="696" code="SilverWing" globalcode="Menucol.Silverwing" description="Menucol.Silverwing" type="DATATYPE_INT"/>
-			<Constant id="697" code="OrangeWing" globalcode="Menucol.Orangewing" description="Menucol.Orangewing" type="DATATYPE_INT"/>
-			<Constant id="698" code="TabOff" globalcode="Menucol.Tab.Off" description="Menucol.Tab.Off" type="DATATYPE_INT"/>
-			<Constant id="699" code="Hired" globalcode="Menucol.Hired" description="Menucol.Hired" type="DATATYPE_INT"/>
-			<Constant id="700" code="PlayerControlled" globalcode="Menucol.Playercontrolled" description="Menucol.Playercontrolled" type="DATATYPE_INT"/>
-			<Constant id="701" code="Yellow" globalcode="Menucol.Yellow" description="Menucol.Yellow" type="DATATYPE_INT"/>
-		</ConstantGroup>
-		<ConstantGroup code="MenuEvent" description="Menu event strings for menu scripts" namespace="true">
-			<Constant id="430" code="Start" globalcode="Menuevent.Start" description="Menuevent.Start" type="5"/>
-			<Constant id="427" code="Multiples" globalcode="Menuevent.Multiples" description="Menuevent.Multiples" type="5"/>
-			<Constant id="428" code="Influence" globalcode="Menuevent.Influence" description="Menuevent.Influence" type="5"/>
-			<Constant id="429" code="Arguments" globalcode="Menuevent.Arguments" description="Menuevent.Arguments" type="5"/>
-			<Constant id="431" code="Finished" globalcode="Menuevent.Finished" description="Menuevent.Finished" type="5"/>
-			<Constant id="432" code="Select" globalcode="Menuevent.Select" description="Menuevent.Select" type="5"/>
-			<Constant id="433" code="Switch" globalcode="Menuevent.Switch" description="Menuevent.Switch" type="5"/>
-			<Constant id="434" code="Cancelled" globalcode="Menuevent.Cancelled" description="Menuevent.Cancelled" type="5"/>
-			<Constant id="435" code="Context" globalcode="Menuevent.Context" description="Menuevent.Context" type="5"/>
-			<Constant id="436" code="ContextUpdate" globalcode="Menuevent.Context.Upd" description="Menuevent.Context.Upd" type="5"/>
-			<Constant id="437" code="Returned" globalcode="Menuevent.Returned" description="Menuevent.Returned" type="5"/>
-			<Constant id="438" code="Hotkey" globalcode="Menuevent.Hotkey" description="Menuevent.Hotkey" type="5"/>
-			<Constant id="439" code="Search" globalcode="Menuevent.Search" description="Menuevent.Search" type="5"/>
-			<Constant id="426" code="IsSpy" globalcode="Menuevent.Isspy" description="Menuevent.Isspy" type="5"/>
-			<Constant id="425" code="CmdCheck" globalcode="Menuevent.Cmdcheck" description="Menuevent.Cmdcheck" type="5"/>
-			<Constant id="499" code="Group" globalcode="Menuevent.Group" description="Menuevent.Group" type="5"/>
-			<Constant id="498" code="Selection" globalcode="Menuevent.Selection" description="Menuevent.Selection" type="5"/>
-			<Constant id="496" code="TradeBar" globalcode="Menuevent.Tradebar" description="Menuevent.Tradebar" type="5"/>
-			<Constant id="497" code="TradeBarChanged" globalcode="Menuevent.Tradebar.Ch" description="Menuevent.Tradebar.Ch" type="5"/>
-			<Constant id="495" code="Closed" globalcode="Menuevent.Closed" description="Menuevent.Closed" type="5"/>
-			<Constant id="494" code="Update" globalcode="Menuevent.Update" description="Menuevent.Update" type="5"/>
-			<Constant id="492" code="TabChanged" globalcode="Menuevent.Tabchanged" description="Menuevent.Tabchanged" type="5"/>
-			<Constant id="493" code="NextInput" globalcode="Menuevent.Nextinput" description="Menuevent.Nextinput" type="5"/>
-			<Constant id="491" code="Escape" globalcode="Menuevent.Escape" description="Menuevent.Escape" type="5"/>
-			<Constant id="603" code="IsDisabled" globalcode="Menuevent.Isdisabled" description="Menuevent.Isdisabled" type="5"/>
-			<Constant id="605" code="IsHidden" globalcode="Menuevent.Ishidden" description="Menuevent.Ishidden" type="5"/>
-			<Constant id="604" code="HeadingClick" globalcode="Menuevent.Headingclick" description="Menuevent.Headingclick" type="5"/>
-			<Constant id="606" code="Data" globalcode="Menuevent.Data" description="Menuevent.Data" type="5"/>
-			<Constant id="607" code="Upkeep" globalcode="Menuevent.Upkeep" description="Menuevent.Upkeep" type="5"/>
-			<Constant id="608" code="TradeFull" globalcode="Menuevent.TradeFull" description="Trade bar full hotkey pressed" type="5"/>
-			<Constant id="609" code="TradeEmpty" globalcode="Menuevent.TradeEmpty" description="Trade bar empty hotkey pressed" type="5"/>
-		</ConstantGroup>
-		<ConstantGroup code="MenuIcons" description="Common icon ids for menus" namespace="true">
-			<Constant id="4200" code="Diplomacy" globalcode="Menuicon.Diplomacy" description="Menuicon.Diplomacy" type="DATATYPE_INT"/>
-			<Constant id="4201" code="Actions" globalcode="Menuicon.Actions" description="Menuicon.Actions" type="DATATYPE_INT"/>
-			<Constant id="4202" code="Attack" globalcode="Menuicon.Attack" description="Menuicon.Attack" type="DATATYPE_INT"/>
-			<Constant id="4203" code="Barter" globalcode="Menuicon.Barter" description="Menuicon.Barter" type="DATATYPE_INT"/>
-			<Constant id="4204" code="BBS" globalcode="Menuicon.Bbs" description="Menuicon.Bbs" type="DATATYPE_INT"/>
-			<Constant id="4205" code="YellowWarning" globalcode="Menuicon.Warning.Yellow" description="Menuicon.Warning.Yellow" type="DATATYPE_INT"/>
-			<Constant id="4206" code="RedWarning" globalcode="Menuicon.Warning.Red" description="Menuicon.Warning.Red" type="DATATYPE_INT"/>
-			<Constant id="4207" code="Property" globalcode="Menuicon.Property" description="Menuicon.Property" type="DATATYPE_INT"/>
-		</ConstantGroup>
-		<ConstantGroup code="MenuWidth" description="Menu width constants" namespace="true">
-			<Constant id="600" code="Standard" globalcode="Menuwidth.Standard" description="Menuwidth.Standard" type="DATATYPE_INT"/>
-			<Constant id="601" code="Big" globalcode="Menuwidth.Big" description="Menuwidth.Big" type="DATATYPE_INT"/>
-			<Constant id="602" code="Huge" globalcode="Menuwidth.Huge" description="Menuwidth.Huge" type="DATATYPE_INT"/>
-		</ConstantGroup>
-		<ConstantGroup code="MessageBox" description="Message Box button constants" namespace="true">
-			<Constant id="290" code="Yes" globalcode="Messagebox.Yes" description="Messagebox.Yes" type="DATATYPE_INT"/>
-			<Constant id="291" code="No" globalcode="Messagebox.No" description="Messagebox.No" type="DATATYPE_INT"/>
-			<Constant id="292" code="Ok" globalcode="Messagebox.Ok" description="Messagebox.Ok" type="DATATYPE_INT"/>
-			<Constant id="293" code="Cancel" globalcode="Messagebox.Cancel" description="Messagebox.Cancel" type="DATATYPE_INT"/>
-			<Constant id="294" code="OkOnly" globalcode="Messagebox.Okonly" description="Messagebox.Okonly" type="DATATYPE_INT"/>
-			<Constant id="295" code="OkCancel" globalcode="Messagebox.Okcancel" description="Messagebox.Okcancel" type="DATATYPE_INT"/>
-			<Constant id="296" code="YesNo" globalcode="Messagebox.Yesno" description="Messagebox.Yesno" type="DATATYPE_INT"/>
-			<Constant id="297" code="YesNoCancel" globalcode="Messagebox.Yesnocancel" description="Messagebox.Yesnocancel" type="DATATYPE_INT"/>
 		</ConstantGroup>
 		<ConstantGroup code="MissileFlag" description="Missileflgf" namespace="true">
 			<Constant id="3020" code="NoTarget" globalcode="Missileflgf.Notarget" description="Missileflgf.Notarget" type="DATATYPE_INT"/>
@@ -1026,33 +695,9 @@
 			<Constant id="350" code="Min" globalcode="Noto.Min" description="Noto.Min" type="DATATYPE_INT"/>
 			<Constant id="351" code="Max" globalcode="Noto.Max" description="Noto.Max" type="DATATYPE_INT"/>
 		</ConstantGroup>
-		<ConstantGroup code="Events" description="Object Events" namespace="true">
-			<Constant id="560" code="Activate" globalcode="Objevent.Activate" description="Objevent.Activate" type="DATATYPE_INT"/>
-			<Constant id="561" code="Deactivate" globalcode="Objevent.Deactivate" description="Objevent.Deactivate" type="DATATYPE_INT"/>
-			<Constant id="562" code="SetEnvironment" globalcode="Objevent.Setenv" description="Objevent.Setenv" type="DATATYPE_INT"/>
-			<Constant id="563" code="Destruct" globalcode="Objevent.Destruct" description="Objevent.Destruct" type="DATATYPE_INT"/>
-			<Constant id="564" code="Attacked" globalcode="Objevent.Attacked" description="Objevent.Attacked" type="DATATYPE_INT"/>
-			<Constant id="565" code="Killed" globalcode="Objevent.Killed" description="Objevent.Killed" type="DATATYPE_INT"/>
-			<Constant id="566" code="SelfDestruct" globalcode="Objevent.Selfdestruct" description="Objevent.Selfdestruct" type="DATATYPE_INT"/>
-			<Constant id="567" code="Targeted" globalcode="Objevent.Targeted" description="Objevent.Targeted" type="DATATYPE_INT"/>
-			<Constant id="568" code="Decouple" globalcode="Objevent.Decouple" description="Objevent.Decouple" type="DATATYPE_INT"/>
-			<Constant id="569" code="Captured" globalcode="Objevent.Captured" description="Objevent.Captured" type="DATATYPE_INT"/>
-			<Constant id="570" code="GalaxyKilled" globalcode="Objevent.Gkilled" description="Objevent.Gkilled" type="DATATYPE_INT"/>
-			<Constant id="571" code="Finished" globalcode="Objevent.Finished" description="Objevent.Finished" type="DATATYPE_INT"/>
-			<Constant id="572" code="Repaired" globalcode="Objevent.Repaired" description="Objevent.Repaired" type="DATATYPE_INT"/>
-			<Constant id="573" code="Claimed" globalcode="Objevent.Claimed" description="Objevent.Claimed" type="DATATYPE_INT"/>
-			<Constant id="574" code="Scanned" globalcode="Objevent.Scanned" description="Objevent.Scanned" type="DATATYPE_INT"/>
-			<Constant id="575" code="Ejected" globalcode="Objevent.Ejected" description="Objevent.Ejected" type="DATATYPE_INT"/>
-			<Constant id="576" code="Collected" globalcode="Objevent.Collected" description="Objevent.Collected" type="DATATYPE_INT"/>
-			<Constant id="577" code="SetOwner" globalcode="Objevent.Setowner" description="Objevent.Setowner" type="DATATYPE_INT"/>
-			<Constant id="578" code="Started" globalcode="Objevent.Started" description="Objevent.Started" type="DATATYPE_INT"/>
-			<Constant id="579" code="Boarded" globalcode="Objevent.Boarded" description="Objevent.Boarded" type="DATATYPE_INT"/>
-		</ConstantGroup>
 		<ConstantGroup code="Other" description="Other">
 			<Constant id="1000" code="Galaxyflight.Timestep.Normal" description="Galaxyflight.Timestep.Normal" type="DATATYPE_INT"/>
 			<Constant id="1001" code="Galaxyflight.Timestep.Focus" description="Galaxyflight.Timestep.Focus" type="DATATYPE_INT"/>
-			<Constant id="1002" code="M.To.Unit" description="M.To.Unit" type="DATATYPE_INT"/>
-			<Constant id="1003" code="Steering.Unit" description="Steering.Unit" type="DATATYPE_INT"/>
 		</ConstantGroup>
 		<ConstantGroup code="Quest" description="Quest" namespace="true">
 			<Constant id="500" code="Offered" globalcode="Quest.Offered" description="Quest.Offered" type="DATATYPE_INT"/>
@@ -1065,65 +710,6 @@
 			<Constant id="507" code="Attacked" globalcode="Quest.Event.Attacked" description="Quest.Event.Attacked" type="DATATYPE_INT"/>
 			<Constant id="508" code="Killed" globalcode="Quest.Event.Killed" description="Quest.Event.Killed" type="DATATYPE_INT"/>
 			<Constant id="509" code="Captured" globalcode="Quest.Event.Captured" description="Quest.Event.Captured" type="DATATYPE_INT"/>
-		</ConstantGroup>
-		<ConstantGroup code="RaceFlag" description="Race flags" namespace="true">
-			<Constant id="1020" code="NeedLicence" globalcode="Raceflag.Needlicence" description="Raceflag.Needlicence" type="DATATYPE_INT"/>
-			<Constant id="1021" code="CorporationUseSpeaker" globalcode="Raceflag.Corp.Usespeakerforship" description="Raceflag.Corp.Usespeakerforship" type="DATATYPE_INT"/>
-			<Constant id="1022" code="Fixed" globalcode="Raceflag.Fixed" description="Raceflag.Fixed" type="DATATYPE_INT"/>
-			<Constant id="1023" code="FixedNotority" globalcode="Raceflag.Fixednoto" description="Raceflag.Fixednoto" type="DATATYPE_INT"/>
-			<Constant id="1024" code="IsPirate" globalcode="Raceflag.Ispirate" description="Raceflag.Ispirate" type="DATATYPE_INT"/>
-			<Constant id="1025" code="Piloted" globalcode="Raceflag.Piloted" description="Raceflag.Piloted" type="DATATYPE_INT"/>
-			<Constant id="1026" code="XUniverse" globalcode="Raceflag.Xuniverse" description="Raceflag.Xuniverse" type="DATATYPE_INT"/>
-			<Constant id="1027" code="Default" globalcode="Raceflag.Default" description="Raceflag.Default" type="DATATYPE_INT"/>
-			<Constant id="1028" code="Aggressive" globalcode="Raceflag.Aggressive" description="Raceflag.Aggressive" type="DATATYPE_INT"/>
-			<Constant id="1029" code="PilotSubrace" globalcode="Raceflag.Pilotsubrace" description="Raceflag.Pilotsubrace" type="DATATYPE_INT"/>
-			<Constant id="1030" code="HasMarines" globalcode="Raceflag.Hasmarines" description="Raceflag.Hasmarines" type="DATATYPE_INT"/>
-			<Constant id="1031" code="NPC" globalcode="Raceflag.Npc" description="Raceflag.Npc" type="DATATYPE_INT"/>
-			<Constant id="1032" code="Main" globalcode="Raceflag.Main" description="Raceflag.Main" type="DATATYPE_INT"/>
-			<Constant id="1033" code="Organised" globalcode="Raceflag.Organised" description="Raceflag.Organised" type="DATATYPE_INT"/>
-			<Constant id="1034" code="HasEconomy" globalcode="Raceflag.Haseconomy" description="Raceflag.Haseconomy" type="DATATYPE_INT"/>
-			<Constant id="1035" code="TerranGroup" globalcode="Raceflag.Terrangroup" description="Raceflag.Terrangroup" type="DATATYPE_INT"/>
-			<Constant id="1036" code="Player" globalcode="Raceflag.Player" description="Raceflag.Player" type="DATATYPE_INT"/>
-			<Constant id="1037" code="Known" globalcode="Raceflag.Known" description="Raceflag.Known" type="DATATYPE_INT"/>
-			<Constant id="1038" code="DontTalk" globalcode="Raceflag.Donttalk" description="Raceflag.Donttalk" type="DATATYPE_INT"/>
-			<Constant id="1039" code="NotorityLocked" globalcode="Raceflag.Notolocked" description="Raceflag.Notolocked" type="DATATYPE_INT"/>
-			<Constant id="1040" code="DisableDynamic" globalcode="Raceflag.Disabledynamic" description="Raceflag.Disabledynamic" type="DATATYPE_INT"/>
-			<Constant id="1041" code="Inactive" globalcode="Raceflag.Inactive" description="Race is currently inactive" type="DATATYPE_INT"/>
-		</ConstantGroup>
-		<ConstantGroup code="RectColour" description="Rectangle colours" namespace="true">
-			<Constant id="940" code="Bracket" globalcode="Rectcol.Bracket" description="Rectcol.Bracket" type="DATATYPE_INT"/>
-			<Constant id="941" code="White" globalcode="Rectcol.White" description="Rectcol.White" type="DATATYPE_INT"/>
-		</ConstantGroup>
-		<ConstantGroup code="SectorPopulation" description="Sector Population types" namespace="true">
-			<Constant id="840" code="Random" globalcode="Secpop.Random" description="Secpop.Random" type="DATATYPE_INT"/>
-			<Constant id="841" code="Unknown" globalcode="Secpop.Unknown" description="Secpop.Unknown" type="DATATYPE_INT"/>
-			<Constant id="842" code="DontShow" globalcode="Secpop.Dontshow" description="Secpop.Dontshow" type="DATATYPE_INT"/>
-			<Constant id="843" code="None" globalcode="Secpop.None" description="Secpop.None" type="DATATYPE_INT"/>
-			<Constant id="844" code="Tiny" globalcode="Secpop.Tiny" description="Secpop.Tiny" type="DATATYPE_INT"/>
-			<Constant id="845" code="Small" globalcode="Secpop.Small" description="Secpop.Small" type="DATATYPE_INT"/>
-			<Constant id="846" code="Average" globalcode="Secpop.Average" description="Secpop.Average" type="DATATYPE_INT"/>
-			<Constant id="847" code="Large" globalcode="Secpop.Large" description="Secpop.Large" type="DATATYPE_INT"/>
-			<Constant id="848" code="VeryLarge" globalcode="Secpop.Verylarge" description="Secpop.Verylarge" type="DATATYPE_INT"/>
-			<Constant id="849" code="Massive" globalcode="Secpop.Massive" description="Secpop.Massive" type="DATATYPE_INT"/>
-			<Constant id="850" code="Custom" globalcode="Secpop.Custom" description="Secpop.Custom" type="DATATYPE_INT"/>
-		</ConstantGroup>
-		<ConstantGroup code="JumpFlags" description="Flags for using Jump drive" namespace="true">
-			<Constant id="800" code="Manual" globalcode="Jump.Manual" description="Jump.Manual" type="DATATYPE_INT"/>
-			<Constant id="801" code="Quick" globalcode="Jump.Quick" description="Jump.Quick" type="DATATYPE_INT"/>
-			<Constant id="802" code="NoDeviceCheck" globalcode="Jump.Nodevicecheck" description="Jump.Nodevicecheck" type="DATATYPE_INT"/>
-			<Constant id="803" code="NoEnergyCheck" globalcode="Jump.Noenergycheck" description="Jump.Noenergycheck" type="DATATYPE_INT"/>
-			<Constant id="804" code="NoJumpableCheck" globalcode="Jump.Nojumpablecheck" description="Jump.Nojumpablecheck" type="DATATYPE_INT"/>
-			<Constant id="805" code="NoEnergyUse" globalcode="Jump.NoEnergyUse" description="Jump drive without using any energy" type="DATATYPE_INT"/>
-		</ConstantGroup>
-		<ConstantGroup code="ShipLoadout" description="Ship loadout sizes" namespace="true">
-			<Constant id="246" code="Min" globalcode="Shipload.Min" description="Shipload.Min" type="DATATYPE_INT"/>
-			<Constant id="247" code="Average" globalcode="Shipload.Avg" description="Shipload.Avg" type="DATATYPE_INT"/>
-			<Constant id="248" code="Max" globalcode="Shipload.Max" description="Shipload.Max" type="DATATYPE_INT"/>
-		</ConstantGroup>
-		<ConstantGroup code="ShipSize" description="Ship buy size from shipyard" namespace="true">
-			<Constant id="240" code="S" globalcode="Shipsize.S" description="Shipsize.S" type="DATATYPE_INT"/>
-			<Constant id="241" code="M" globalcode="Shipsize.M" description="Shipsize.M" type="DATATYPE_INT"/>
-			<Constant id="242" code="L" globalcode="Shipsize.L" description="Shipsize.L" type="DATATYPE_INT"/>
 		</ConstantGroup>
 		<ConstantGroup code="Sound" description="Sounds" namespace="true">
 			<Constant id="530" code="Success" globalcode="Sound.Success" description="Sound.Success" type="DATATYPE_INT"/>
@@ -1153,127 +739,11 @@
 			<Constant id="220" code="Special" globalcode="Sstype.Special" description="Sstype.Special" type="DATATYPE_INT"/>
 			<Constant id="221" code="Nebula" globalcode="Sstype.Nebula" description="Sstype.Nebula" type="DATATYPE_INT"/>
 		</ConstantGroup>
-		<ConstantGroup code="Tasks" description="Built in task ids" namespace="true">
-			<Constant id="440" code="CarrierFight" globalcode="Task.Carrier.Fight" description="Task.Carrier.Fight" type="DATATYPE_INT"/>
-			<Constant id="441" code="CarrierSupply" globalcode="Task.Carrier.Supply" description="Task.Carrier.Supply" type="DATATYPE_INT"/>
-			<Constant id="442" code="Restart" globalcode="Task.Restart" description="Task.Restart" type="DATATYPE_INT"/>
-			<Constant id="445" code="EmergencyJump" globalcode="Task.Emergencyjump" description="Task.Emergencyjump" type="DATATYPE_INT"/>
-			<Constant id="443" code="StartFree" globalcode="Task.Startfree" description="First free task id to use internally" type="DATATYPE_INT"/>
-			<Constant id="444" code="StartCustom" globalcode="Task.Startcustom" description="First free task id to use for custom tasks" type="DATATYPE_INT"/>
-			<Constant id="446" code="CarrierDrone" globalcode="Task.Carrier.Drone" description="Task.Carrier.Drone" type="DATATYPE_INT"/>
-			<Constant id="447" code="Explore" globalcode="Task.Explore" description="Task.Explore" type="DATATYPE_INT"/>
-			<Constant id="452" code="Turbo" globalcode="Task.Turbo" description="Task.Turbo" type="DATATYPE_INT"/>
-			<Constant id="454" code="MissileDefence" globalcode="Task.Missiledef" description="Task.Missiledef" type="DATATYPE_INT"/>
-			<Constant id="448" code="StationManage" globalcode="Task.Stationmanage" description="Task.Stationmanage" type="DATATYPE_INT"/>
-			<Constant id="449" code="StationPricing" globalcode="Task.Stationpricing" description="Task.Stationpricing" type="DATATYPE_INT"/>
-			<Constant id="450" code="SecondarySignal" globalcode="Task.Secsignal" description="Task.Secsignal" type="DATATYPE_INT"/>
-			<Constant id="451" code="Preload" globalcode="Task.Preload" description="Task.Preload" type="DATATYPE_INT"/>
-			<Constant id="453" code="MilitaryStation" globalcode="Task.Stationmilitary" description="Task.Stationmilitary" type="DATATYPE_INT"/>
-			<Constant id="455" code="StockExchange" globalcode="Task.Stockexchange" description="Task.Stockexchange" type="DATATYPE_INT"/>
-			<Constant id="456" code="Barrage" globalcode="Task.Barrage" description="Task.Barrage" type="DATATYPE_INT"/>
-			<Constant id="457" code="GraphData" globalcode="Task.Graphdata" description="Task.Graphdata" type="DATATYPE_INT"/>
-			<Constant id="458" code="GraphData2" globalcode="Task.Graphdata2" description="Task.Graphdata2" type="DATATYPE_INT"/>
-		</ConstantGroup>
-		<ConstantGroup code="Text" description="Text lookups" namespace="true">
-			<Constant id="900" code="DecimalPoint" globalcode="Text.Decimal.Point" description="Text.Decimal.Point" type="DATATYPE_STRING"/>
-			<Constant id="901" code="MPS" globalcode="Text.Mps" description="Text.Mps" type="DATATYPE_STRING"/>
-			<Constant id="903" code="RPM" globalcode="Text.Rpm" description="Text.Rpm" type="DATATYPE_STRING"/>
-			<Constant id="904" code="MS" globalcode="Text.Ms" description="Text.Ms" type="DATATYPE_STRING"/>
-			<Constant id="905" code="S" globalcode="Text.S" description="Text.S" type="DATATYPE_STRING"/>
-			<Constant id="906" code="M" globalcode="Text.M" description="Text.M" type="DATATYPE_STRING"/>
-			<Constant id="907" code="KM" globalcode="Text.Km" description="Text.Km" type="DATATYPE_STRING"/>
-			<Constant id="908" code="Yes" globalcode="Text.Yes" description="Text.Yes" type="DATATYPE_STRING"/>
-			<Constant id="909" code="No" globalcode="Text.No" description="Text.No" type="DATATYPE_STRING"/>
-			<Constant id="910" code="Ok" globalcode="Text.Ok" description="Text.Ok" type="DATATYPE_STRING"/>
-			<Constant id="911" code="Cr" globalcode="Text.Cr" description="Text.Cr" type="DATATYPE_STRING"/>
-			<Constant id="912" code="Seperator" globalcode="Text.1000sep" description="Text.1000sep" type="DATATYPE_STRING"/>
-			<Constant id="913" code="TC" globalcode="Text.Tc" description="Text.Tc" type="DATATYPE_STRING"/>
-			<Constant id="914" code="Volume" globalcode="Text.Vol" description="Text.Vol" type="DATATYPE_STRING"/>
-		</ConstantGroup>
-		<ConstantGroup code="TextPage" description="Text pages" namespace="true">
-			<Constant id="1100" code="Menus" globalcode="Text.Menus" description="Text.Menus" type="DATATYPE_INT"/>
-			<Constant id="1101" code="Input" globalcode="Text.Input" description="Text.Input" type="DATATYPE_INT"/>
-			<Constant id="1102" code="SectorNames" globalcode="Text.Sectornames" description="Text.Sectornames" type="DATATYPE_INT"/>
-			<Constant id="1103" code="Letters" globalcode="Text.Letters" description="Text.Letters" type="DATATYPE_INT"/>
-			<Constant id="1104" code="Greek" globalcode="Text.Greek" description="Text.Greek" type="DATATYPE_INT"/>
-			<Constant id="1105" code="MiscVoice" globalcode="Text.Miscvoice" description="Text.Miscvoice" type="DATATYPE_INT"/>
-			<Constant id="1106" code="ObjectDesc" globalcode="Text.Objdesc" description="Text.Objdesc" type="DATATYPE_INT"/>
-			<Constant id="1107" code="Encyclopedia" globalcode="Text.Encyclopedia" description="Text.Encyclopedia" type="DATATYPE_INT"/>
-			<Constant id="1108" code="ObjectCmd" globalcode="Text.Objcommands" description="Text.Objcommands" type="DATATYPE_INT"/>
-			<Constant id="1109" code="ObjectCmdName" globalcode="Text.Objcmdname" description="Text.Objcmdname" type="DATATYPE_INT"/>
-			<Constant id="1110" code="ObjectCmdShort" globalcode="Text.Objcmdshort" description="Text.Objcmdshort" type="DATATYPE_INT"/>
-			<Constant id="1111" code="CmdConsole" globalcode="Text.Cmdconsole" description="Text.Cmdconsole" type="DATATYPE_INT"/>
-			<Constant id="1112" code="QuickMenu" globalcode="Text.Qmenus" description="Text.Qmenus" type="DATATYPE_INT"/>
-		</ConstantGroup>
-		<ConstantGroup code="Threat" description="Threat types" namespace="true">
-			<Constant id="730" code="Generic" globalcode="Threat.Generic" description="Threat.Generic" type="DATATYPE_INT"/>
-			<Constant id="731" code="Illegal" globalcode="Threat.Illegal" description="Threat.Illegal" type="DATATYPE_INT"/>
-			<Constant id="732" code="Aggressive" globalcode="Threat.Aggressive" description="Threat.Aggressive" type="DATATYPE_INT"/>
-			<Constant id="733" code="Boarding" globalcode="Threat.Boarding" description="Threat.Boarding" type="DATATYPE_INT"/>
-			<Constant id="734" code="RapidResponse" globalcode="Threat.Rapidresponse" description="Threat.Rapidresponse" type="DATATYPE_INT"/>
-			<Constant id="735" code="CallForHelp" globalcode="Threat.Callforhelp" description="Threat.Callforhelp" type="DATATYPE_INT"/>
-			<Constant id="736" code="Invasion" globalcode="Threat.Invasion" description="Threat.Invasion" type="DATATYPE_INT"/>
-			<Constant id="737" code="Attack" globalcode="Threat.Attack" description="Threat.Attack" type="DATATYPE_INT"/>
-		</ConstantGroup>
 		<ConstantGroup code="Sample" description="Incomming message samples" namespace="true">
 			<Constant id="300" code="SOS" globalcode="Tm.Sample.Sos" description="Tm.Sample.Sos" type="DATATYPE_INT"/>
 			<Constant id="301" code="Message" globalcode="Tm.Sample.Incoming.Msg" description="Tm.Sample.Incoming.Msg" type="DATATYPE_INT"/>
 			<Constant id="302" code="Greeting" globalcode="Tm.Sample.Greeting" description="Tm.Sample.Greeting" type="DATATYPE_INT"/>
 			<Constant id="303" code="Scan" globalcode="Tm.Sample.Scan" description="Tm.Sample.Scan" type="DATATYPE_INT"/>
-		</ConstantGroup>
-		<ConstantGroup code="Variation" description="Ship Variations" namespace="true">
-			<Constant id="470" code="Basic" globalcode="Vari.Basic" description="Vari.Basic" type="DATATYPE_INT"/>
-			<Constant id="471" code="Vanguard" globalcode="Vari.Vanguard" description="Vari.Vanguard" type="DATATYPE_INT"/>
-			<Constant id="472" code="Sentinel" globalcode="Vari.Sentinel" description="Vari.Sentinel" type="DATATYPE_INT"/>
-			<Constant id="473" code="Raider" globalcode="Vari.Raider" description="Vari.Raider" type="DATATYPE_INT"/>
-			<Constant id="474" code="Hauler" globalcode="Vari.Hauler" description="Vari.Hauler" type="DATATYPE_INT"/>
-			<Constant id="475" code="Miner" globalcode="Vari.Miner" description="Vari.Miner" type="DATATYPE_INT"/>
-			<Constant id="476" code="SuperFreighter" globalcode="Vari.Sf" description="Vari.Sf" type="DATATYPE_INT"/>
-			<Constant id="477" code="Tanker" globalcode="Vari.Tanker" description="Vari.Tanker" type="DATATYPE_INT"/>
-			<Constant id="478" code="Tug" globalcode="Vari.Tug" description="Vari.Tug" type="DATATYPE_INT"/>
-			<Constant id="479" code="Luxury" globalcode="Vari.Luxury" description="Vari.Luxury" type="DATATYPE_INT"/>
-			<Constant id="480" code="Slave" globalcode="Vari.Slave" description="Vari.Slave" type="DATATYPE_INT"/>
-			<Constant id="481" code="Military" globalcode="Vari.Military" description="Vari.Military" type="DATATYPE_INT"/>
-			<Constant id="482" code="XL" globalcode="Vari.Xl" description="Vari.Xl" type="DATATYPE_INT"/>
-			<Constant id="483" code="Extended" globalcode="Vari.Extended" description="Vari.Extended" type="DATATYPE_INT"/>
-			<Constant id="484" code="TankerXL" globalcode="Vari.Tankerxl" description="Vari.Tankerxl" type="DATATYPE_INT"/>
-			<Constant id="485" code="SuperFreighterXL" globalcode="Vari.Sfxl" description="Vari.Sfxl" type="DATATYPE_INT"/>
-			<Constant id="486" code="SecretVanguard" globalcode="Vari.Vanguard.Secret" description="Vari.Vanguard.Secret" type="DATATYPE_INT"/>
-			<Constant id="487" code="SecretSentinel" globalcode="Vari.Sentinel.Secret" description="Vari.Sentinel.Secret" type="DATATYPE_INT"/>
-			<Constant id="488" code="SecretRaider" globalcode="Vari.Raider.Secret" description="Vari.Raider.Secret" type="DATATYPE_INT"/>
-			<Constant id="489" code="Secret" globalcode="Vari.Hauler.Secret" description="Vari.Hauler.Secret" type="DATATYPE_INT"/>
-			<Constant id="490" code="Plus" globalcode="Vari.Plus" description="Vari.Plus" type="DATATYPE_INT"/>
-			<Constant id="880" code="Advanced" globalcode="Vari.Advanced" description="Vari.Advanced" type="DATATYPE_INT"/>
-			<Constant id="881" code="Prototype" globalcode="Vari.Prototype" description="Vari.Prototype" type="DATATYPE_INT"/>
-			<Constant id="882" code="Experimental" globalcode="Vari.Experimental" description="Vari.Experimental" type="DATATYPE_INT"/>
-			<Constant id="884" code="HeavyFreighter" globalcode="Vari.Heavyfreighter" description="Vari.Heavyfreighter" type="DATATYPE_INT"/>
-			<Constant id="885" code="Armoured" globalcode="Vari.Armoured" description="Vari.Armoured" type="DATATYPE_INT"/>
-			<Constant id="886" code="HeavyMiner" globalcode="Vari.Heavyminer" description="Vari.Heavyminer" type="DATATYPE_INT"/>
-			<Constant id="887" code="Extra1" globalcode="Vari.Extra.1" description="Vari.Extra.1" type="DATATYPE_INT"/>
-			<Constant id="888" code="Extra2" globalcode="Vari.Extra.2" description="Vari.Extra.2" type="DATATYPE_INT"/>
-			<Constant id="889" code="Extra3" globalcode="Vari.Extra.3" description="Vari.Extra.3" type="DATATYPE_INT"/>
-			<Constant id="890" code="Extra4" globalcode="Vari.Extra.4" description="Vari.Extra.4" type="DATATYPE_INT"/>
-		</ConstantGroup>
-		<ConstantGroup code="WareFlag" description="Ware type Flags" namespace="true">
-			<Constant id="620" code="Equipment" globalcode="Ware.Equipment" description="Ware.Equipment" type="DATATYPE_INT"/>
-			<Constant id="621" code="Upgrade" globalcode="Ware.Upgrade" description="Ware.Upgrade" type="DATATYPE_INT"/>
-			<Constant id="622" code="Player" globalcode="Ware.Player" description="Ware.Player" type="DATATYPE_INT"/>
-			<Constant id="623" code="Once" globalcode="Ware.Once" description="Ware.Once" type="DATATYPE_INT"/>
-			<Constant id="624" code="Software" globalcode="Ware.Software" description="Ware.Software" type="DATATYPE_INT"/>
-			<Constant id="625" code="Passenger" globalcode="Ware.Passenger" description="Ware.Passenger" type="DATATYPE_INT"/>
-			<Constant id="626" code="PassengerCiv" globalcode="Ware.Passenger.Civilian" description="Ware.Passenger.Civilian" type="DATATYPE_INT"/>
-			<Constant id="627" code="Marine" globalcode="Ware.Marine" description="Ware.Marine" type="DATATYPE_INT"/>
-			<Constant id="628" code="Ammo" globalcode="Ware.Ammo" description="Ware.Ammo" type="DATATYPE_INT"/>
-			<Constant id="629" code="EquipmentPack" globalcode="Ware.Equipment.Pack" description="Ware.Equipment.Pack" type="DATATYPE_INT"/>
-			<Constant id="630" code="EquipmentVolume" globalcode="Ware.Equipvolume" description="Ware.Equipvolume" type="DATATYPE_INT"/>
-			<Constant id="631" code="Dummy" globalcode="Ware.Dummy" description="Ware.Dummy" type="DATATYPE_INT"/>
-			<Constant id="632" code="Fluff" globalcode="Ware.Fluff" description="Ware.Fluff" type="DATATYPE_INT"/>
-			<Constant id="633" code="Discovery" globalcode="Ware.Discovery" description="Ware.Discovery" type="DATATYPE_INT"/>
-			<Constant id="634" code="Deployable" globalcode="Ware.Deployable" description="Ware.Deployable" type="DATATYPE_INT"/>
-			<Constant id="635" code="NoPrice" globalcode="Ware.NoPrice" description="Ware will not show a price, and cant be bought/sold" type="DATATYPE_INT"/>
-			<Constant id="636" code="Luxury" globalcode="Ware.Luxury" description="Is a luxury ware" type="DATATYPE_INT"/>
-			<Constant id="637" code="NoEject" globalcode="Ware.NoEject" description="Ware cannot be ejected" type="DATATYPE_INT"/>
-			<Constant id="638" code="Permanant" globalcode="Ware.Permanent" description="Ware is perminant and cant be removed" type="DATATYPE_INT"/>
 		</ConstantGroup>
 		<ConstantGroup code="Wing" description="Wing" namespace="true">
 			<Constant id="3030" code="Gold" globalcode="Wing.Gold" description="Wing.Gold" type="DATATYPE_INT"/>
@@ -1286,42 +756,12 @@
 			<Constant id="3037" code="Orange" globalcode="Wing.Orange" description="Wing.Orange" type="DATATYPE_INT"/>
 			<Constant id="3038" code="NeedAllShips" globalcode="Wing.Needallships" description="Wing.Needallships" type="DATATYPE_INT"/>
 		</ConstantGroup>
-		<ConstantGroup code="PlotFlag" description="Plot flags used for jobs" namespace="true">
-			<Constant id="4151" code="Xenon1" globalcode="PlotFlg.Xenon1" description="Xenon Dynamic Jobs" type="DATATYPE_INT"/>
-			<Constant id="4152" code="Xenon2" globalcode="PlotFlg.Xenon2" description="Xenon Dynamic Jobs" type="DATATYPE_INT"/>
-			<Constant id="4153" code="Xenon3" globalcode="PlotFlg.Xenon3" description="Xenon Dynamic Jobs" type="DATATYPE_INT"/>
-			<Constant id="4154" code="Xenon4" globalcode="PlotFlg.Xenon4" description="Xenon Dynamic Jobs" type="DATATYPE_INT"/>
-			<Constant id="4155" code="Xenon5" globalcode="PlotFlg.Xenon5" description="Xenon Dynamic Jobs" type="DATATYPE_INT"/>
-			<Constant id="4156" code="HSAP_K1" globalcode="PlotFlg.HSAP_K1" description="Khaak HSAP Jobs" type="DATATYPE_INT"/>
-			<Constant id="4157" code="HSAP_K2" globalcode="PlotFlg.HSAP_K2" description="Khaak HSAP Jobs" type="DATATYPE_INT"/>
-			<Constant id="4158" code="HSAP_X1" globalcode="PlotFlg.HSAP_X1" description="Xenon HSAP Jobs" type="DATATYPE_INT"/>
-			<Constant id="4159" code="HSAP_X2" globalcode="PlotFlg.HSAP_X2" description="Xenon HSAP Jobs" type="DATATYPE_INT"/>
-			<Constant id="4160" code="Terran" globalcode="PlotFlg.Terran" description="Terran sector Jobs" type="DATATYPE_INT"/>
-		</ConstantGroup>
-		<ConstantGroup code="ObjectContextMenu" description="Type of context menus for objects" namespace="true">
-			<Constant id="5001" code="Custom" globalcode="ObjectContext.Custom" description="Custom menu entry" type="DATATYPE_INT"/>
-			<Constant id="5002" code="Advanced" globalcode="ObjectContext.Advanced" description="Advanced submenu" type="DATATYPE_INT"/>
-			<Constant id="5003" code="Sector" globalcode="ObjectContext.Sector" description="Sector submenu" type="DATATYPE_INT"/>
-			<Constant id="5004" code="Orders" globalcode="ObjectContext.Orders" description="Orders submenu" type="DATATYPE_INT"/>
-		</ConstantGroup>
-		<ConstantGroup code="Sidebar" description="Submenus within the sidebar" namespace="true">
-			<Constant id="5101" code="Custom" globalcode="Sidebar.Custom" description="Custom menu entry" type="DATATYPE_INT"/>
-			<Constant id="5102" code="Empire" globalcode="Sidebar.Empire" description="Empire management submenu" type="DATATYPE_INT"/>
-			<Constant id="5103" code="StockEx" globalcode="Sidebar.StockEx" description="Stock Exchange submenu" type="DATATYPE_INT"/>
-			<Constant id="5104" code="Messages" globalcode="Sidebar.Messages" description="Log Messages submenu" type="DATATYPE_INT"/>
-			<Constant id="5105" code="Advanced" globalcode="Sidebar.Advanced" description="Advanced submenu" type="DATATYPE_INT"/>
-		</ConstantGroup>
 	</Constants>
 	<Commands>
 		<CommandList id="object" code="2008" name="2010" short="2011" description="2022" datatype="DATATYPE_OBJCMD">
 			<Ranges>
 				<Range start="0" end="9999"/>
 				<Range start="100000" end="1000000"/>
-			</Ranges>
-		</CommandList>
-		<CommandList id="agent" code="2008" name="2010" short="2011" description="2022" datatype="DATATYPE_AGENTCMD">
-			<Ranges>
-				<Range start="10000" end="90000"/>
 			</Ranges>
 		</CommandList>
 		<CommandList id="wing" code="2028" name="2030" short="2031" description="2042" datatype="DATATYPE_WINGCMD">
@@ -1331,10 +771,9 @@
 		</CommandList>
 	</Commands>
 	<Functions>
-
-			<Function id="4" name="end" description="End of an If/While statement" specialtype="end">
-			<Example>end</Example>
-		</Function>
+		<Function id="4" name="end" description="End of an If/While statement" specialtype="end">
+		<Example>end</Example>
+	</Function>
 		<Function id="5" name="else" description="Else condition for matching if" specialtype="else">
 			<Example>else</Example>
 		</Function>
@@ -1560,20 +999,20 @@
 				<Argument pardef="NUMBER" description="The size of the array (can be null)"/>
 			</Arguments>
 		</Function>
-		<Function id="129" name="getValue" namespace="storage" namespaceAlias="get"	description="Gets a value from an array or table" specialtype="getarray">
+		<Function id="129" name="getValue" namespace="storage" namespaceAlias="get"	description="Gets a value from an array" specialtype="getarray">
 			<Example>$return = $array[$value];</Example>
 			<Arguments>
 				<ReturnValue type="if">
 					<ReturnValue>1</ReturnValue>
 				</ReturnValue>
-				<Argument pardef="ARRAYTABLE" description="The variable of the Array/Table"/>
+				<Argument pardef="ARRAY" description="The variable of the Array/Table"/>
 				<Argument pardef="VALUE" description="The value key or array id"/>
 			</Arguments>
 		</Function>
-		<Function id="130" name="setValue" namespace="storage" namespaceAlias="set"	 description="Sets a value to an array or table" specialtype="setarray">
+		<Function id="130" name="setValue" namespace="storage" namespaceAlias="set"	 description="Sets a value to an array" specialtype="setarray">
 			<Example>$array[$id] = $value;</Example>
 			<Arguments>
-				<Argument pardef="ARRAYTABLE" description="The variable of the Array/Table"/>
+				<Argument pardef="ARRAY" description="The variable of the Array/Table"/>
 				<Argument pardef="VALUE" description="The value key or array id"/>
 				<Argument pardef="VALUE" description="The value to set in the array/table"/>
 			</Arguments>
@@ -1687,7 +1126,7 @@
 		<Function id="144" name="setCommandUpgrade" namespace="commands" namespaceAlias="setUpgrade" description="Sets the equipment needed for the ship command">
 			<Arguments>
 				<Argument pardef="OBJCMD" description="The ship command to set equipment too"/>
-				<Argument pardef="WARETRUE" description="The equipment ware"/>
+				<Argument pardef="WARE" description="The equipment ware"/>
 			</Arguments>
 		</Function>
 		<Function id="145" name="getCommandUpgrade" namespace="commands" namespaceAlias="upgrade" description="Gets the currently set equipment for a ship command">
@@ -1848,9 +1287,7 @@
 		<Function id="203" name="incomingMessage" namespace="message" namespaceAlias="send" description="Sends an incomming message to the player">
 			<Arguments>
 				<Argument pardef="VARSTRING" description="The message string"/>
-				<Argument pardef="NUMBER" description="The message type constant" constantgroup="PlayerLog"/>
 				<Argument pardef="VARBOOLEAN" description="Display it immeditatly"/>
-				<Argument pardef="VARBOOLEAN" description="Log it immeditatly"/>
 			</Arguments>
 		</Function>
 		<Function id="212" name="incomingQuestion" description="Sends an incomming question to the player to responed to">
@@ -1873,7 +1310,6 @@
 		</Function>
 		<Function id="402" name="sendLogSprintf" description="Sends a formatted string to the players logbook">
 			<Arguments>
-				<Argument pardef="NUMBER" description="The log type" constantgroup="PlayerLog"/>
 				<Argument pardef="VARSTRING" description="The format string"/>
 				<Argument pardef="VALUE" description="The first argument"/>
 				<Argument pardef="VALUE" description="The second argument"/>
@@ -1884,7 +1320,6 @@
 		</Function>
 		<Function id="403" name="sendLogReadtext" description="Sends a formatted string to the players logbook from the TextDB">
 			<Arguments>
-				<Argument pardef="NUMBER" description="The log type" constantgroup="PlayerLog"/>
 				<Argument pardef="NUMBER" description="The page id"/>
 				<Argument pardef="NUMBER" description="The text id"/>
 				<Argument pardef="VALUE" description="The first argument"/>
@@ -2179,7 +1614,7 @@
 				<RefObject>
 					<RefObjectType>DATATYPE_SHIP</RefObjectType>
 				</RefObject>
-				<Argument pardef="ALLOBJCMD" description="The command to set"/>
+				<Argument pardef="OBJCMD" description="The command to set"/>
 			</Arguments>
 		</Function>
 		<Function id="525" name="getCommand" description="Get the current ship command">
@@ -2319,7 +1754,7 @@
 				<RefObject>
 					<RefObjectType>DATATYPE_SHIP</RefObjectType>
 				</RefObject>
-				<Argument pardef="ALLOBJCMD" description="The command to set"/>
+				<Argument pardef="OBJCMD" description="The command to set"/>
 				<Argument pardef="VALUE" description="Target 1"/>
 				<Argument pardef="VALUE" description="Target 2"/>
 				<Argument pardef="VALUE" description="Param 1"/>
@@ -2752,7 +2187,7 @@
 				<Argument pardef="NUMBER" description="Maximum jumps away"/>
 				<Argument pardef="VARSECTOR" description="The sector to start the search in"/>
 				<Argument pardef="STATIONSHIP" description="The Trader to use as the Reference Object"/>
-				<Argument pardef="ARRAYTABLE" description="The Exclude Array or Table"/>
+				<Argument pardef="ARRAY" description="The Exclude Array"/>
 			</Arguments>
 		</Function>
 		<Function id="607" name="findProductMinJumps" description="Search the universe for a product and find the closest">
@@ -2766,7 +2201,7 @@
 				<Argument pardef="NUMBER" description="Maximum jumps away"/>
 				<Argument pardef="VARSECTOR" description="The sector to start the search in"/>
 				<Argument pardef="STATIONSHIP" description="The Trader to use as the Reference Object"/>
-				<Argument pardef="ARRAYTABLE" description="The Exclude Array or Table"/>
+				<Argument pardef="ARRAY" description="The Exclude Array"/>
 			</Arguments>
 		</Function>
 		<Function id="608" name="findResourceBestPrice" description="Search the universe for a resource and find the station with the best price">
@@ -2780,7 +2215,7 @@
 				<Argument pardef="NUMBER" description="Maximum jumps away"/>
 				<Argument pardef="VARSECTOR" description="The sector to start the search in"/>
 				<Argument pardef="STATIONSHIP" description="The Trader to use as the Reference Object"/>
-				<Argument pardef="ARRAYTABLE" description="The Exclude Array or Table"/>
+				<Argument pardef="ARRAY" description="The Exclude Array"/>
 			</Arguments>
 		</Function>
 		<Function id="609" name="findresourceMinjumps" description="Search the universe for a resource and find the closest">
@@ -2794,7 +2229,7 @@
 				<Argument pardef="NUMBER" description="Maximum jumps away"/>
 				<Argument pardef="VARSECTOR" description="The sector to start the search in"/>
 				<Argument pardef="STATIONSHIP" description="The Trader to use as the Reference Object"/>
-				<Argument pardef="ARRAYTABLE" description="The Exclude Array or Table"/>
+				<Argument pardef="ARRAY" description="The Exclude Array"/>
 			</Arguments>
 		</Function>
 		<Function id="610" name="getTC" description="Gets the Transport Class (TC) for the ship">
@@ -3203,7 +2638,7 @@
 				<RefObject>
 					<RefObjectType>DATATYPE_SHIP</RefObjectType>
 				</RefObject>
-				<Argument pardef="LASER" description="The laser to switch to"/>
+				<Argument pardef="WARE" description="The laser to switch to"/>
 				<Argument pardef="NUMBER" description="The turret id"/>
 				<Argument pardef="NUMBER" description="The slot id in the turret"/>
 			</Arguments>
@@ -3346,7 +2781,7 @@
 				<Argument pardef="NUMBER" description="The maximum jumps"/>
 				<Argument pardef="VARSECTOR" description="The sector to search from"/>
 				<Argument pardef="STATIONSHIP" description="The reference object"/>
-				<Argument pardef="ARRAYTABLE" description="The exclude array"/>
+				<Argument pardef="ARRAY" description="The exclude array"/>
 			</Arguments>
 		</Function>
 		<Function id="664" name="findResourceSellMinjumps" description="Find a station to sell a resource the minimum jumps away">
@@ -3360,7 +2795,7 @@
 				<Argument pardef="NUMBER" description="The maximum jumps"/>
 				<Argument pardef="VARSECTOR" description="The sector to search from"/>
 				<Argument pardef="STATIONSHIP" description="The reference object"/>
-				<Argument pardef="ARRAYTABLE" description="The exclude array"/>
+				<Argument pardef="ARRAY" description="The exclude array"/>
 			</Arguments>
 		</Function>
 		<Function id="665" name="isNPCTrade" description="Does station allow trade from NPC's">
@@ -4512,7 +3947,6 @@
 			<Arguments>
 				<RefObject>
 					<RefObjectType>DATATYPE_SHIP</RefObjectType>
-					<RefObjectType>DATATYPE_AGENT</RefObjectType>
 				</RefObject>
 				<Argument pardef="VALUE" description="Target environment (sector, station, or null for agents)"/>
 			</Arguments>
@@ -4544,7 +3978,7 @@
 				<Argument pardef="NUMBER" description="Search flags"/>
 				<Argument pardef="VARSECTOR" description="Reference sector for jump distance"/>
 				<Argument pardef="STATIONSHIP" description="Reference object (e.g. homebase) for filtering"/>
-				<Argument pardef="ARRAYTABLE" description="Exclusion list (array or table of objects/races to exclude)"/>
+				<Argument pardef="ARRAY" description="Exclusion list (array of objects/races to exclude)"/>
 			</Arguments>
 			<Example>$station = $sector->findProductBestPriceFiltered(WARE, 10, 5, 0, $homeSector, null, null)</Example>
 		</Function>
@@ -4562,7 +3996,7 @@
 				<Argument pardef="NUMBER" description="Search flags"/>
 				<Argument pardef="VARSECTOR" description="Reference sector for jump distance"/>
 				<Argument pardef="STATIONSHIP" description="Reference object for filtering"/>
-				<Argument pardef="ARRAYTABLE" description="Exclusion list (array or table of objects/races to exclude)"/>
+				<Argument pardef="ARRAY" description="Exclusion list (array of objects/races to exclude)"/>
 			</Arguments>
 			<Example>$station = $sector->findProductMinJumpsFiltered(WARE, 10, 5, 0, $homeSector, null, null)</Example>
 		</Function>
@@ -4580,7 +4014,7 @@
 				<Argument pardef="NUMBER" description="Search flags"/>
 				<Argument pardef="VARSECTOR" description="Reference sector for jump distance"/>
 				<Argument pardef="STATIONSHIP" description="Reference object for filtering"/>
-				<Argument pardef="ARRAYTABLE" description="Exclusion list (array or table of objects/races to exclude)"/>
+				<Argument pardef="ARRAY" description="Exclusion list (array of objects/races to exclude)"/>
 			</Arguments>
 			<Example>$station = $sector->findResourceBestPriceFiltered(WARE, 10, 5, 0, $homeSector, null, null)</Example>
 		</Function>
@@ -4598,7 +4032,7 @@
 				<Argument pardef="NUMBER" description="Search flags"/>
 				<Argument pardef="VARSECTOR" description="Reference sector for jump distance"/>
 				<Argument pardef="STATIONSHIP" description="Reference object for filtering"/>
-				<Argument pardef="ARRAYTABLE" description="Exclusion list (array or table of objects/races to exclude)"/>
+				<Argument pardef="ARRAY" description="Exclusion list (array of objects/races to exclude)"/>
 			</Arguments>
 			<Example>$station = $sector->findResourceMinJumpsFiltered(WARE, 10, 5, 0, $homeSector, null, null)</Example>
 		</Function>
@@ -4616,7 +4050,7 @@
 				<Argument pardef="NUMBER" description="Search flags"/>
 				<Argument pardef="VARSECTOR" description="Reference sector for jump distance"/>
 				<Argument pardef="STATIONSHIP" description="Reference object for filtering"/>
-				<Argument pardef="ARRAYTABLE" description="Exclusion list (array or table of objects/races to exclude)"/>
+				<Argument pardef="ARRAY" description="Exclusion list (array of objects/races to exclude)"/>
 			</Arguments>
 			<Example>$station = $sector->findResourceSellBestPriceFiltered(WARE, 10, 5, 0, $homeSector, null, null)</Example>
 		</Function>
@@ -4634,7 +4068,7 @@
 				<Argument pardef="NUMBER" description="Search flags"/>
 				<Argument pardef="VARSECTOR" description="Reference sector for jump distance"/>
 				<Argument pardef="STATIONSHIP" description="Reference object for filtering"/>
-				<Argument pardef="ARRAYTABLE" description="Exclusion list (array or table of objects/races to exclude)"/>
+				<Argument pardef="ARRAY" description="Exclusion list (array of objects/races to exclude)"/>
 			</Arguments>
 			<Example>$station = $sector->findResourceSellMinJumpsFiltered(WARE, 10, 5, 0, $homeSector, null, null)</Example>
 		</Function>
@@ -5421,15 +4855,15 @@
 				<ReturnValue type="if">
 					<ReturnValue>DATATYPE_UNKNOWN</ReturnValue>
 				</ReturnValue>
-				<Argument pardef="ARRAYTABLE" description="The array or table data object"/>
+				<Argument pardef="ARRAY" description="The array data object"/>
 				<Argument pardef="VALUE" description="The first value/key"/>
 				<Argument pardef="VALUE" description="The second value/key"/>
 			</Arguments>
 		</Function>
-		<Function id="1082" name="set2DValue" namespace="array"  description="Sets a value to a 2D array or table" specialtype="setdoublearray">
+		<Function id="1082" name="set2DValue" namespace="array"  description="Sets a value to a 2D array" specialtype="setdoublearray">
 			<Example>$array[$id][$id2] = $value;</Example>
 			<Arguments>
-				<Argument pardef="ARRAYTABLE" description="The variable of the Array/Table"/>
+				<Argument pardef="ARRAY" description="The variable of the Array/Table"/>
 				<Argument pardef="VALUE" description="The value key or array id (first)"/>
 				<Argument pardef="VALUE" description="The value key or array id (second)"/>
 				<Argument pardef="VALUE" description="The value to set in the array/table"/>
@@ -5474,9 +4908,9 @@
 		<Function id="1092" name="arrayAssign" namespace="array" namespaceAlias="assign" description="Assigns an item item from another array" specialtype="arrayassign">
 			<Example>$array[$id] = $array2[$id2];</Example>
 			<Arguments>
-				<Argument pardef="ARRAYTABLE" description="The variable of the Array/Table"/>
+				<Argument pardef="ARRAY" description="The variable of the Array/Table"/>
 				<Argument pardef="VALUE" description="The value key or array id (first)"/>
-				<Argument pardef="ARRAYTABLE" description="The variable of the Array/Table"/>
+				<Argument pardef="ARRAY" description="The variable of the Array/Table"/>
 				<Argument pardef="VALUE" description="The value key or array id (second)"/>
 			</Arguments>
 		</Function>
@@ -5574,7 +5008,7 @@
 		<Function id="1110" name="barterAddMerchant" namespace="barter" namespaceAlias="addMerchant" description="Registers a new barter merchant at a station, with a script name, ware buy/sell prices, and timing parameters. Returns the merchant handle.">
 			<Arguments>
 				<ReturnValue type="return">
-					<ReturnValue>31</ReturnValue>
+					<ReturnValue>DATATYPE_PASSENGER</ReturnValue>
 				</ReturnValue>
 				<Argument pardef="11" description="Merchant script name"/>
 				<RefObject>
@@ -6022,7 +5456,7 @@
 				<Argument pardef="NUMBER" description="Search flags"/>
 				<Argument pardef="VARSECTOR" description="Reference sector"/>
 				<Argument pardef="STATIONSHIP" description="Reference object for filtering"/>
-				<Argument pardef="ARRAYTABLE" description="Exclusion list"/>
+				<Argument pardef="ARRAY" description="Exclusion list"/>
 			</Arguments>
 			<Example>$station = findProductBestPriceByJump(WARE.Ore, 100, 5, 0, $sector, null, null)</Example>
 		</Function>
@@ -6037,7 +5471,7 @@
 				<Argument pardef="NUMBER" description="Search flags"/>
 				<Argument pardef="VARSECTOR" description="Reference sector"/>
 				<Argument pardef="STATIONSHIP" description="Reference object for filtering"/>
-				<Argument pardef="ARRAYTABLE" description="Exclusion list"/>
+				<Argument pardef="ARRAY" description="Exclusion list"/>
 			</Arguments>
 			<Example>$station = findResourceBestPriceByJump(WARE.Ore, 100, 5, 0, $sector, null, null)</Example>
 		</Function>
@@ -6052,7 +5486,7 @@
 				<Argument pardef="NUMBER" description="Search flags"/>
 				<Argument pardef="VARSECTOR" description="Reference sector"/>
 				<Argument pardef="STATIONSHIP" description="Reference object for filtering"/>
-				<Argument pardef="ARRAYTABLE" description="Exclusion list"/>
+				<Argument pardef="ARRAY" description="Exclusion list"/>
 			</Arguments>
 			<Example>$station = findResourceSellBestPriceByJump(WARE.Ore, 100, 5, 0, $sector, null, null)</Example>
 		</Function>
@@ -6100,7 +5534,7 @@
 				<Argument pardef="NUMBER" description="Search flags"/>
 				<Argument pardef="VARSECTOR" description="Reference sector"/>
 				<Argument pardef="STATIONSHIP" description="Reference object for filtering"/>
-				<Argument pardef="ARRAYTABLE" description="Exclusion list"/>
+				<Argument pardef="ARRAY" description="Exclusion list"/>
 			</Arguments>
 			<Example>$station = findProductBestPriceRandom(WARE.Ore, 100, 5, 0, $sector, null, null)</Example>
 		</Function>
@@ -6115,7 +5549,7 @@
 				<Argument pardef="NUMBER" description="Search flags"/>
 				<Argument pardef="VARSECTOR" description="Reference sector"/>
 				<Argument pardef="STATIONSHIP" description="Reference object for filtering"/>
-				<Argument pardef="ARRAYTABLE" description="Exclusion list"/>
+				<Argument pardef="ARRAY" description="Exclusion list"/>
 			</Arguments>
 			<Example>$station = findResourceBestPriceRandom(WARE.Ore, 100, 5, 0, $sector, null, null)</Example>
 		</Function>
@@ -6130,7 +5564,7 @@
 				<Argument pardef="NUMBER" description="Search flags"/>
 				<Argument pardef="VARSECTOR" description="Reference sector"/>
 				<Argument pardef="STATIONSHIP" description="Reference object for filtering"/>
-				<Argument pardef="ARRAYTABLE" description="Exclusion list"/>
+				<Argument pardef="ARRAY" description="Exclusion list"/>
 			</Arguments>
 			<Example>$station = findResourceSellBestPriceRandom(WARE.Ore, 100, 5, 0, $sector, null, null)</Example>
 		</Function>
@@ -7571,12 +7005,12 @@
 			</Arguments>
 			<Example>if $ship->isInSameWing($other) { ... }</Example>
 		</Function>
-		<Function id="1406" name="arrayContains" description="Returns true if the value exists in the array or table.">
+		<Function id="1406" name="arrayContains" description="Returns true if the value exists in the array.">
 			<Arguments>
 				<ReturnValue type="if">
 					<ReturnValue>DATATYPE_INT</ReturnValue>
 				</ReturnValue>
-				<Argument pardef="VALUE" description="Array or table to search"/>
+				<Argument pardef="VALUE" description="Array to search"/>
 				<Argument pardef="VALUE" description="Value to search for"/>
 			</Arguments>
 			<Example>if arrayContains($myArray, $target) { ... }</Example>
@@ -8545,8 +7979,8 @@
 				<ReturnValue type="if">
 					<ReturnValue>DATATYPE_INT</ReturnValue>
 				</ReturnValue>
-				<Argument pardef="VALUE" description="First array or table to compare"/>
-				<Argument pardef="VALUE" description="Second array or table to compare"/>
+				<Argument pardef="VALUE" description="First array to compare"/>
+				<Argument pardef="VALUE" description="Second array to compare"/>
 			</Arguments>
 			<Example>if arraysAreEqual($arr1, $arr2) { ... }</Example>
 		</Function>
@@ -8944,1178 +8378,6 @@
 			</Arguments>
 			<Example>$damage = getLaserGalaxyHullDamage(WARE.HEPT)</Example>
 		</Function>
-			</Arguments>
-			<Example>showGraph($graphData)</Example>
-		</Function>
-			</Arguments>
-			<Example>menuAddInfoSection($infoArray)</Example>
-		</Function>
-				<Argument pardef="11" description="Heading text"/>
-			</Arguments>
-			<Example>menuAddInfoHeading($infoArray, "Statistics")</Example>
-		</Function>
-				<Argument pardef="11" description="Group label text"/>
-				<Argument pardef="VARBOOLEAN" description="True to start expanded, false to start collapsed"/>
-				<Argument pardef="11" description="Group identifier key"/>
-				<Argument pardef="NUMBER" description="Grouping flags"/>
-			</Arguments>
-			<Example>menuStartGrouping($menuArray, "Advanced", true, "advanced", 0)</Example>
-		</Function>
-			</Arguments>
-			<Example>menuEndGrouping($menuArray)</Example>
-		</Function>
-				<Argument pardef="NUMBER" description="Number of info lines to display"/>
-			</Arguments>
-			<Example>menuOptInfoLines($menuArray, 5)</Example>
-		</Function>
-				<Argument pardef="11" description="Text to display"/>
-			</Arguments>
-			<Example>menuAddNonSelectableLine($menuArray, "-- Separator --")</Example>
-		</Function>
-				<Argument pardef="NUMBER" description="Profit amount in credits"/>
-			</Arguments>
-			<Example>addTradeRankProfit(RACE.Argon, 50000)</Example>
-		</Function>
-			</Arguments>
-			<Example>stockExchangeCorpReport(true)</Example>
-		</Function>
-			</Arguments>
-			<Example>stockExchangeCompanyReport(true)</Example>
-		</Function>
-				<Argument pardef="NUMBER" description="Maximum height in pixels"/>
-			</Arguments>
-			<Example>menuOptMaxHeight($menuArray, 400)</Example>
-		</Function>
-				<Argument pardef="NUMBER" description="Text page ID for the option display name"/>
-				<Argument pardef="NUMBER" description="Text ID for the option display name"/>
-			</Arguments>
-			<Example>addScriptOptions("options.my.script", 17, 1000)</Example>
-		</Function>
-			</Arguments>
-			<Example>removeScriptOptions("options.my.script")</Example>
-		</Function>
-				<Argument pardef="NUMBER" description="X value"/>
-				<Argument pardef="NUMBER" description="Y value"/>
-				<Argument pardef="NUMBER" description="Colour code"/>
-				<Argument pardef="NUMBER" description="Flags"/>
-				<Argument pardef="NUMBER" description="Line width"/>
-			</Arguments>
-			<Example>playerAddGraph("my.graph", 1, 100, $color, 0, 1)</Example>
-		</Function>
-				<Argument pardef="NUMBER" description="Start X value (range to remove)"/>
-				<Argument pardef="NUMBER" description="End X value (range to remove)"/>
-			</Arguments>
-			<Example>playerRemoveGraph("my.graph", 0, 100)</Example>
-		</Function>
-				<Argument pardef="7" description="Graph category script name"/>
-				<Argument pardef="NUMBER" description="X value"/>
-				<Argument pardef="NUMBER" description="Y value"/>
-				<Argument pardef="NUMBER" description="Colour code"/>
-				<Argument pardef="NUMBER" description="Flags"/>
-				<Argument pardef="NUMBER" description="Line width"/>
-			</Arguments>
-			<Example>classAddGraph(ObjClass.M3, "my.graph", 1, 100, $color, 0, 1)</Example>
-		</Function>
-				<Argument pardef="7" description="Graph category script name to remove"/>
-				<Argument pardef="NUMBER" description="Start X value"/>
-				<Argument pardef="NUMBER" description="End X value"/>
-			</Arguments>
-			<Example>classRemoveGraph(ObjClass.M3, "my.graph", 0, 100)</Example>
-		</Function>
-			</Arguments>
-			<Example>warManagerToggle(true)</Example>
-		</Function>
-				<Argument pardef="7" description="Script name for the command"/>
-				<Argument pardef="NUMBER" description="Command flags"/>
-			</Arguments>
-			<Example>setAgentCommand($cmdType, "agent.my.script", 0)</Example>
-		</Function>
-				<Argument pardef="RACE" description="Race being influenced"/>
-				<Argument pardef="NUMBER" description="Amount to increase by"/>
-			</Arguments>
-			<Example>diplomacyIncInfluence(RACE.Argon, RACE.Boron, 100)</Example>
-		</Function>
-				<Argument pardef="RACE" description="Race being influenced"/>
-				<Argument pardef="NUMBER" description="Amount to decrease by"/>
-			</Arguments>
-			<Example>diplomacyDecInfluence(RACE.Argon, RACE.Boron, 50)</Example>
-		</Function>
-				<Argument pardef="RACE" description="Race being influenced"/>
-				<Argument pardef="NUMBER" description="Influence value to set"/>
-			</Arguments>
-			<Example>diplomacySetInfluence(RACE.Argon, RACE.Boron, 500)</Example>
-		</Function>
-			</Arguments>
-			<Example>diplomacyRemoveCustomTask($taskID)</Example>
-		</Function>
-				<Argument pardef="NUMBER" description="Influence cost to activate"/>
-				<Argument pardef="NUMBER" description="Influence cost per period"/>
-				<Argument pardef="NUMBER" description="Bonus value"/>
-				<Argument pardef="NUMBER" description="Minimum influence level required"/>
-				<Argument pardef="NUMBER" description="Flags"/>
-			</Arguments>
-			<Example>diplomacyRegisterBonus("bonus.my.type", 100, 10, 50, 200, 0)</Example>
-		</Function>
-				<Argument pardef="11" description="Bonus script name"/>
-				<Argument pardef="NUMBER" description="Bonus amount"/>
-			</Arguments>
-			<Example>diplomacyAddBonus(RACE.Argon, "bonus.my.type", 50)</Example>
-		</Function>
-				<Argument pardef="NUMBER" description="Culture type"/>
-				<Argument pardef="NUMBER" description="Bonus amount"/>
-				<Argument pardef="NUMBER" description="Flags"/>
-			</Arguments>
-			<Example>diplomacySetCultureBonus(RACE.Argon, 1, 100, 0)</Example>
-		</Function>
-				<Argument pardef="7" description="Script name for the command"/>
-				<Argument pardef="7" description="Menu script name"/>
-				<Argument pardef="VARBOOLEAN" description="True to show in menu"/>
-				<Argument pardef="NUMBER" description="Flags"/>
-			</Arguments>
-			<Example>setAgentCommandMenu($cmdType, "agent.cmd", "agent.menu", true, 0)</Example>
-		</Function>
-				<Argument pardef="NUMBER" description="Notoriety value to apply"/>
-				<Argument pardef="NUMBER" description="Flags"/>
-			</Arguments>
-			<Example>diplomacyBonusNotoriety(RACE.Argon, 100, 0)</Example>
-		</Function>
-				<Argument pardef="11" description="Description text"/>
-			</Arguments>
-			<Example>menuOptDescription($entry, "This option does X")</Example>
-		</Function>
-				<Argument pardef="53" description="Width configuration value"/>
-			</Arguments>
-			<Example>menuOptWidth($menuArray, $widths)</Example>
-		</Function>
-				<Argument pardef="11" description="Tab label text"/>
-			</Arguments>
-			<Example>menuAddTab($menuArray, "General")</Example>
-		</Function>
-				<Argument pardef="7" description="Menu script name"/>
-				<Argument pardef="VARBOOLEAN" description="True to enable, false to disable"/>
-			</Arguments>
-			<Example>setShipCommandMenu($cmdSlot, "menu.my.command", true)</Example>
-		</Function>
-				<Argument pardef="7" description="Menu script name"/>
-				<Argument pardef="VARBOOLEAN" description="True to enable, false to disable"/>
-			</Arguments>
-			<Example>setWingCommandMenu($wingCmdSlot, "menu.my.command", true)</Example>
-		</Function>
-				<Argument pardef="NUMBER" description="Flags bitmask to set"/>
-			</Arguments>
-			<Example>setWareFlags(WARE.Ore, $flags)</Example>
-		</Function>
-				<Argument pardef="RACE" description="Race for whom it is illegal"/>
-				<Argument pardef="VARBOOLEAN" description="True to mark as illegal, false to mark as legal"/>
-			</Arguments>
-			<Example>setWareIllegal(WARE.SpaceFuel, RACE.Argon, true)</Example>
-		</Function>
-				<Argument pardef="VALUE" description="Key to remove"/>
-			</Arguments>
-			<Example>tableRemove($table, "myKey")</Example>
-		</Function>
-				<Argument pardef="NUMBER" description="Icon ID to set"/>
-			</Arguments>
-			<Example>menuLineoptIcon($lineOpt, $iconID)</Example>
-		</Function>
-				<Argument pardef="NUMBER" description="Packed colour code"/>
-			</Arguments>
-			<Example>menuLineoptSelectionColour($lineOpt, $color)</Example>
-		</Function>
-				<Argument pardef="NUMBER" description="Packed colour code"/>
-			</Arguments>
-			<Example>menuLineoptTextColour($lineOpt, $color)</Example>
-		</Function>
-				<Argument pardef="ARRAY" description="Array to remove the value from"/>
-			</Arguments>
-			<Example>arrayFindRemove($target, $myArray)</Example>
-		</Function>
-				<Argument pardef="RACE" description="Race to handle comm for"/>
-				<Argument pardef="7" description="Script name to invoke"/>
-				<Argument pardef="VARBOOLEAN" description="True to enable, false to disable"/>
-			</Arguments>
-			<Example>commSetGlobal(ObjClass.M3, RACE.Argon, "comm.my.handler", true)</Example>
-		</Function>
-				<Argument pardef="7" description="New script name"/>
-			</Arguments>
-			<Example>commReplaceGlobal($handlerID, "comm.new.handler")</Example>
-		</Function>
-				<Argument pardef="RACE" description="Race whose handler to remove"/>
-				<Argument pardef="7" description="Script name of the handler to remove"/>
-			</Arguments>
-			<Example>commRemoveGlobal(ObjClass.M3, RACE.Argon, "comm.my.handler")</Example>
-		</Function>
-			</Arguments>
-			<Example>commRemoveAllGlobal("comm.my.handler")</Example>
-		</Function>
-				<Argument pardef="RACE" description="Race to suppress comm for"/>
-				<Argument pardef="7" description="Script name to ignore"/>
-			</Arguments>
-			<Example>commIgnoreGlobal(ObjClass.M3, RACE.Pirate, "comm.my.handler")</Example>
-		</Function>
-				<Argument pardef="VALUE" description="Filter value"/>
-			</Arguments>
-			<Example>playerLogFilter(1, $filterValue)</Example>
-		</Function>
-				<Argument pardef="SHIPTYPE" description="Drone ship type it carries"/>
-			</Arguments>
-			<Example>registerDroneCarrier(ShipType.CarrierType, ShipType.DroneType)</Example>
-		</Function>
-			</Arguments>
-			<Example>unregisterDroneCarrier(ShipType.CarrierType)</Example>
-		</Function>
-				<Argument pardef="11" description="Hotkey display text"/>
-				<Argument pardef="VARBOOLEAN" description="True to show the hotkey label"/>
-			</Arguments>
-			<Example>menuLineoptHotkey($lineOpt, "F1", true)</Example>
-		</Function>
-				<Argument pardef="NUMBER" description="Voice page ID"/>
-				<Argument pardef="NUMBER" description="Voice text ID"/>
-			</Arguments>
-			<Example>menuLineoptVoiced($lineOpt, 17, 1000)</Example>
-		</Function>
-				<Argument pardef="NUMBER" description="Voice page ID"/>
-				<Argument pardef="NUMBER" description="Voice text ID"/>
-			</Arguments>
-			<Example>menuOptVoiced($menuArray, 17, 1000)</Example>
-		</Function>
-				<Argument pardef="11" description="Label text"/>
-				<Argument pardef="11" description="Next input field key"/>
-				<Argument pardef="VALUE" description="Default value"/>
-			</Arguments>
-			<Example>menuItemNextInput($menuArray, "Name:", "nameField", "")</Example>
-		</Function>
-				<Argument pardef="11" description="Label text"/>
-				<Argument pardef="ARRAY" description="Array of selectable values"/>
-				<Argument pardef="NUMBER" description="Currently selected index"/>
-				<Argument pardef="11" description="Value key identifier"/>
-				<Argument pardef="NUMBER" description="Column width"/>
-				<Argument pardef="VARBOOLEAN" description="True to wrap selection, false to clamp"/>
-			</Arguments>
-			<Example>menuAddValueSelectWidth($menuArray, "Option:", $opts, 0, "key", 100, false)</Example>
-		</Function>
-				<Argument pardef="11" description="Key of the entry to pre-select"/>
-			</Arguments>
-			<Example>menuOptDefaultSelect($menuArray, "myKey")</Example>
-		</Function>
-				<Argument pardef="11" description="Comm script name"/>
-				<Argument pardef="NUMBER" description="Comm page ID"/>
-				<Argument pardef="NUMBER" description="Comm text ID"/>
-				<Argument pardef="NUMBER" description="Comm flags"/>
-			</Arguments>
-			<Example>menuLineoptComm($lineOpt, "comm.script", 17, 1000, 0)</Example>
-		</Function>
-				<Argument pardef="11" description="Comm script name"/>
-				<Argument pardef="NUMBER" description="Comm page ID"/>
-				<Argument pardef="NUMBER" description="Comm text ID"/>
-				<Argument pardef="NUMBER" description="Comm flags"/>
-			</Arguments>
-			<Example>menuOptComm($menuArray, "comm.script", 17, 1000, 0)</Example>
-		</Function>
-				<Argument pardef="VALUE" description="Description value to set"/>
-			</Arguments>
-			<Example>menuLineoptDesc($lineOpt, $descValue)</Example>
-		</Function>
-				<Argument pardef="VARBOOLEAN" description="True to disable selection, false to enable"/>
-			</Arguments>
-			<Example>menuOptNoSelect($menuArray, true)</Example>
-		</Function>
-				<Argument pardef="11" description="Hotkey display text"/>
-				<Argument pardef="11" description="Hotkey action identifier"/>
-			</Arguments>
-			<Example>menuOptGlobalHotkey($menuArray, "F5", "refresh")</Example>
-		</Function>
-				<Argument pardef="WARE" description="Upgrade ware type to add"/>
-			</Arguments>
-			<Example>cmdAddAdditionalUpgrade($cmdSlot, WARE.SpeedUpgrade)</Example>
-		</Function>
-				<Argument pardef="WARE" description="Upgrade ware type to remove"/>
-			</Arguments>
-			<Example>cmdRemoveAdditionalUpgrade($cmdSlot, WARE.SpeedUpgrade)</Example>
-		</Function>
-				<Argument pardef="11" description="Requirement name/identifier"/>
-				<Argument pardef="NUMBER" description="Text page ID for the requirement label"/>
-				<Argument pardef="NUMBER" description="Text ID for the requirement label"/>
-			</Arguments>
-			<Example>cmdAddRequirement($cmdSlot, "my.requirement", 17, 1000)</Example>
-		</Function>
-				<Argument pardef="11" description="Requirement name/identifier to remove"/>
-			</Arguments>
-			<Example>cmdRemoveRequirement($cmdSlot, "my.requirement")</Example>
-		</Function>
-				<Argument pardef="11" description="Label text"/>
-				<Argument pardef="NUMBER" description="Current value"/>
-				<Argument pardef="NUMBER" description="Minimum value"/>
-				<Argument pardef="NUMBER" description="Maximum value"/>
-				<Argument pardef="NUMBER" description="Secondary value"/>
-				<Argument pardef="NUMBER" description="Secondary maximum"/>
-				<Argument pardef="11" description="Left label"/>
-				<Argument pardef="11" description="Right label"/>
-				<Argument pardef="11" description="Value key identifier"/>
-			</Arguments>
-			<Example>menuAddTradeBarExt($menuArray, "Price", 100, 0, 200, 50, 200, "Min", "Max", "priceKey")</Example>
-		</Function>
-				<Argument pardef="VALUE" description="Threat ID to expire"/>
-			</Arguments>
-			<Example>raceExpireThreat(RACE.Argon, $threatID)</Example>
-		</Function>
-				<Argument pardef="NUMBER" description="Text ID for the sector name"/>
-			</Arguments>
-			<Example>playerAddSectorName(17, 1000)</Example>
-		</Function>
-				<Argument pardef="NUMBER" description="Amount to increment by"/>
-			</Arguments>
-			<Example>statInc(1, 10)</Example>
-		</Function>
-				<Argument pardef="11" description="Line display text"/>
-				<Argument pardef="NUMBER" description="Icon ID (0 for none)"/>
-				<Argument pardef="VALUE" description="Return value when selected"/>
-				<Argument pardef="NUMBER" description="Text colour code"/>
-				<Argument pardef="VARBOOLEAN" description="True to enable, false to grey out"/>
-			</Arguments>
-			<Example>contextAddLine($ctx, "Option 1", 0, $value, 0, true)</Example>
-		</Function>
-			</Arguments>
-			<Example>contextAddSeparator($ctx)</Example>
-		</Function>
-				<Argument pardef="74" description="Table of component wares in the pack"/>
-			</Arguments>
-			<Example>addEquipmentPack(WARE.MyPack, $components)</Example>
-		</Function>
-			</Arguments>
-			<Example>removeEquipmentPack(WARE.MyPack)</Example>
-		</Function>
-			</Arguments>
-			<Example>killGlobalScript($taskID)</Example>
-		</Function>
-				<Argument pardef="NUMBER" description="Display flags/duration"/>
-			</Arguments>
-			<Example>displayNotification("Mission Complete!", 0)</Example>
-		</Function>
-				<Argument pardef="11" description="Extra option display text"/>
-			</Arguments>
-			<Example>menuAddExtraSelect($menuArray, "Advanced Options")</Example>
-		</Function>
-			</Arguments>
-			<Example>playerSetTradeRank(500)</Example>
-		</Function>
-			</Arguments>
-			<Example>playerSetFightRank(500)</Example>
-		</Function>
-			</Arguments>
-			<Example>playerAddTradeRank(100)</Example>
-		</Function>
-			</Arguments>
-			<Example>playerAddFightRank(100)</Example>
-		</Function>
-				<Argument pardef="11" description="Sub-menu label text"/>
-				<Argument pardef="NUMBER" description="Icon ID (0 for none)"/>
-				<Argument pardef="VARBOOLEAN" description="True to enable, false to grey out"/>
-			</Arguments>
-			<Example>contextAddSubMenu($ctx, "More Options", 0, true)</Example>
-		</Function>
-			</Arguments>
-			<Example>contextEndSubMenu($ctx)</Example>
-		</Function>
-				<Argument pardef="11" description="Title text to display"/>
-			</Arguments>
-			<Example>menuOptTitle($menuArray, "Select Target")</Example>
-		</Function>
-				<Argument pardef="OBJECTCLASS" description="Ship class to configure boarding for"/>
-				<Argument pardef="NUMBER" description="Attack skill base"/>
-				<Argument pardef="NUMBER" description="Attack skill variance"/>
-				<Argument pardef="NUMBER" description="Defence skill base"/>
-				<Argument pardef="NUMBER" description="Defence skill variance"/>
-				<Argument pardef="NUMBER" description="Speed base"/>
-				<Argument pardef="NUMBER" description="Speed variance"/>
-				<Argument pardef="NUMBER" description="Morale factor"/>
-				<Argument pardef="VARBOOLEAN" description="True to apply recursively to subclasses"/>
-			</Arguments>
-			<Example>boardingSetRaceClass(RACE.Argon, ObjClass.M1, 50, 10, 40, 10, 3, 5, 80, false)</Example>
-		</Function>
-				<Argument pardef="NUMBER" description="Attack skill base"/>
-				<Argument pardef="NUMBER" description="Attack skill variance"/>
-				<Argument pardef="NUMBER" description="Defence skill base"/>
-				<Argument pardef="NUMBER" description="Defence skill variance"/>
-				<Argument pardef="NUMBER" description="Speed base"/>
-				<Argument pardef="NUMBER" description="Speed variance"/>
-				<Argument pardef="NUMBER" description="Morale factor"/>
-				<Argument pardef="VARBOOLEAN" description="True to apply recursively to subclasses"/>
-			</Arguments>
-			<Example>boardingSetShipType(ShipType.M1, 50, 10, 40, 10, 3, 5, 80, false)</Example>
-		</Function>
-				<Argument pardef="OBJECTCLASS" description="Ship class to remove boarding config for"/>
-			</Arguments>
-			<Example>boardingRemoveRaceClass(RACE.Argon, ObjClass.M1)</Example>
-		</Function>
-			</Arguments>
-			<Example>boardingRemoveShipType(ShipType.M1)</Example>
-		</Function>
-				<Argument pardef="OBJECTCLASS" description="Ship class to configure"/>
-				<Argument pardef="NUMBER" description="Parameter 1"/>
-				<Argument pardef="NUMBER" description="Parameter 2"/>
-				<Argument pardef="NUMBER" description="Parameter 3"/>
-				<Argument pardef="NUMBER" description="Parameter 4"/>
-			</Arguments>
-			<Example>boardingSetRaceClass2(RACE.Argon, ObjClass.M1, 10, 20, 30, 40)</Example>
-		</Function>
-				<Argument pardef="NUMBER" description="Attack modifier"/>
-				<Argument pardef="NUMBER" description="Attack variance"/>
-				<Argument pardef="NUMBER" description="Defence modifier"/>
-				<Argument pardef="NUMBER" description="Defence variance"/>
-				<Argument pardef="NUMBER" description="Speed modifier"/>
-				<Argument pardef="NUMBER" description="Speed variance"/>
-				<Argument pardef="NUMBER" description="Morale modifier"/>
-				<Argument pardef="VARBOOLEAN" description="True to apply recursively"/>
-			</Arguments>
-			<Example>boardingSetShipType2(ShipType.M1, 5, 2, 5, 2, 1, 1, 10, false)</Example>
-		</Function>
-			</Arguments>
-			<Example>playerSetName("Commander")</Example>
-		</Function>
-				<Argument pardef="VARBOOLEAN" description="True to prevent kill, false to allow normal close"/>
-			</Arguments>
-			<Example>menuOptPreventKill($menuArray, true)</Example>
-		</Function>
-				<Argument pardef="NUMBER" description="Log entry index to delete"/>
-			</Arguments>
-			<Example>dslogDelete(ShipType.M3, 0)</Example>
-		</Function>
-			</Arguments>
-			<Example>raceSetBlacklistType(1)</Example>
-		</Function>
-				<Argument pardef="NUMBER" description="Blacklist value to set"/>
-			</Arguments>
-			<Example>raceSetBlacklist(RACE.Pirate, 1)</Example>
-		</Function>
-			</Arguments>
-			<Example>interruptWait($interruptID)</Example>
-		</Function>
-				<Argument pardef="NUMBER" description="Text page ID"/>
-				<Argument pardef="NUMBER" description="Text ID"/>
-				<Argument pardef="VARBOOLEAN" description="True to hide until unlocked"/>
-				<Argument pardef="NUMBER" description="Progress amount required to unlock"/>
-			</Arguments>
-			<Example>achRegisterProgress("my.progress.ach", 17, 1001, false, 100)</Example>
-		</Function>
-			</Arguments>
-			<Example>achUnlock("my.achievement")</Example>
-		</Function>
-				<Argument pardef="NUMBER" description="Progress value to set"/>
-			</Arguments>
-			<Example>achSetProgress("my.progress.ach", 50)</Example>
-		</Function>
-			</Arguments>
-			<Example>achRemove("my.achievement")</Example>
-		</Function>
-				<Argument pardef="NUMBER" description="Amount to increment progress by"/>
-			</Arguments>
-			<Example>achIncProgress("my.progress.ach", 10)</Example>
-		</Function>
-			</Arguments>
-			<Example>achReset("my.progress.ach")</Example>
-		</Function>
-				<Argument pardef="NUMBER" description="Help text page ID"/>
-				<Argument pardef="NUMBER" description="Help text ID"/>
-				<Argument pardef="NUMBER" description="Icon/category ID"/>
-				<Argument pardef="NUMBER" description="Sort order priority"/>
-			</Arguments>
-			<Example>encyclopediaAddHelp("my.help.entry", 17, 2000, 1, 100)</Example>
-		</Function>
-			</Arguments>
-			<Example>propertyRemove($groupID)</Example>
-		</Function>
-				<Argument pardef="ARRAY" description="Array whose elements to append"/>
-			</Arguments>
-			<Example>arrayAppendArray($myArray, $otherArray)</Example>
-		</Function>
-			</Arguments>
-			<Example>playerGetCanTrainingBoard(true)</Example>
-		</Function>
-			</Arguments>
-			<Example>playerSetCanTrainingBoard(true)</Example>
-		</Function>
-			</Arguments>
-			<Example>playerActivateSETA(true)</Example>
-		</Function>
-				<Argument pardef="VALUE" description="Value whose abbreviation to remove"/>
-			</Arguments>
-			<Example>abbrevRemove(1, $value)</Example>
-		</Function>
-			</Arguments>
-			<Example>playerAddFightRankFromObject($destroyedShip)</Example>
-		</Function>
-			</Arguments>
-			<Example>raceGroupedNotoriety($notoTable)</Example>
-		</Function>
-				<Argument pardef="NUMBER" description="Factory ID to set"/>
-			</Arguments>
-			<Example>godSetProposedFid($key, $fid)</Example>
-		</Function>
-				<Argument pardef="NUMBER" description="Efficiency value to set"/>
-			</Arguments>
-			<Example>godSetProposedEff($key, 100)</Example>
-		</Function>
-				<Argument pardef="NUMBER" description="Override name text ID"/>
-			</Arguments>
-			<Example>godSetProposedOverrideName($key, 1000)</Example>
-		</Function>
-			</Arguments>
-		</Function>
-			</Arguments>
-		</Function>
-			</Arguments>
-		</Function>
-				<Argument pardef="VARBOOLEAN" description="True to remove the header bar, false to restore it"/>
-			</Arguments>
-		</Function>
-				<Argument pardef="NUMBER" description="Tab index to activate (0-based)"/>
-			</Arguments>
-		</Function>
-				<Argument pardef="NUMBER" description="Context value to attach"/>
-			</Arguments>
-		</Function>
-			</Arguments>
-		</Function>
-			</Arguments>
-		</Function>
-			</Arguments>
-		</Function>
-			</Arguments>
-		</Function>
-				<Argument pardef="OBJECTCLASS" description="Object class this info script applies to"/>
-				<Argument pardef="7" description="Script name to invoke for info panel content"/>
-			</Arguments>
-		</Function>
-				<Argument pardef="OBJECTCLASS" description="Object class this info script applies to"/>
-				<Argument pardef="11" description="Script display name to invoke for info panel content"/>
-			</Arguments>
-		</Function>
-			</Arguments>
-		</Function>
-				<Argument pardef="11" description="Label text"/>
-				<Argument pardef="NUMBER" description="Current price value"/>
-				<Argument pardef="NUMBER" description="Minimum price"/>
-				<Argument pardef="NUMBER" description="Maximum price"/>
-				<Argument pardef="11" description="Value key identifier string"/>
-			</Arguments>
-		</Function>
-			</Arguments>
-		</Function>
-			</Arguments>
-		</Function>
-			</Arguments>
-		</Function>
-				<Argument pardef="VARBOOLEAN" description="True to set the flag, false to clear it"/>
-			</Arguments>
-		</Function>
-				<Argument pardef="RACE" description="Race to activate the sector for"/>
-			</Arguments>
-		</Function>
-			</Arguments>
-		</Function>
-				<Argument pardef="72" description="Agent command for the tutorial"/>
-				<Argument pardef="NUMBER" description="Number of task slots required"/>
-				<Argument pardef="NUMBER" description="Influence cost of the tutorial mission"/>
-			</Arguments>
-		</Function>
-			</Arguments>
-		</Function>
-			</Arguments>
-		</Function>
-				<Argument pardef="7" description="Script name to run on installation"/>
-				<Argument pardef="NUMBER" description="Task flags for the install script"/>
-			</Arguments>
-		</Function>
-				<Argument pardef="11" description="Script display name to run on installation"/>
-				<Argument pardef="NUMBER" description="Task flags for the install script"/>
-			</Arguments>
-		</Function>
-				<Argument pardef="NUMBER" description="Graph type ID"/>
-				<Argument pardef="NUMBER" description="Text page ID for the graph label"/>
-				<Argument pardef="NUMBER" description="Text ID for the graph label"/>
-				<Argument pardef="NUMBER" description="Colour code for the graph line"/>
-				<Argument pardef="NUMBER" description="Update interval in ms"/>
-			</Arguments>
-		</Function>
-				<Argument pardef="7" description="Script name for the graph data provider"/>
-				<Argument pardef="NUMBER" description="Graph type ID"/>
-				<Argument pardef="NUMBER" description="Text page ID for the graph label"/>
-				<Argument pardef="NUMBER" description="Text ID for the graph label"/>
-				<Argument pardef="NUMBER" description="Colour code"/>
-				<Argument pardef="NUMBER" description="Update interval in ms"/>
-			</Arguments>
-		</Function>
-				<Argument pardef="VARBOOLEAN" description="True to fire an escape event on Escape key, false to close normally"/>
-			</Arguments>
-		</Function>
-				<Argument pardef="NUMBER" description="Amount purchased"/>
-				<Argument pardef="NUMBER" description="Price paid per unit"/>
-			</Arguments>
-		</Function>
-				<Argument pardef="NUMBER" description="Amount sold"/>
-				<Argument pardef="NUMBER" description="Price received per unit"/>
-			</Arguments>
-		</Function>
-				<Argument pardef="STATIONSHIP" description="Station or ship the transaction involves"/>
-				<Argument pardef="NUMBER" description="Amount of credits (positive = received, negative = spent)"/>
-				<Argument pardef="NUMBER" description="Transaction subtype flags"/>
-				<Argument pardef="VALUE" description="Extra data value 1"/>
-				<Argument pardef="VALUE" description="Extra data value 2"/>
-				<Argument pardef="VALUE" description="Extra data value 3"/>
-				<Argument pardef="VALUE" description="Extra data value 4"/>
-				<Argument pardef="VALUE" description="Extra data value 5"/>
-			</Arguments>
-		</Function>
-				<Argument pardef="STATIONSHIP" description="Station or ship the transaction involves"/>
-				<Argument pardef="NUMBER" description="Credit amount"/>
-				<Argument pardef="NUMBER" description="Transaction subtype flags"/>
-				<Argument pardef="VALUE" description="Extra data value 1"/>
-				<Argument pardef="VALUE" description="Extra data value 2"/>
-				<Argument pardef="VALUE" description="Extra data value 3"/>
-				<Argument pardef="VALUE" description="Extra data value 4"/>
-				<Argument pardef="VALUE" description="Extra data value 5"/>
-			</Arguments>
-		</Function>
-				<Argument pardef="11" description="Sort key identifier string"/>
-				<Argument pardef="11" description="Heading label text"/>
-				<Argument pardef="VARBOOLEAN" description="True to sort ascending initially, false for descending"/>
-			</Arguments>
-		</Function>
-				<Argument pardef="NUMBER" description="Info override mode (0=default, 1=override with selected item info)"/>
-			</Arguments>
-		</Function>
-				<Argument pardef="VARBOOLEAN" description="True to place the info panel at the bottom, false for default"/>
-			</Arguments>
-		</Function>
-				<Argument pardef="NUMBER" description="Text page ID for the info text"/>
-				<Argument pardef="NUMBER" description="Text ID for the info text"/>
-			</Arguments>
-		</Function>
-				<Argument pardef="11" description="Article title text"/>
-				<Argument pardef="NUMBER" description="Sort order priority"/>
-				<Argument pardef="VARBOOLEAN" description="True to mark as already read, false as unread"/>
-				<Argument pardef="VARBOOLEAN" description="True to notify the player, false to add silently"/>
-			</Arguments>
-		</Function>
-				<Argument pardef="OBJECTCLASS" description="Class of drones to issue the command to"/>
-			</Arguments>
-		</Function>
-				<Argument pardef="NUMBER" description="Text page ID for the label"/>
-				<Argument pardef="NUMBER" description="Text ID for the label"/>
-				<Argument pardef="NUMBER" description="Icon ID"/>
-				<Argument pardef="7" description="Script name to invoke when clicked"/>
-			</Arguments>
-		</Function>
-				<Argument pardef="NUMBER" description="Text page ID for the label"/>
-				<Argument pardef="NUMBER" description="Text ID for the label"/>
-				<Argument pardef="NUMBER" description="Icon ID"/>
-				<Argument pardef="11" description="Script display name to invoke when clicked"/>
-			</Arguments>
-		</Function>
-			</Arguments>
-		</Function>
-				<Argument pardef="NUMBER" description="Text page ID for the label"/>
-				<Argument pardef="NUMBER" description="Text ID for the label"/>
-				<Argument pardef="NUMBER" description="Icon ID"/>
-				<Argument pardef="7" description="Script name to invoke when clicked"/>
-			</Arguments>
-		</Function>
-				<Argument pardef="NUMBER" description="Text page ID for the label"/>
-				<Argument pardef="NUMBER" description="Text ID for the label"/>
-				<Argument pardef="NUMBER" description="Icon ID"/>
-				<Argument pardef="11" description="Script display name to invoke when clicked"/>
-			</Arguments>
-		</Function>
-			</Arguments>
-		</Function>
-				<Argument pardef="OBJECTCLASS" description="Object class this entry applies to"/>
-				<Argument pardef="NUMBER" description="Text page ID for the label"/>
-				<Argument pardef="NUMBER" description="Text ID for the label"/>
-				<Argument pardef="NUMBER" description="Icon ID"/>
-				<Argument pardef="7" description="Script name to invoke when selected"/>
-			</Arguments>
-		</Function>
-				<Argument pardef="OBJECTCLASS" description="Object class this entry applies to"/>
-				<Argument pardef="NUMBER" description="Text page ID for the label"/>
-				<Argument pardef="NUMBER" description="Text ID for the label"/>
-				<Argument pardef="NUMBER" description="Icon ID"/>
-				<Argument pardef="11" description="Script display name to invoke when selected"/>
-			</Arguments>
-		</Function>
-			</Arguments>
-		</Function>
-				<Argument pardef="11" description="Label text"/>
-				<Argument pardef="NUMBER" description="Current sell price"/>
-				<Argument pardef="NUMBER" description="Average price"/>
-				<Argument pardef="NUMBER" description="Min price"/>
-				<Argument pardef="NUMBER" description="Max price"/>
-				<Argument pardef="NUMBER" description="Available stock"/>
-				<Argument pardef="11" description="Left label text"/>
-				<Argument pardef="11" description="Right label text"/>
-				<Argument pardef="11" description="Value key identifier string"/>
-			</Arguments>
-		</Function>
-				<Argument pardef="11" description="Label text"/>
-				<Argument pardef="NUMBER" description="Current value"/>
-				<Argument pardef="NUMBER" description="Minimum value"/>
-				<Argument pardef="NUMBER" description="Maximum value"/>
-				<Argument pardef="NUMBER" description="Bar colour code"/>
-				<Argument pardef="NUMBER" description="Marker value position"/>
-				<Argument pardef="11" description="Value key identifier string"/>
-			</Arguments>
-		</Function>
-				<Argument pardef="OBJECTCLASS" description="Object class this entry applies to"/>
-				<Argument pardef="7" description="Script name to open as the settings menu"/>
-			</Arguments>
-		</Function>
-				<Argument pardef="OBJECTCLASS" description="Object class this entry applies to"/>
-				<Argument pardef="11" description="Script display name to open as the settings menu"/>
-			</Arguments>
-		</Function>
-			</Arguments>
-		</Function>
-				<Argument pardef="VARBOOLEAN" description="True to mark as seen, false to mark as unseen"/>
-			</Arguments>
-		</Function>
-				<Argument pardef="VARBOOLEAN" description="True to mark as seen, false to mark as unseen"/>
-			</Arguments>
-		</Function>
-				<Argument pardef="VARBOOLEAN" description="True to mark as seen, false as unseen"/>
-			</Arguments>
-		</Function>
-				<Argument pardef="VARBOOLEAN" description="True to mark as seen, false as unseen"/>
-			</Arguments>
-		</Function>
-				<Argument pardef="NUMBER" description="Duration in milliseconds"/>
-				<Argument pardef="NUMBER" description="Timer display flags"/>
-				<Argument pardef="7" description="Script name to call when the timer expires"/>
-				<Argument pardef="11" description="Callback parameter string"/>
-			</Arguments>
-		</Function>
-				<Argument pardef="NUMBER" description="Duration in milliseconds"/>
-				<Argument pardef="NUMBER" description="Timer display flags"/>
-				<Argument pardef="11" description="Script display name to call when the timer expires"/>
-				<Argument pardef="11" description="Callback parameter string"/>
-			</Arguments>
-		</Function>
-				<Argument pardef="ARRAY" description="Side panel menu array to display"/>
-			</Arguments>
-		</Function>
-				<Argument pardef="ARRAY" description="Side panel menu array to display for the selected line"/>
-			</Arguments>
-		</Function>
-				<Argument pardef="NUMBER" description="Text ID for the hyperlink anchor"/>
-				<Argument pardef="11" description="Script display name to invoke when the hyperlink is clicked"/>
-			</Arguments>
-		</Function>
-				<Argument pardef="NUMBER" description="Text ID of the hyperlink to unregister"/>
-			</Arguments>
-		</Function>
-				<Argument pardef="NUMBER" description="Override text page ID"/>
-				<Argument pardef="NUMBER" description="Override text ID"/>
-			</Arguments>
-		</Function>
-			</Arguments>
-		</Function>
-				<Argument pardef="11" description="Article title text"/>
-				<Argument pardef="NUMBER" description="Sort order priority"/>
-				<Argument pardef="VARBOOLEAN" description="True to mark as already read"/>
-				<Argument pardef="VARBOOLEAN" description="True to notify the player"/>
-			</Arguments>
-		</Function>
-				<Argument pardef="11" description="Article title text"/>
-				<Argument pardef="NUMBER" description="Sort order priority"/>
-				<Argument pardef="VARBOOLEAN" description="True to mark as already read"/>
-				<Argument pardef="VARBOOLEAN" description="True to notify the player"/>
-			</Arguments>
-		</Function>
-			</Arguments>
-		</Function>
-			</Arguments>
-		</Function>
-				<Argument pardef="NUMBER" description="Script priority"/>
-				<Argument pardef="NUMBER" description="Task flags"/>
-				<Argument pardef="VARBOOLEAN" description="True to run once at startup, false for persistent"/>
-			</Arguments>
-		</Function>
-				<Argument pardef="NUMBER" description="Script priority"/>
-				<Argument pardef="NUMBER" description="Task flags"/>
-				<Argument pardef="VARBOOLEAN" description="True to run once at startup, false for persistent"/>
-			</Arguments>
-		</Function>
-			</Arguments>
-		</Function>
-			</Arguments>
-		</Function>
-			</Arguments>
-		</Function>
-			</Arguments>
-		</Function>
-			</Arguments>
-		</Function>
-			</Arguments>
-		</Function>
-			</Arguments>
-		</Function>
-			</Arguments>
-		</Function>
-			</Arguments>
-		</Function>
-				<Argument pardef="WARE" description="Wing upgrade ware type to add"/>
-			</Arguments>
-		</Function>
-				<Argument pardef="WARE" description="Wing upgrade ware type to remove"/>
-			</Arguments>
-		</Function>
-				<Argument pardef="11" description="Requirement identifier string"/>
-				<Argument pardef="NUMBER" description="Text page ID for the requirement label"/>
-				<Argument pardef="NUMBER" description="Text ID for the requirement label"/>
-			</Arguments>
-		</Function>
-				<Argument pardef="11" description="Requirement identifier string to remove"/>
-			</Arguments>
-		</Function>
-			</Arguments>
-		</Function>
-			</Arguments>
-		</Function>
-			</Arguments>
-		</Function>
-			</Arguments>
-		</Function>
-			</Arguments>
-		</Function>
-			</Arguments>
-		</Function>
-			</Arguments>
-		</Function>
-				<Argument pardef="11" description="Data section/key to write"/>
-				<Argument pardef="11" description="Data value to write"/>
-			</Arguments>
-		</Function>
-				<Argument pardef="7" description="Script name to invoke when the event fires"/>
-			</Arguments>
-		</Function>
-				<Argument pardef="11" description="Script display name to invoke when the event fires"/>
-			</Arguments>
-		</Function>
-				<Argument pardef="VALUE" description="Event data value 1"/>
-				<Argument pardef="VALUE" description="Event data value 2"/>
-				<Argument pardef="VALUE" description="Event data value 3"/>
-			</Arguments>
-		</Function>
-			</Arguments>
-		</Function>
-			</Arguments>
-		</Function>
-				<Argument pardef="7" description="Script name of the listener to remove"/>
-			</Arguments>
-		</Function>
-				<Argument pardef="11" description="Script display name of the listener to remove"/>
-			</Arguments>
-		</Function>
-			</Arguments>
-		</Function>
-			</Arguments>
-		</Function>
-			</Arguments>
-		</Function>
-			</Arguments>
-		</Function>
-				<Argument pardef="VARBOOLEAN" description="True to lock, false to unlock"/>
-			</Arguments>
-		</Function>
-			</Arguments>
-		</Function>
-				<Argument pardef="NUMBER" description="Flags bitmask to assign"/>
-			</Arguments>
-		</Function>
-				<Argument pardef="NUMBER" description="Flags bitmask to add"/>
-			</Arguments>
-		</Function>
-				<Argument pardef="NUMBER" description="Flags bitmask to remove"/>
-			</Arguments>
-		</Function>
-			</Arguments>
-		</Function>
-			</Arguments>
-		</Function>
-			</Arguments>
-		</Function>
-			</Arguments>
-		</Function>
-			</Arguments>
-		</Function>
-			</Arguments>
-		</Function>
-			</Arguments>
-		</Function>
-			</Arguments>
-		</Function>
-			</Arguments>
-		</Function>
-			</Arguments>
-		</Function>
-			</Arguments>
-		</Function>
-			</Arguments>
-		</Function>
-			</Arguments>
-		</Function>
-			</Arguments>
-		</Function>
-			</Arguments>
-		</Function>
-			</Arguments>
-		</Function>
-			</Arguments>
-		</Function>
-			</Arguments>
-		</Function>
-			</Arguments>
-		</Function>
-				<Argument pardef="VARBOOLEAN" description="True to enable dynamic notoriety scaling, false to disable"/>
-			</Arguments>
-		</Function>
-				<Argument pardef="ARRAY" description="Array of override order parameters"/>
-			</Arguments>
-		</Function>
-			</Arguments>
-		</Function>
-				<Argument pardef="NUMBER" description="Text page ID for the sector name"/>
-				<Argument pardef="NUMBER" description="Text ID for the sector name"/>
-			</Arguments>
-		</Function>
-			</Arguments>
-		</Function>
-				<Argument pardef="WARE" description="Licence ware type required to trade with this race"/>
-			</Arguments>
-		</Function>
-				<Argument pardef="RACE" description="Target race that receives linked notoriety changes"/>
-			</Arguments>
-		</Function>
-				<Argument pardef="RACE" description="Target race to unlink"/>
-			</Arguments>
-		</Function>
-				<Argument pardef="NUMBER" description="Text ID for the welcome message"/>
-			</Arguments>
-		</Function>
-				<Argument pardef="NUMBER" description="New voice text file ID"/>
-			</Arguments>
-		</Function>
-				<Argument pardef="NUMBER" description="Text page ID for rank titles"/>
-			</Arguments>
-		</Function>
-				<Argument pardef="11" description="Bonus identifier string to cancel"/>
-			</Arguments>
-		</Function>
-				<Argument pardef="VARSECTOR" description="Sector to set as the homeworld"/>
-			</Arguments>
-		</Function>
-				<Argument pardef="RACE" description="Race whose relationship scale to use"/>
-				<Argument pardef="NUMBER" description="Raw notoriety value to add (bypasses all caps and linking)"/>
-			</Arguments>
-		</Function>
-			</Arguments>
-		</Function>
-				<Argument pardef="NUMBER" description="Increment amount"/>
-				<Argument pardef="VARBOOLEAN" description="True to apply formatted output, false for raw increment"/>
-			</Arguments>
-		</Function>
-				<Argument pardef="OBJECTCLASS" description="Object class this entry applies to"/>
-				<Argument pardef="NUMBER" description="Text page ID for the label"/>
-				<Argument pardef="NUMBER" description="Text ID for the label"/>
-				<Argument pardef="NUMBER" description="Icon ID"/>
-				<Argument pardef="11" description="Script display name to invoke"/>
-				<Argument pardef="NUMBER" description="Display priority"/>
-			</Arguments>
-		</Function>
-			</Arguments>
-		</Function>
-				<ReturnValue type="if">
-					<ReturnValue>DATATYPE_INT</ReturnValue>
-				</ReturnValue>
-			</Arguments>
-		</Function>
-				<ReturnValue type="if">
-					<ReturnValue>DATATYPE_INT</ReturnValue>
-				</ReturnValue>
-			</Arguments>
-		</Function>
-				<ReturnValue type="if">
-					<ReturnValue>DATATYPE_INT</ReturnValue>
-				</ReturnValue>
-			</Arguments>
-		</Function>
-			</Arguments>
-		</Function>
-				<ReturnValue type="if">
-					<ReturnValue>DATATYPE_INT</ReturnValue>
-				</ReturnValue>
-			</Arguments>
-		</Function>
-				<ReturnValue type="if">
-					<ReturnValue>DATATYPE_INT</ReturnValue>
-				</ReturnValue>
-			</Arguments>
-		</Function>
-				<ReturnValue type="if">
-					<ReturnValue>DATATYPE_INT</ReturnValue>
-				</ReturnValue>
-			</Arguments>
-		</Function>
-				<ReturnValue type="if">
-					<ReturnValue>DATATYPE_INT</ReturnValue>
-				</ReturnValue>
-			</Arguments>
-		</Function>
-				<ReturnValue type="if">
-					<ReturnValue>DATATYPE_INT</ReturnValue>
-				</ReturnValue>
-			</Arguments>
-		</Function>
-				<ReturnValue type="if">
-					<ReturnValue>DATATYPE_INT</ReturnValue>
-				</ReturnValue>
-			</Arguments>
-		</Function>
-				<ReturnValue type="if">
-					<ReturnValue>DATATYPE_INT</ReturnValue>
-				</ReturnValue>
-			</Arguments>
-		</Function>
-				<ReturnValue type="if">
-					<ReturnValue>DATATYPE_INT</ReturnValue>
-				</ReturnValue>
-			</Arguments>
-		</Function>
-				<ReturnValue type="if">
-					<ReturnValue>DATATYPE_INT</ReturnValue>
-				</ReturnValue>
-			</Arguments>
-		</Function>
-				<ReturnValue type="if">
-					<ReturnValue>DATATYPE_INT</ReturnValue>
-				</ReturnValue>
-			</Arguments>
-		</Function>
-				<ReturnValue type="if">
-					<ReturnValue>DATATYPE_INT</ReturnValue>
-				</ReturnValue>
-			</Arguments>
-		</Function>
-				<ReturnValue type="if">
-					<ReturnValue>DATATYPE_INT</ReturnValue>
-				</ReturnValue>
-			</Arguments>
-		</Function>
-				<Argument pardef="NUMBER" description="Event priority"/>
-			</Arguments>
-		</Function>
-			</Arguments>
-		</Function>
-				<Argument pardef="NUMBER" description="Event priority"/>
-			</Arguments>
-		</Function>
-			</Arguments>
-		</Function>
-				<Argument pardef="SHIPTYPE" description="Ship type this upgrade can be applied to"/>
-			</Arguments>
-		</Function>
-				<Argument pardef="SHIPTYPE" description="Ship type this upgrade applies to"/>
-				<Argument pardef="89" description="Command upgrade associated with this drone"/>
-			</Arguments>
-		</Function>
-			</Arguments>
-		</Function>
-				<Argument pardef="VALUE" description="Log entry value or data"/>
-			</Arguments>
-		</Function>
-				<Argument pardef="7" description="Script name to invoke when the ware is deployed"/>
-			</Arguments>
-		</Function>
-				<Argument pardef="11" description="Script display name to invoke on deployment"/>
-			</Arguments>
-		</Function>
-			</Arguments>
-		</Function>
-				<Argument pardef="NUMBER" description="Text page ID"/>
-				<Argument pardef="NUMBER" description="Text ID"/>
-				<Argument pardef="ARRAY" description="Array of selectable option values"/>
-				<Argument pardef="NUMBER" description="Display flags"/>
-				<Argument pardef="7" description="Callback script name"/>
-			</Arguments>
-		</Function>
-			</Arguments>
-		</Function>
-				<Argument pardef="NUMBER" description="Value index to select"/>
-			</Arguments>
-		</Function>
-				<Argument pardef="NUMBER" description="Text page ID"/>
-				<Argument pardef="NUMBER" description="Text ID"/>
-				<Argument pardef="ARRAY" description="Array of selectable option values"/>
-				<Argument pardef="NUMBER" description="Display flags"/>
-				<Argument pardef="11" description="Callback script display name"/>
-			</Arguments>
-		</Function>
-				<Argument pardef="7" description="Script name to invoke for the info panel"/>
-				<Argument pardef="NUMBER" description="Display priority"/>
-			</Arguments>
-		</Function>
-				<Argument pardef="11" description="Script display name to invoke"/>
-				<Argument pardef="NUMBER" description="Display priority"/>
-			</Arguments>
-		</Function>
-				<Argument pardef="7" description="Script name of the info menu to remove"/>
-			</Arguments>
-		</Function>
-				<Argument pardef="11" description="Script display name to remove"/>
-			</Arguments>
-		</Function>
-			</Arguments>
-		</Function>
-				<Argument pardef="RACE" description="Race to restrict the laser to"/>
-			</Arguments>
-		</Function>
-				<Argument pardef="RACE" description="Race restriction to remove"/>
-			</Arguments>
-		</Function>
-			</Arguments>
-		</Function>
-				<Argument pardef="NUMBER" description="Text page ID for rank name"/>
-				<Argument pardef="NUMBER" description="Text ID for rank name"/>
-				<Argument pardef="NUMBER" description="Rank threshold value (points needed)"/>
-				<Argument pardef="NUMBER" description="Max rank points"/>
-				<Argument pardef="NUMBER" description="Rank category flags"/>
-			</Arguments>
-		</Function>
-				<Argument pardef="11" description="Rank name string"/>
-				<Argument pardef="11" description="Rank title string"/>
-				<Argument pardef="NUMBER" description="Rank threshold value (points needed)"/>
-			</Arguments>
-		</Function>
-			</Arguments>
-		</Function>
-				<Argument pardef="11" description="Formatted info text string"/>
-			</Arguments>
-		</Function>
-				<Argument pardef="NUMBER" description="Maximum number of simultaneously selectable items"/>
-			</Arguments>
-		</Function>
-				<Argument pardef="RACE" description="Race to set as the primary maker"/>
-			</Arguments>
-		</Function>
-				<Argument pardef="RACE" description="Race to set as the secondary maker"/>
-			</Arguments>
-		</Function>
-			</Arguments>
-		</Function>
-			</Arguments>
-		</Function>
-				<Argument pardef="NUMBER" description="Price multiplier (e.g. 200 = twice the normal price)"/>
-			</Arguments>
-		</Function>
 </Functions>
 	<Properties>
 		<Property name="data" description="Gets the script data from object" getter="159"/>
@@ -10133,7 +8395,6 @@
 		<Property name="missileReload" description="The ships current missile reload time" getter="550" setter="552"/>
 		<Property name="wantedCount" description="The ships wanted ware count" getter="651" setter="649"/>
 		<Property name="wantedWare" description="The ships wanted ware type" getter="652" setter="650"/>
-		<Property name="npcTrade" description="If the station has NPC trading" getter="665" setter="2711"/>
 		<Property name="owner" description="The objects owner race" getter="701" setter="1030"/>
 		<Property name="homebase" description="The ships homebase (station or carrier)" getter="704" setter="713"/>
 		<Property name="serial" description="The stations serial code" getter="708" setter="1043"/>
@@ -10156,159 +8417,69 @@
 		<Property name="autoJumpMinRange" description="The minimum jump range threshold for auto-jump" getter="1364" setter="1365"/>
 		<Property name="emergencyJumpActive" description="Whether emergency jump is enabled for the ship" getter="1366" setter="1367"/>
 		<Property name="emergencyJumpThreshold" description="The shield percentage threshold that triggers emergency jump" getter="1368" setter="1369"/>
-		<Property name="alwaysBail" description="Whether the ship always bails when shields are depleted" getter="2061" setter="2060"/>
 		<Property name="ammoResupply" description="Whether the ship restocks ammunition at homebase" getter="1377" setter="1379"/>
 		<Property name="asteroidScanned" description="Whether the asteroid has been scanned" getter="1198" setter="1199"/>
-		<Property name="attackedResponse" description="How the ship responds when attacked (0=normal, 1=flee, 2=ignore)" getter="2653" setter="2654"/>
-		<Property name="autoSwapAllowed" description="Whether automatic ship swapping is allowed for this ship" getter="3018" setter="3019"/>
-		<Property name="avgSpeed" description="Average speed tracking for this ship" getter="2438" setter="2437"/>
-		<Property name="boardingEnabled" description="Whether boarding operations are enabled for this ship" getter="1812" setter="1814"/>
-		<Property name="boardingTutorial" description="Whether the boarding tutorial mode is active for this ship" getter="2992" setter="2993"/>
-		<Property name="captureDisabled" description="Whether ship capture is disabled" getter="1811" setter="1813"/>
-		<Property name="cargoVisible" description="Whether the ship cargo is visible to scanners" getter="1821" setter="3027"/>
-		<Property name="commandOverride0" description="The first command override script name for the ship" getter="2185" setter="2183"/>
-		<Property name="commandOverride1" description="The second command override script name for the ship" getter="2186" setter="2184"/>
-		<Property name="disableSell" description="Whether selling is disabled for this ship" getter="2076" setter="2075"/>
-		<Property name="disrupted" description="Whether this object is disrupted (e.g. by a disruptor weapon)" getter="1949" setter="1950"/>
-		<Property name="dockStorageFactor" description="The default storage factor for this dock/station" getter="2099" setter="2101"/>
-		<Property name="dockingDisabled" description="Whether docking is disabled at this station" getter="2699" setter="2700"/>
-		<Property name="dropFreightDisabled" description="Whether dropping freight is disabled for this ship" getter="1824" setter="1825"/>
-		<Property name="fightSkillRank" description="The fight skill rank of the ship pilot" getter="2023" setter="2021"/>
-		<Property name="globalSectorCombatReportEnabled" description="Whether global sector combat reporting is enabled for this station" getter="2007" setter="2008"/>
-		<Property name="globalTradeReportEnabled" description="Whether global trade reporting is enabled for this station" getter="2005" setter="2006"/>
-		<Property name="gunsDisabled" description="Whether guns are disabled on this ship" getter="1801" setter="1802"/>
-		<Property name="hiddenProperty" description="Whether this object has the hidden property flag set" getter="1829" setter="1830"/>
-		<Property name="hideIllegalWares" description="Whether this ship hides illegal wares from scanner detection" getter="2063" setter="2062"/>
-		<Property name="highlighted" description="Whether this ship is currently highlighted in the HUD" getter="3039" setter="3040"/>
-		<Property name="hired" description="Whether this ship is hired by the player" getter="1064" setter="2018"/>
-		<Property name="ignoreBlacklist" description="Whether this ship ignores the sector/race blacklist" getter="2622" setter="2623"/>
-		<Property name="laserGroup" description="The laser group ID for the specified laser slot" getter="3045" setter="3046"/>
-		<Property name="managed" description="Whether this ship is in station manager managed mode" getter="2215" setter="2214"/>
-		<Property name="managedHomebase" description="Whether this ship uses the station manager homebase system" getter="2772" setter="2773"/>
-		<Property name="marineTrainingFlags" description="The marine training configuration flags for this station" getter="2374" setter="2375"/>
-		<Property name="maxMarines" description="The maximum number of marines this ship can carry" getter="1427" setter="2999"/>
-		<Property name="maxSellJumps" description="The maximum jump distance for managed trade ships selling from this station" getter="2412" setter="2442"/>
-		<Property name="notifyNone" description="Whether all notifications for this ship are suppressed" getter="2212" setter="2211"/>
-		<Property name="overrideFlag" description="Custom override flag on this object" getter="2973" setter="2972"/>
 		<Property name="passengerTransport" description="Whether this ship is configured as a passenger transport" getter="1411" setter="1410"/>
-		<Property name="propertyFavourite" description="Whether this object is marked as a favourite in the player property list" getter="2150" setter="2151"/>
 		<Property name="relation" description="The relation between the object and a race" getter="723" setter="744"/>
-		<Property name="resupply" description="Whether this ship resupplies at homebase" getter="1757" setter="1758"/>
-		<Property name="rotAccelLimit" description="The rotation acceleration limit for this ship" getter="3025" setter="3026"/>
-		<Property name="safePos" description="Whether this object is at a designated safe position" getter="2447" setter="2448"/>
-		<Property name="sectorCombatReportEnabled" description="Whether sector combat reporting is enabled for this station" getter="2003" setter="2004"/>
-		<Property name="shipHue" description="The hue colour shift of the ship livery" getter="1687" setter="1685"/>
-		<Property name="shipSaturation" description="The saturation level of the ship livery colour" getter="1688" setter="1686"/>
-		<Property name="shipSettingsTable" description="The custom settings table for this ship" getter="2105" setter="2106"/>
-		<Property name="shownNotEnemy" description="Whether this ship is shown as non-hostile regardless of actual relation" getter="3023" setter="3024"/>
-		<Property name="stationEfficiency" description="The production efficiency of this factory station" getter="1915" setter="1914"/>
-		<Property name="stationUpgrade" description="The current upgrade level of this station" getter="2065" setter="2072"/>
-		<Property name="stationUpgradeProgress" description="The current upgrade progress value (0-100) for this station" getter="2068" setter="2074"/>
-		<Property name="tradeAutoHomebaseReportEnabled" description="Whether auto-homebase trade reporting is enabled for this station" getter="2016" setter="2017"/>
-		<Property name="tradeHomebaseReportEnabled" description="Whether homebase trade reporting is enabled for this station" getter="2014" setter="2015"/>
-		<Property name="tradeSkillRank" description="The trade skill rank of the ship pilot" getter="2022" setter="2020"/>
-		<Property name="withFleet" description="Whether this ship is part of a fleet" getter="1575" setter="1576"/>
-		<Property name="acceleration" description="The current acceleration of this ship in m/s²" getter="2206"/>
-		<Property name="allResupply" description="Array of all resupply settings for this ship" getter="1759"/>
 		<Property name="asteroids" description="Array of asteroids in this sector" getter="1014"/>
-		<Property name="avgSteering" description="The average steering speed of this ship" getter="2210"/>
-		<Property name="baseSpeed" description="The unmodified base speed of this ship in m/s" getter="3037"/>
 		<Property name="bestStorage" description="The best available storage station for this ship" getter="622"/>
 		<Property name="boardable" description="Whether this ship can be boarded" getter="1432"/>
 		<Property name="buyableWares" description="Array of wares buyable at this station" getter="1521"/>
 		<Property name="cargoBaySize" description="The total cargo bay size of this ship" getter="611"/>
-		<Property name="carrier" description="The carrier ship this ship is docked inside" getter="1845"/>
 		<Property name="civilian" description="Whether this ship is a civilian vessel" getter="1353"/>
-		<Property name="cockpit" description="Whether this ship has a pilotable cockpit" getter="2148"/>
 		<Property name="collectibleRocks" description="Whether this sector has collectible asteroid rocks" getter="1214"/>
-		<Property name="commandAvailable" description="Whether the specified command is available to this ship" getter="2406"/>
-		<Property name="commandTask" description="The task ID of the current command running on this ship" getter="2398"/>
-		<Property name="commandUpgrades" description="Whether this ship has all of the specified command upgrades" getter="2401"/>
 		<Property name="compatibleMissiles" description="Array of missile wares compatible with this ship" getter="1499"/>
 		<Property name="coreZone" description="Whether this ship is currently in the core combat zone" getter="1331"/>
 		<Property name="currentSpeed" description="The current speed of this ship in m/s" getter="1131"/>
-		<Property name="currentUpgrade" description="The current upgrade level of the specified upgrade ware on this ship" getter="2220"/>
 		<Property name="debrisCount" description="The number of debris objects in this sector" getter="1486"/>
 		<Property name="decoupledLeader" description="Whether this ship is a decoupled formation leader" getter="561"/>
-		<Property name="defaultFormation" description="The default formation type for this ship class" getter="3035"/>
 		<Property name="defenceLevel" description="The current defence level of this ship" getter="1438"/>
 		<Property name="detectable" description="Whether this ship can be detected by scanners" getter="1063"/>
 		<Property name="docked" description="Whether this ship is currently docked" getter="745"/>
 		<Property name="dockedShips" description="Array of ships docked at this station or carrier" getter="1008"/>
-		<Property name="dockExternal" description="Whether the specified dock port is an external dock" getter="2838"/>
-		<Property name="dockPortFlags" description="The flags for the specified dock port index on this object" getter="2422"/>
 		<Property name="dockSize" description="The docking size class of this ship or station" getter="789"/>
 		<Property name="dockingAllowed" description="Whether docking is currently allowed at this station" getter="513"/>
 		<Property name="dockingPossible" description="Whether docking is physically possible at this station" getter="746"/>
 		<Property name="docks" description="Array of dock stations in this sector" getter="1011"/>
-		<Property name="energy" description="The current energy level of this ship" getter="1800"/>
 		<Property name="environment" description="The sector this object is in" getter="702"/>
 		<Property name="equipmentArray" description="Array of installed equipment wares on this ship" getter="1175"/>
-		<Property name="externalDocks" description="The total number of external docking ports on this object" getter="2835"/>
-		<Property name="externalDocksLanded" description="The number of external dock ports with landed ships" getter="2837"/>
-		<Property name="externalDocksUsed" description="The number of external dock ports currently occupied" getter="2836"/>
 		<Property name="factories" description="Array of factory stations in this sector" getter="1010"/>
 		<Property name="fleetLeader" description="Whether this ship is the leader of a fleet" getter="1574"/>
 		<Property name="flightTime" description="The total flight time of this ship in ms" getter="1182"/>
 		<Property name="flyingWareCount" description="The number of flying ware objects in this sector" getter="1203"/>
 		<Property name="freeCargo" description="The amount of free cargo space on this ship" getter="612"/>
 		<Property name="freeMarineSpace" description="The number of free marine berths on this ship" getter="1434"/>
-		<Property name="freeShieldSlots" description="The number of unoccupied shield bays on this ship" getter="2200"/>
 		<Property name="friend" description="Whether this object is friendly to the player" getter="728"/>
-		<Property name="fullRepairPrice" description="The total cost to fully repair this ship" getter="2199"/>
 		<Property name="gateDestination" description="The sector this gate leads to" getter="1057"/>
 		<Property name="gateID" description="The unique ID of this gate" getter="1058"/>
 		<Property name="groupRelation" description="The relation of this object to the specified race group" getter="724"/>
 		<Property name="hackingLevel" description="The current hacking level of this ship" getter="1439"/>
 		<Property name="highestLeader" description="The highest-ranking leader in this ship formation chain" getter="1503"/>
 		<Property name="hullPercent" description="The hull strength of this ship as a percentage (0-100)" getter="900"/>
-		<Property name="ignoreBlacklistFlag" description="The ignore-blacklist command flag for this ship" getter="2917"/>
 		<Property name="inActiveSector" description="Whether this ship is in an active (loaded) sector" getter="761"/>
-		<Property name="inCaptureRange" description="Whether this ship is in capture range of the specified attacker" getter="3038"/>
 		<Property name="inFleet" description="Whether this ship is a member of a fleet" getter="1572"/>
-		<Property name="inFormation" description="Whether this ship is in formation with the specified ship" getter="3036"/>
-		<Property name="inHomeSector" description="Whether this ship is currently in its home sector" getter="1819"/>
 		<Property name="inMineralScannerRange" description="Whether this ship is in range of a mineral scanner" getter="1347"/>
-		<Property name="inRecycle" description="Whether this ship or station is currently being recycled" getter="1731"/>
-		<Property name="inRepair" description="Whether this ship is currently being repaired" getter="1719"/>
-		<Property name="inReverseEng" description="Whether this ship is in a reverse engineering facility" getter="1697"/>
 		<Property name="inSameSector" description="Whether this object is in the same sector as the specified object" getter="733"/>
 		<Property name="inSameWing" description="Whether this ship is in the same wing as the specified ship" getter="1405"/>
-		<Property name="inScannerRange" description="Whether this ship is in scanner range of the specified object" getter="1706"/>
 		<Property name="inSector" description="Whether this object is in the specified sector" getter="735"/>
 		<Property name="inTransporterRange" description="Whether this ship is in transporter range" getter="1346"/>
 		<Property name="incomingMissiles" description="Array of missiles currently targeting this ship" getter="1095"/>
-		<Property name="installedLaserCount" description="The count of the specified laser ware installed on this ship" getter="1942"/>
 		<Property name="jobIdleRate" description="The idle rate of this ship in the job system" getter="1181"/>
 		<Property name="jobJumpRange" description="The jump range assigned to this ship by its job" getter="1183"/>
 		<Property name="jobLeader" description="The job leader ship for this ship role" getter="1180"/>
-		<Property name="jumpEnergyForJumps" description="The energy cells needed to make the specified number of jumps" getter="2188"/>
-		<Property name="jumpableToSector" description="Whether this ship can jump to the specified sector" getter="2557"/>
 		<Property name="landed" description="Whether this ship is currently landed" getter="734"/>
 		<Property name="landedShipCount" description="The number of ships currently landed at this station" getter="790"/>
 		<Property name="landing" description="Whether this ship is currently landing" getter="904"/>
 		<Property name="laserBays" description="The number of laser/gun slots on this ship" getter="721"/>
 		<Property name="laserInBay" description="The laser ware installed in the specified gun slot" getter="731"/>
-		<Property name="laserInGroup" description="Whether the specified laser slot is in a laser group" getter="3042"/>
 		<Property name="laserInTurret" description="Array of laser wares installed in the specified turret slot" getter="555"/>
-		<Property name="laserInstalled" description="Whether a laser is installed in the specified slot" getter="1890"/>
-		<Property name="laserSlotsInTurret" description="The number of laser slots in the specified turret" getter="1945"/>
-		<Property name="lastDockTime" description="The game time when this ship last docked" getter="3020"/>
 		<Property name="launching" description="Whether this ship is currently launching" getter="905"/>
-		<Property name="marineCapable" description="Whether this ship or station can house marines" getter="2383"/>
-		<Property name="marineInTraining" description="Whether the specified marine is currently being trained" getter="2378"/>
-		<Property name="marineTrainingDuration" description="The training duration in ms for the specified marine" getter="2380"/>
-		<Property name="marineTrainingLevel" description="The target skill level the specified marine is being trained to" getter="2382"/>
-		<Property name="marineTrainingStart" description="The game time when the specified marine training started" getter="2381"/>
-		<Property name="marineTrainingType" description="The skill type being trained for the specified marine" getter="2379"/>
-		<Property name="marineWaiting" description="Whether the specified marine is waiting at this station" getter="2392"/>
 		<Property name="marines" description="Array of marines on this ship or station" getter="1433"/>
 		<Property name="maxDamageMissile" description="The maximum damage missile type compatible with this ship" getter="722"/>
 		<Property name="maxHull" description="The maximum hull strength of this ship" getter="786"/>
 		<Property name="maxLaser" description="The maximum combined laser strength of this ship" getter="717"/>
 		<Property name="maxLaserStrengthInTurret" description="The maximum combined laser strength in the specified turret" getter="903"/>
 		<Property name="maxLasersInTurret" description="The maximum number of lasers in the specified turret slot" getter="554"/>
-		<Property name="maxMarinesFromLookup" description="The maximum marine capacity from the ship type lookup table" getter="2998"/>
 		<Property name="maxShield" description="The maximum shield strength of this ship" getter="715"/>
 		<Property name="maxShieldType" description="The highest-rated shield type that can be installed on this ship" getter="718"/>
 		<Property name="maxSpeed" description="The maximum speed of this ship" getter="785"/>
@@ -10317,29 +8488,20 @@
 		<Property name="maxUpgrades" description="The maximum upgrade level available for this ship" getter="784"/>
 		<Property name="maxWareCount" description="The maximum ware count of this ship or station" getter="621"/>
 		<Property name="militaryOutpost" description="Whether this station is a military outpost" getter="1484"/>
-		<Property name="minStorageTable" description="Table of minimum storage levels for all wares at this station" getter="2123"/>
 		<Property name="minTurretLaserRange" description="The minimum laser range of this ship turrets" getter="1509"/>
 		<Property name="missileBoat" description="Whether this ship is classified as a missile boat" getter="1482"/>
 		<Property name="missileReady" description="Whether this ship has a missile loaded and ready to fire" getter="547"/>
 		<Property name="money" description="The credit balance of this object" getter="600"/>
 		<Property name="nPCAggressive" description="Whether this NPC ship is currently in aggressive mode" getter="1126"/>
 		<Property name="nPCFleet" description="The NPC fleet this ship belongs to" getter="1129"/>
-		<Property name="namedScriptOnStack" description="Whether the specified named script is on the call stack" getter="2107"/>
-		<Property name="nearestDockPort" description="The index of the nearest free dock port to the specified ship" getter="2423"/>
 		<Property name="neededEnergy" description="The energy cells needed for this ship to jump to the specified sector" getter="567"/>
 		<Property name="neutral" description="Whether this object is neutral to the player" getter="729"/>
-		<Property name="nextFreeLaserSlot" description="The index of the next free laser slot on this ship" getter="1944"/>
-		<Property name="nextFreeShieldSlot" description="The index of the next free shield slot on this ship" getter="2202"/>
 		<Property name="nextTask" description="The task ID of the next pending task on this object" getter="1462"/>
-		<Property name="nextUpgradeCost" description="The cost to purchase the next upgrade level on this ship" getter="2222"/>
 		<Property name="normalPrice" description="The normal market price for the specified ware at this station" getter="628"/>
-		<Property name="numAttacks" description="The number of times this ship has been attacked" getter="1820"/>
-		<Property name="numDockSlots" description="The total number of docking slots on this object" getter="2421"/>
 		<Property name="ownedShips" description="Array of ships owned by the player at this station" getter="1067"/>
 		<Property name="passengerArray" description="Array of passenger NPCs currently on this ship or station" getter="1234"/>
 		<Property name="passengerDestination" description="The destination station for the specified passenger" getter="1412"/>
 		<Property name="passengerPayment" description="The payment amount for the specified passenger trip" getter="1413"/>
-		<Property name="passengerQueue" description="Array of passengers waiting at this station" getter="2094"/>
 		<Property name="planets" description="Array of planet objects in this sector" getter="1485"/>
 		<Property name="playerShips" description="Array of player-owned ships in this sector" getter="1012"/>
 		<Property name="playerStations" description="Array of player-owned stations in this sector" getter="1013"/>
@@ -10349,114 +8511,53 @@
 		<Property name="products" description="Array of product wares produced by this station" getter="1164"/>
 		<Property name="productsPerCycle" description="The number of products produced per cycle by this station" getter="1054"/>
 		<Property name="raceRankPercentage" description="The player notoriety with this race as a percentage" getter="1473"/>
-		<Property name="rebuildFlag" description="Whether this object has the rebuild flag set" getter="3030"/>
 		<Property name="remainingCycleTime" description="The remaining time in ms before the next production cycle completes" getter="1053"/>
-		<Property name="remainingUpgrade" description="The number of upgrade levels remaining for the specified upgrade" getter="2221"/>
-		<Property name="remainingUpgradeCost" description="The cost to fully upgrade the specified upgrade ware on this ship" getter="2224"/>
-		<Property name="repairPrice" description="The cost to repair this ship at the specified station" getter="2168"/>
 		<Property name="resourcesPerCycle" description="The resources consumed per production cycle by this station" getter="1055"/>
 		<Property name="rotationBeta" description="The beta (pitch) rotation angle of this object" getter="778"/>
 		<Property name="rotationGamma" description="The gamma (roll) rotation angle of this object" getter="779"/>
-		<Property name="salePrice" description="The sale value of this ship at the specified station" getter="2169"/>
 		<Property name="sameEnvironment" description="Whether this object is in the same sector as the specified object" getter="732"/>
-		<Property name="scanIllegal" description="Whether scanning this ship would reveal illegal cargo" getter="3029"/>
 		<Property name="scannerRange" description="The scanner detection range of this ship in metres" getter="1149"/>
 		<Property name="scriptOnStack" description="Whether the specified script is on the call stack" getter="1072"/>
 		<Property name="secondaryResource" description="Whether the specified ware is a secondary resource of this station" getter="636"/>
-		<Property name="secondaryResources" description="Array of secondary resource wares consumed by this station" getter="1676"/>
 		<Property name="sector" description="The sector this object is in" getter="703"/>
-		<Property name="sectorCombatReportCount" description="The number of sector combat report entries for this station" getter="2009"/>
-		<Property name="sectorGates" description="Array of gates in this sector" getter="2279"/>
-		<Property name="sectorObjectCount" description="The number of objects in this sector" getter="1577"/>
 		<Property name="sectorX" description="The X coordinate of this sector in the universe grid" getter="804"/>
 		<Property name="sectorY" description="The Y coordinate of this sector in the universe grid" getter="805"/>
 		<Property name="shieldBays" description="The number of shield bays on this ship" getter="720"/>
 		<Property name="shieldHullPercent" description="The combined shield and hull strength as a percentage" getter="902"/>
 		<Property name="shieldInBay" description="The shield ware installed in the specified shield bay" getter="730"/>
 		<Property name="shieldPercent" description="The current shield strength as a percentage (0-100)" getter="901"/>
-		<Property name="shieldRating" description="The total shield rating of this ship in MJ" getter="2204"/>
-		<Property name="shipDroneType" description="The drone ware type associated with this ship" getter="2133"/>
 		<Property name="shipRepairCost" description="The cost to repair this ship hull to full" getter="1250"/>
-		<Property name="shipStrength" description="The overall combat strength rating of this ship" getter="1815"/>
-		<Property name="shipThreatSeverity" description="The current threat severity level for this ship" getter="2982"/>
-		<Property name="shipyardPrice" description="The purchase price of this ship type at a shipyard" getter="1857"/>
-		<Property name="shipyardTypeAvailable" description="Whether this ship type is available at shipyards" getter="1858"/>
-		<Property name="singleUse" description="Whether this object is single-use (destroyed or consumed after use)" getter="2031"/>
 		<Property name="size" description="The physical size of this object" getter="780"/>
-		<Property name="specialDrone" description="Whether this ship is a special drone type" getter="2983"/>
-		<Property name="stationProductObjects" description="Table of product objects associated with each product ware" getter="2194"/>
-		<Property name="stationReadyToUpgrade" description="Whether this station meets all requirements to upgrade" getter="2066"/>
-		<Property name="stationResourceTable" description="Table of resource wares and amounts for this station" getter="2191"/>
-		<Property name="stationScaleName" description="The display name of this station current scale/upgrade level" getter="2069"/>
-		<Property name="stationSecondaryResourceTable" description="Table of secondary resource wares for this station" getter="2192"/>
-		<Property name="stationUpgradeQueued" description="Whether an upgrade is queued for this station" getter="2073"/>
-		<Property name="stationUpgradeRequired" description="Whether an upgrade is required before this station can operate" getter="2071"/>
-		<Property name="stationUpgraded" description="Whether this station has been upgraded beyond its base level" getter="2065"/>
-		<Property name="stationUpgrading" description="Whether this station is currently undergoing an upgrade" getter="2070"/>
 		<Property name="stations" description="Array of stations in this sector" getter="1009"/>
-		<Property name="steeringX" description="The X-axis (pitch) steering rate of this ship" getter="2207"/>
-		<Property name="steeringY" description="The Y-axis (yaw) steering rate of this ship" getter="2208"/>
-		<Property name="steeringZ" description="The Z-axis (roll) steering rate of this ship" getter="2209"/>
-		<Property name="stockExchangeAccessible" description="Whether this station has access to the stock exchange" getter="1578"/>
-		<Property name="strengthInRange" description="The combined combat strength of ships within range of this object" getter="1822"/>
 		<Property name="subType" description="The subtype ID of this ship" getter="660"/>
-		<Property name="suns" description="Array of sun objects in this sector" getter="1760"/>
-		<Property name="supplyStations" description="Table of supply stations linked to this station" getter="2361"/>
 		<Property name="targetVisible" description="Whether the specified target is visible to this ship" getter="1145"/>
 		<Property name="taskRunning" description="Whether the specified task ID is currently running on this object" getter="1073"/>
 		<Property name="totalTrueWareVolume" description="The total volume of all wares in this ship or station" getter="614"/>
-		<Property name="totalUpgradeCost" description="The total cost to fully upgrade the specified upgrade ware" getter="2223"/>
 		<Property name="totalWareVolume" description="The total volume of all wares including empty space" getter="613"/>
-		<Property name="tradeReportCount" description="The number of trade report entries on this station" getter="1899"/>
 		<Property name="tradeableWares" description="Array of wares tradeable at this station" getter="1041"/>
-		<Property name="trainingPassenger" description="The passenger NPC currently being trained at this station" getter="2095"/>
-		<Property name="trainingTable" description="The marine training queue table for this station" getter="2377"/>
 		<Property name="trueOwner" description="The true original owner race of this object" getter="1187"/>
 		<Property name="trueWareCount" description="The number of different ware types stored in this ship or station" getter="619"/>
-		<Property name="turretCmd" description="The current command running on the specified turret slot" getter="3041"/>
 		<Property name="turretCount" description="The number of turrets on this ship" getter="556"/>
 		<Property name="type" description="The ship or station type ware of this object" getter="707"/>
-		<Property name="upgradeCostForLevel" description="The cost to upgrade the specified upgrade ware to a given level" getter="2225"/>
 		<Property name="upgradePrice" description="The price to upgrade this ship at the current equipment dock" getter="1166"/>
-		<Property name="usedHangarSlots" description="The number of hangar slots currently occupied on this object" getter="2834"/>
-		<Property name="usedShieldSlots" description="The number of shield bays currently occupied on this ship" getter="2201"/>
 		<Property name="usedVolume" description="The total ware volume currently used in this ship or station" getter="616"/>
 		<Property name="warObjectID" description="The war object ID of this ship" getter="1579"/>
 		<Property name="wareCount" description="The count of the specified ware stored in this ship or station" getter="618"/>
 		<Property name="wareFree" description="Whether there is free space for the specified ware" getter="620"/>
 		<Property name="wareFreeVolume" description="The free volume available for the specified ware type" getter="615"/>
-		<Property name="warePriceVariance" description="The current price variance percentage for the specified ware" getter="2193"/>
 		<Property name="wareProduct" description="Whether the specified ware is a product of this station" getter="1165"/>
 		<Property name="wareStoragePercent" description="The storage level of the specified ware as a percentage" getter="1352"/>
-		<Property name="wareTable" description="Table of wares and amounts stored at this station" getter="1867"/>
-		<Property name="wareTypeIntermediate" description="Whether the specified ware is an internal intermediate of this station" getter="2633"/>
 		<Property name="wing" description="The wing this ship belongs to" getter="1385"/>
 		<Property name="wingTempRemoved" description="Whether this ship has been temporarily removed from its wing" getter="1390"/>
-		<Property name="wrecks" description="Array of wreck objects in this sector" getter="1763"/>
 		<Property name="y" description="The Y world-space position of this object in metres" getter="741"/>
 		<Property name="z" description="The Z world-space position of this object in metres" getter="742"/>
-		<Property name="stationaryFlagged" description="Whether this ship is locked stationary in space" getter="3159" setter="3160"/>
-		<Property name="allowPlayerDock" description="Whether the player is allowed to dock at this ship" getter="3278" setter="3277"/>
-		<Property name="sectorColour" description="The colour tint value of this sector on the galaxy map" getter="3210" setter="3211"/>
-		<Property name="fogOfWar" description="Whether this sector has fog of war active" getter="3221" setter="3222"/>
-		<Property name="alwaysJump" description="Whether this sector always allows jumping regardless of restrictions" getter="3223" setter="3224"/>
-		<Property name="isCapital" description="Whether this sector is designated as a capital sector" getter="3251"/>
-		<Property name="overrideRaceName" description="The override race name displayed for this sector on the galaxy map" getter="3287" setter="3288"/>
-		<Property name="rebuildOwnerOnly" description="Whether this station can only be rebuilt by its original owner" getter="3301" setter="3302"/>
-		<Property name="overrideComm" description="The override communication voice ID for this station" getter="3217" setter="3216"/>
-		<Property name="noEject" description="Whether this passenger NPC has the no-eject flag set" getter="3290" setter="3291"/>
-		<Property name="modNameDisplay" description="The mod name string displayed in the HUD/title bar" getter="3292" setter="3293"/>
-		<Property name="fogOfWar" description="Whether this sector has fog of war (unexplored)" getter="3221" setter="3222"/>
-		<Property name="speakerHasMission" description="Whether this speaker NPC currently has a mission to offer" getter="3309"/>
-		<Property name="speakerHasObjective" description="Whether this speaker NPC currently has an active objective" getter="3310"/>
-		<Property name="corpShouldUseSpeaker" description="Whether this corporation race uses a custom speaker NPC" getter="3183" setter="3184"/>
 	</Properties>
 	<!-- Macros currently not supported -->
 	<Macros>
 		<Macro name="foreach">
 			<Arguments>
 				<Argument pardef="VALUE"/>
-				<Argument parsef="ARRAYTABLE"/>
+				<Argument parsef="ARRAY"/>
 			</Arguments>
 			<Routine>
 				<Expression value="%ARG1%_counter = 0"/>
@@ -10517,26 +8618,8 @@
 		<Race id="17" code="ATF" name="ATF" description="AGI Task Force"/>
 		<Race id="18" code="Terran" name="Terran" description="Terrans"/>
 		<Race id="19" code="Yaki" name="Yaki" description="Yaki"/>
-		<Race id="20" code="OTAS" name="OTAS" description="Optimised Technology and Shields"/>
-		<Race id="21" code="TerraCorp" name="TerraCorp" description="TerraCorp"/>
-		<Race id="22" code="Atreus" name="Atreus" description="Atreus Shipbuilding Currants"/>
-		<Race id="23" code="NMMC" name="NMMC" description="Nividium Mining and Manautfactoring Corp"/>
-		<Race id="24" code="StrongArms" name="Strong Arms" description="Strong Arms"/>
-		<Race id="25" code="Beryll" name="Beryll" description="Beryll"/>
-		<Race id="26" code="Dukes" name="Dukes" description="Dukes Buccaneers"/>
-		<Race id="27" code="Darkspace" name="Darkspace" description="Darkspace"/>
-		<Race id="28" code="Industritech" name="Industritech" description="Industritech"/>
-		<Race id="29" code="Corporation1" name="Spare Corporation 1" description=""/>
-		<Race id="30" code="Corporation2" name="Spare Corporation 2" description=""/>
 	</Races>
 	<CustomEntries>
-		<CustomEntry name="CarrierRole" description="Carrier Role data type values" datatype="DATATYPE_CARRIERROLE" isstring="true">
-			<Entry code="Role.Fighter" id="fighter" description="Carrier role for fighter"/>
-			<Entry code="Role.Defender" id="defender" description="Carrier role for defending ships"/>
-			<Entry code="Role.Supplier" id="supplier" description="Carrier role for supplying ships"/>
-			<Entry code="Role.Buyer" id="buyer" description="Carrier role for buying ships"/>
-			<Entry code="Role.Drone" id="drone" description="A drone for a drone carrier"/>
-		</CustomEntry>
 		<CustomEntry name="StationSerial" description="Serial names for factories" datatype="DATATYPE_STATIONSERIAL">
 			<Entry code="Serial.Alpha" id="0"/>
 			<Entry code="Serial.Beta" id="1"/>
@@ -10670,114 +8753,7 @@
 			<Entry code="FLRET_NOCARGO" id="15"/>
 			<Entry code="FLRET_CANTDOCK" id="16"/>
 		</CustomEntry>
-		<CustomEntry name="LoadoutRet" description="Loadout Return Codes" datatype="DATATYPE_LOADOUTRET">
-			<Entry code="LOADOUTRET_NONE" id="0"/>
-			<Entry code="LOADOUTRET_OBJECT" id="1"/>
-			<Entry code="LOADOUTRET_TYPE" id="2"/>
-			<Entry code="LOADOUTRET_WARES" id="3"/>
-			<Entry code="LOADOUTRET_SPACE" id="4"/>
-			<Entry code="LOADOUTRET_MONEY" id="5"/>
-			<Entry code="LOADOUTRET_NOTDOCKED" id="6"/>
-		</CustomEntry>
-		<CustomEntry name="CommandMenu" description="Command menu items" datatype="DATATYPE_COMMANDMENU">
-			<Entry code="CmdMenu.Nav" id="0"/>
-			<Entry code="CmdMenu.Fight" id="1"/>
-			<Entry code="CmdMenu.Trade" id="2"/>
-			<Entry code="CmdMenu.Special" id="3"/>
-			<Entry code="CmdMenu.Piracy" id="4"/>
-			<Entry code="CmdMenu.Custom" id="5"/>
-			<Entry code="CmdMenu.General" id="6"/>
-			<Entry code="CmdMenu.Turret" id="7"/>
-			<Entry code="CmdMenu.Station" id="8"/>
-			<Entry code="CmdMenu.Ship" id="9"/>
-			<Entry code="CmdMenu.Fleet" id="10"/>
-			<Entry code="CmdMenu.Carrier" id="11"/>
-			<Entry code="CmdMenu.DC" id="12"/>
-		</CustomEntry>
-		<CustomEntry name="GSubType" description="Galaxy Sub Types" datatype="DATATYPE_GSUBTYPE">
-			<Entry code="SG_SH_TL" id="458752"/>
-			<Entry code="SG_SH_TS" id="458753"/>
-			<Entry code="SG_SH_M0" id="458754"/>
-			<Entry code="SG_SH_M1" id="458755"/>
-			<Entry code="SG_SH_M2" id="458756"/>
-			<Entry code="SG_SH_M3" id="458757"/>
-			<Entry code="SG_SH_M4" id="458758"/>
-			<Entry code="SG_SH_M5" id="458759"/>
-			<Entry code="SG_SH_TL_P" id="458760"/>
-			<Entry code="SG_SH_TS_P" id="458761"/>
-			<Entry code="SG_SH_GO" id="458762"/>
-			<Entry code="SG_SH_M6" id="458763"/>
-			<Entry code="SG_SH_TP" id="458764"/>
-			<Entry code="SG_SH_M7" id="458765"/>
-			<Entry code="SG_SH_TM" id="458766"/>
-			<Entry code="SG_SH_M8" id="458767"/>
-			<Entry code="SG_DOCK_TRADE" id="327680"/>
-			<Entry code="SG_DOCK_GONER" id="327681"/>
-			<Entry code="SG_DOCK_PIRATES" id="327682"/>
-			<Entry code="SG_DOCK_EQUIP" id="327683"/>
-			<Entry code="SG_DOCK_HQ" id="327684"/>
-			<Entry code="SG_DOCK_KHAAK" id="327685"/>
-			<Entry code="SG_DOCK_EXCHANGE" id="327686"/>
-			<Entry code="SG_FAC_SHIP" id="393216"/>
-			<Entry code="SG_FAC_TECH" id="393217"/>
-			<Entry code="SG_FAC_BIO" id="393218"/>
-			<Entry code="SG_FAC_FOOD" id="393219"/>
-			<Entry code="SG_FAC_POWER" id="393220"/>
-			<Entry code="SG_FAC_MINE" id="393221"/>
-			<Entry code="SG_FAC_STORAGE" id="393222"/>
-			<Entry code="SG_FAC_COMPLEX" id="393223"/>
-			<Entry code="SG_FAC_CCKIT" id="393224"/>
-			<Entry code="SG_LASER_IRE" id="524288"/>
-			<Entry code="SG_LASER_PAC" id="524289"/>
-			<Entry code="SG_LASER_MASS" id="524290"/>
-			<Entry code="SG_LASER_ARGON_LIGHT" id="524291"/>
-			<Entry code="SG_LASER_TELADI_LIGHT" id="524292"/>
-			<Entry code="SG_LASER_PARANID_LIGHT" id="524293"/>
-			<Entry code="SG_LASER_HEPT" id="524294"/>
-			<Entry code="SG_LASER_BORON_LIGHT" id="524295"/>
-			<Entry code="SG_LASER_PBE" id="524296"/>
-			<Entry code="SG_LASER_PIRATE_LIGHT" id="524297"/>
-			<Entry code="SG_LASER_TERRAN_LIGHT" id="524298"/>
-			<Entry code="SG_LASER_CIG" id="524299"/>
-			<Entry code="SG_LASER_BORON_MEDIUM" id="524300"/>
-			<Entry code="SG_LASER_SPLIT_MEDIUM" id="524301"/>
-			<Entry code="SG_LASER_TERRAN_MEDIUM" id="524302"/>
-			<Entry code="SG_LASER_TELADI_AF" id="524303"/>
-			<Entry code="SG_LASER_ARGON_AF" id="524304"/>
-			<Entry code="SG_LASER_SPLIT_AF" id="524305"/>
-			<Entry code="SG_LASER_PARANID_AF" id="524306"/>
-			<Entry code="SG_LASER_TERRAN_AF" id="524307"/>
-			<Entry code="SG_LASER_PPC" id="524308"/>
-			<Entry code="SG_LASER_BORON_HEAVY" id="524309"/>
-			<Entry code="SG_LASER_TELADI_HEAVY" id="524310"/>
-			<Entry code="SG_LASER_PIRATE_HEAVY" id="524311"/>
-			<Entry code="SG_LASER_TERRAN_HEAVY" id="524312"/>
-			<Entry code="SG_LASER_ARGON_BEAM" id="524313"/>
-			<Entry code="SG_LASER_PARANID_BEAM" id="524314"/>
-			<Entry code="SG_LASER_TERRAN_BEAM" id="524315"/>
-			<Entry code="SG_LASER_SPECIAL" id="524316"/>
-			<Entry code="SG_LASER_UNKNOWN1" id="524317"/>
-			<Entry code="SG_LASER_UNKNOWN2" id="524318"/>
-			<Entry code="SG_LASER_KYON" id="524319"/>
-			<Entry code="SG_MISSILE_LIGHT" id="655360"/>
-			<Entry code="SG_MISSILE_MEDIUM" id="655361"/>
-			<Entry code="SG_MISSILE_HEAVY" id="655362"/>
-			<Entry code="SG_MISSILE_TR_LIGHT" id="655363"/>
-			<Entry code="SG_MISSILE_TR_MEDIUM" id="655364"/>
-			<Entry code="SG_MISSILE_TR_HEAVY" id="655365"/>
-			<Entry code="SG_MISSILE_KHAAK" id="655366"/>
-			<Entry code="SG_MISSILE_BOMBER" id="655367"/>
-			<Entry code="SG_MISSILE_TORP_CAPTIAL" id="655368"/>
-			<Entry code="SG_MISSILE_AF_CAPTIAL" id="655369"/>
-			<Entry code="SG_MISSILE_TR_BOMBER" id="655370"/>
-			<Entry code="SG_MISSILE_TR_TORP_CAPTIAL" id="655371"/>
-			<Entry code="SG_MISSILE_TR_AF_CAPTIAL" id="655372"/>
-			<Entry code="SG_MISSILE_BOARDINGPOD" id="655373"/>
-			<Entry code="SG_MISSILE_DMBF" id="655374"/>
-			<Entry code="SG_MISSILE_COUNTER" id="655375"/>
-			<Entry code="SG_MISSILE_DISRUPTER" id="655376"/>
-		</CustomEntry>
-		<CustomEntry name="Maintype" description="Main types" datatype="DATATYPE_MAINTYPE">
+		<CustomEntry name="Maintype" description="Main types" datatype="DATATYPE_INT">
 			<Entry code="SSTYPE_BULLET" id="0"/>
 			<Entry code="SSTYPE_SPACE" id="1"/>
 			<Entry code="SSTYPE_BACKGROUND" id="2"/>
