@@ -26,7 +26,6 @@
 .xs-codeblock .c-op{color:#89dceb}
 .xs-cmds{background:#f0f4ff;border-radius:6px;padding:1rem 1.5rem;margin:1rem 0;font-family:monospace;font-size:.88rem;line-height:2}
 .xs-badge{display:inline-block;background:#0f3460;color:#fff;border-radius:12px;padding:.15rem .75rem;font-size:.78rem;margin-left:.5rem;vertical-align:middle}
-.xs-badge.beta{background:#e8b84b;color:#1a1a2e}
 .xs-badge.new{background:#2d6a4f;color:#fff}
 .xs-warn{background:#fff8e1;border-left:4px solid #e8b84b;border-radius:4px;padding:1rem 1.2rem;margin:1rem 0}
 .xs-warn strong{color:#7a5c00}
@@ -45,7 +44,7 @@
 <!-- ═══════════════════════════════════════════════════════ -->
 
 <div class="xs-hero">
-  <div class="xs-version">Version 0.9 BETA</div>
+  <div class="xs-version">Version 1.0</div>
   <h1>XScript Compiler</h1>
   <p>A modern scripting language and compiler for X3 Farnham's Legacy — write cleaner scripts, catch errors before they reach the game.</p>
   <a href="#download" class="xs-dl-btn">⬇ Download</a>
@@ -89,36 +88,48 @@
     <p>Variables assigned inside a <code>gosub</code> sub are visible to the calling code via a pre-pass.</p>
   </div>
   <div class="xs-feat">
-    <strong>User-defined functions <span class="xs-badge new">v0.8</span></strong>
+    <strong>User-defined functions</strong>
     <p><code>function test($arg) { return($x); }</code> — local-scoped, with full variable isolation. Call like any built-in function.</p>
   </div>
   <div class="xs-feat">
-    <strong>Sub block syntax <span class="xs-badge new">v0.8</span></strong>
+    <strong>Sub block syntax</strong>
     <p><code>sub myHelper() { ... }</code> — readable wrapper for the native label/gosub/endsub pattern, sharing the global variable scope.</p>
   </div>
   <div class="xs-feat">
     <strong>Decompiler</strong>
-    <p>Convert existing compiled XML scripts back to readable XScript source — now outputs v0.8 syntax with <code>function main()</code> and <code>sub</code> blocks.</p>
+    <p>Convert existing compiled XML scripts back to readable XScript source — outputs <code>function main()</code> and <code>sub</code> blocks.</p>
   </div>
   <div class="xs-feat">
-    <strong>Namespaces <span class="xs-badge new">v0.7</span></strong>
+    <strong>PCK support</strong>
+    <p>Compile and decompile PCK-encoded script files directly — no manual unpacking step needed.</p>
+  </div>
+  <div class="xs-feat">
+    <strong>START modifier</strong>
+    <p><code>START functionName($arg);</code> — fire-and-forget async calls, translated to the native X3 task-start mechanism.</p>
+  </div>
+  <div class="xs-feat">
+    <strong>Namespaces</strong>
     <p><code>Utils::random(...)</code> — group related functions and constants for cleaner code and better autocomplete.</p>
   </div>
   <div class="xs-feat">
-    <strong>Function macros <span class="xs-badge new">v0.7</span></strong>
+    <strong>Function macros</strong>
     <p><code>foreach($item, $array) { ... }</code> — X3 has no native for/foreach; the compiler expands macros to <code>while</code> loops at compile time.</p>
   </div>
   <div class="xs-feat">
-    <strong>Function overloads <span class="xs-badge new">v0.7</span></strong>
+    <strong>Function overloads</strong>
     <p>Multiple function signatures share one name — the compiler picks the right one by argument count and type.</p>
   </div>
   <div class="xs-feat">
-    <strong>Game directory integration <span class="xs-badge new">v0.9</span></strong>
+    <strong>Game directory integration</strong>
     <p><code>--gamedir</code> reads data files directly from the game's <code>cat</code>/<code>dat</code> archives — no manual <code>Data\</code> folder needed. <code>--gamemod</code> layers a mod's archive on top.</p>
   </div>
   <div class="xs-feat">
-    <strong>Script type scanning <span class="xs-badge new">v0.9</span></strong>
+    <strong>Script type scanning</strong>
     <p><code>--scan_scripts</code> scans your <code>.xs</code> files and registers user-defined function argument and return types in the data file for use by the VS Code extension.</p>
+  </div>
+  <div class="xs-feat">
+    <strong>Multi-game support</strong>
+    <p>Pre-made definition XML files for X3 Terran Conflict, X3 Albion Prelude, X3 Farnham's Legacy, and X3 FL Unofficial Patch.</p>
   </div>
   <div class="xs-feat">
     <strong>VS Code extension</strong>
@@ -133,21 +144,17 @@
 
 <h2 id="download">Download</h2>
 
-<div class="xs-warn">
-  <strong>Beta release</strong> — XScript 0.9 is functional but under active development. Please report any issues.
-</div>
-
 <table class="xs-tbl">
   <thead><tr><th>File</th><th>Description</th></tr></thead>
   <tbody>
-    <tr><td><code>XScriptCompiler-0.9.zip</code></td><td>Compiler executable, data builder, and decompiler</td></tr>
-    <tr><td><code>x3fl.xml</code></td><td>XScript definition file — function database, constants, datatypes, namespaces, and macros</td></tr>
+    <tr><td><code>XScriptCompiler-1.0.zip</code></td><td>Compiler executable, data builder, and decompiler</td></tr>
+    <tr><td><code>x3fl.xml</code></td><td>XScript definition file for X3 Farnham's Legacy — function database, constants, datatypes, namespaces, and macros</td></tr>
     <tr><td><code>default_data.dat</code></td><td>Pre-built binary data file. Use <code>--gamedir</code> to regenerate directly from your game installation.</td></tr>
-    <tr><td><code>xscript-x3fl-extension.zip</code></td><td>VS Code extension v1.5.0 — syntax highlighting, IntelliSense, and compiler integration</td></tr>
+    <tr><td><code>xscript-x3fl-2.0.0.vsix</code></td><td>VS Code extension v2.0.0 — syntax highlighting, IntelliSense, and compiler integration</td></tr>
   </tbody>
 </table>
 
-<p><a href="https://www.xpluginmanager.co.uk/download/xscript-compiler/" class="xs-dl-btn">⬇ Download XScript 0.9 BETA</a></p>
+<p><a href="https://www.xpluginmanager.co.uk/download/xscript-compiler/" class="xs-dl-btn">⬇ Download XScript 1.0</a></p>
 
 
 <!-- ═══════════════════════════════════════════════════════ -->
@@ -172,7 +179,7 @@ Data\
 
 <h3>2. Write a script</h3>
 
-<p>Create a <code>.xs</code> file. Every v0.8 script wraps its body in a <code>function main(...)</code> block:</p>
+<p>Create a <code>.xs</code> file. Every script wraps its body in a <code>function main(...)</code> block:</p>
 
 <div class="xs-codeblock">
 <span class="c-comment">// myscript.xs — shows a message to the player</span><br>
@@ -221,11 +228,11 @@ XScriptCompiler.exe --builddata x3fl.xml --out default_data.dat --gamedir "C:\Ga
   <tbody>
     <tr>
       <td><code>--load_data &lt;file&gt;</code></td>
-      <td>Load the compiled data file (<code>default_data.dat</code> or <code>x3fl.dat</code>). Required for compile and decompile.</td>
+      <td>Load the compiled data file (<code>default_data.dat</code>). Required for compile and decompile.</td>
     </tr>
     <tr>
       <td><code>--compile &lt;file&gt;</code></td>
-      <td>Compile an XScript <code>.xs</code> source file to XML.</td>
+      <td>Compile an XScript <code>.xs</code> source file to XML. PCK-encoded input and output is supported.</td>
     </tr>
     <tr>
       <td><code>--out &lt;file&gt;</code></td>
@@ -237,31 +244,35 @@ XScriptCompiler.exe --builddata x3fl.xml --out default_data.dat --gamedir "C:\Ga
     </tr>
     <tr>
       <td><code>--builddata &lt;file&gt;</code></td>
-      <td>Build the binary data file from <code>x3fl.xml</code> and game data.</td>
+      <td>Build the binary data file from an XScript definition XML (e.g. <code>x3fl.xml</code>) and game data.</td>
     </tr>
     <tr>
       <td><code>--gamedir &lt;dir&gt;</code></td>
-      <td>Path to the X3 FL installation directory. Game data files are read from <code>cat</code>/<code>dat</code> archives — no manual <code>Data\</code> folder required. Used with <code>--builddata</code>. <span class="xs-badge new">v0.9</span></td>
+      <td>Path to the X3 installation directory. Game data files are read from <code>cat</code>/<code>dat</code> archives — no manual <code>Data\</code> folder required. Used with <code>--builddata</code>.</td>
     </tr>
     <tr>
       <td><code>--gamemod &lt;name&gt;</code></td>
-      <td>Name of a mod <code>cat</code>/<code>dat</code> file (without extension) to layer on top of the base game archives. Used with <code>--gamedir</code>. <span class="xs-badge new">v0.9</span></td>
+      <td>Name of a mod <code>cat</code>/<code>dat</code> file (without extension) to layer on top of the base game archives. Used with <code>--gamedir</code>.</td>
     </tr>
     <tr>
       <td><code>--scan_scripts</code></td>
-      <td>After building the data file, scan <code>.xs</code> files in the working directory (and any <code>--working</code> directories) to register user-defined function argument and return types. <span class="xs-badge new">v0.9</span></td>
+      <td>After building the data file, scan <code>.xs</code> files in the working directory (and any <code>--working</code> directories) to register user-defined function argument and return types.</td>
     </tr>
     <tr>
       <td><code>--working &lt;dir&gt;</code></td>
-      <td>Additional directory to scan for <code>.xs</code> files when using <code>--scan_scripts</code>. May be specified multiple times. <span class="xs-badge new">v0.9</span></td>
+      <td>Additional directory to scan for <code>.xs</code> files when using <code>--scan_scripts</code>. May be specified multiple times.</td>
     </tr>
     <tr>
       <td><code>--decompile &lt;file&gt;</code></td>
-      <td>Decompile a compiled XML script back to XScript source.</td>
+      <td>Decompile a compiled XML (or PCK) script back to XScript source.</td>
     </tr>
     <tr>
       <td><code>--usenamespace</code></td>
       <td>When decompiling, emit namespaced calls (e.g. <code>Utils::random</code>) instead of the plain function name, where a namespace mapping exists.</td>
+    </tr>
+    <tr>
+      <td><code>--viewdata &lt;file&gt;</code></td>
+      <td>Print the contents of a compiled <code>.dat</code> file in human-readable form — useful for inspecting what functions, constants, and types are loaded.</td>
     </tr>
   </tbody>
 </table>
@@ -275,9 +286,9 @@ XScriptCompiler.exe --builddata x3fl.xml --out default_data.dat --gamedir "C:\Ga
 
 <p>All statements end with a semicolon. Variables begin with <code>$</code> and may contain letters, numbers, underscores, and periods. X3 only supports integer values — no floating point.</p>
 
-<h3>Script Structure <span class="xs-badge new">v0.8</span></h3>
+<h3>Script Structure</h3>
 
-<p>Every v0.8 script must wrap its body in a <code>function main(...)</code> block. Optional metadata directives and user-defined functions/subs appear outside it:</p>
+<p>Every script must wrap its body in a <code>function main(...)</code> block. Optional metadata directives and user-defined functions/subs appear outside it:</p>
 
 <div class="xs-codeblock">
 <span class="c-pp">#DESCRIPTION</span> <span class="c-str">"My plugin script"</span><br>
@@ -305,7 +316,7 @@ XScriptCompiler.exe --builddata x3fl.xml --out default_data.dat --gamedir "C:\Ga
 }
 </div>
 
-<h3>User-Defined Functions <span class="xs-badge new">v0.8</span></h3>
+<h3>User-Defined Functions</h3>
 
 <p>Define your own reusable functions with full variable isolation. All <code>$variables</code> inside a user function are private — the compiler mangles them automatically so they never collide with variables elsewhere in the script.</p>
 
@@ -331,7 +342,7 @@ XScriptCompiler.exe --builddata x3fl.xml --out default_data.dat --gamedir "C:\Ga
 
 <p>User functions can appear before or after <code>main</code> — forward declarations work automatically via a prepass scan. Recursive calls are allowed but produce a warning.</p>
 
-<h3>Sub Blocks <span class="xs-badge new">v0.8</span></h3>
+<h3>Sub Blocks</h3>
 
 <p>Subs are the X3-native <code>label:</code>/<code>endsub;</code> pattern in a more readable form. Unlike user functions, subs <strong>share the global variable scope</strong> — variables assigned inside a sub are visible everywhere.</p>
 
@@ -383,7 +394,7 @@ XScriptCompiler.exe --builddata x3fl.xml --out default_data.dat --gamedir "C:\Ga
 <span class="c-var">$ship</span>-><span class="c-fn">name</span> = <span class="c-str">"My Freighter"</span>;    <span class="c-comment">// setter</span>
 </div>
 
-<h3>Nested Function Calls <span class="xs-badge new">XScript only</span></h3>
+<h3>Nested Function Calls</h3>
 
 <p>Standard X3 scripts require every return value to be assigned to a variable first. XScript allows direct nesting:</p>
 
@@ -403,6 +414,15 @@ XScriptCompiler.exe --builddata x3fl.xml --out default_data.dat --gamedir "C:\Ga
   </div>
 </div>
 
+<h3>START — Fire-and-Forget Calls</h3>
+
+<p>Prefix any function call with <code>START</code> to launch it as a background task. The current script continues immediately without waiting for the called script to finish:</p>
+
+<div class="xs-codeblock">
+<span class="c-kw">START</span> <span class="c-fn">patrolSector</span>(<span class="c-var">$ship</span>, <span class="c-var">$sector</span>);<br>
+<span class="c-kw">START</span> <span class="c-var">$ship</span>-><span class="c-fn">runCommand</span>(<span class="c-const">CMD_PATROL</span>);
+</div>
+
 <h3>Conditions and While Loops</h3>
 
 <div class="xs-codeblock">
@@ -417,7 +437,7 @@ XScriptCompiler.exe --builddata x3fl.xml --out default_data.dat --gamedir "C:\Ga
 }
 </div>
 
-<h3>While Loop Expressions <span class="xs-badge new">v0.6</span></h3>
+<h3>While Loop Expressions</h3>
 
 <p><code>inc</code>/<code>dec</code> and <code>++</code>/<code>--</code> operators can appear directly in a <code>while</code> condition. Function calls in conditions are also re-evaluated correctly on each iteration:</p>
 
@@ -437,7 +457,7 @@ XScriptCompiler.exe --builddata x3fl.xml --out default_data.dat --gamedir "C:\Ga
 
 <h3>Labels, Goto and Gosub</h3>
 
-<p>Plain labels and jump instructions are still available alongside the new <code>sub</code> block syntax:</p>
+<p>Plain labels and jump instructions are still available alongside the <code>sub</code> block syntax:</p>
 
 <div class="xs-codeblock">
 <span class="c-fn">gosub</span> doWork;<br>
@@ -467,21 +487,21 @@ doWork:<br>
 <span class="c-var">$array</span>[<span class="c-var">$i</span><span class="c-op">++</span>] = <span class="c-num">10</span>;&nbsp;&nbsp;<span class="c-comment">// uses $i as index, then increments</span>
 </div>
 
-<h3>Chained Assignment <span class="xs-badge new">v0.7</span></h3>
+<h3>Chained Assignment</h3>
 
 <div class="xs-codeblock">
 <span class="c-var">$x</span> = <span class="c-var">$y</span> = <span class="c-op">-</span><span class="c-num">1</span>;<br>
 <span class="c-var">$x</span> = <span class="c-var">$y</span> = <span class="c-fn">random</span>(<span class="c-num">2</span>);
 </div>
 
-<h3>Namespaces <span class="xs-badge new">v0.7</span></h3>
+<h3>Namespaces</h3>
 
 <div class="xs-codeblock">
 <span class="c-var">$x</span> = <span class="c-const">Utils</span>::<span class="c-fn">random</span>(<span class="c-num">10</span>);&nbsp;&nbsp;<span class="c-comment">// same as random(10)</span><br>
 <span class="c-var">$flag</span> = <span class="c-const">RaceFlag::NPC</span>;&nbsp;&nbsp;<span class="c-comment">// namespaced constant</span>
 </div>
 
-<h3>Function Overloads <span class="xs-badge new">v0.7</span></h3>
+<h3>Function Overloads</h3>
 
 <div class="xs-codeblock">
 <span class="c-var">$x</span> = <span class="c-fn">random</span>(<span class="c-num">10</span>);&nbsp;&nbsp;&nbsp;&nbsp;<span class="c-comment">// random(max) — 1 argument</span><br>
@@ -493,7 +513,7 @@ doWork:<br>
 <!--  PREPROCESSOR                                           -->
 <!-- ═══════════════════════════════════════════════════════ -->
 
-<h2>Preprocessor <span class="xs-badge new">v0.7</span></h2>
+<h2>Preprocessor</h2>
 
 <p>Preprocessor directives begin with <code>#</code> and are processed before compilation. They control which code is compiled, set script metadata, allow file inclusion, and provide type hints.</p>
 
@@ -507,7 +527,7 @@ doWork:<br>
 <span class="c-pp">#COMMAND</span> <span class="c-num">1234</span>
 </div>
 
-<h3>Datatype Hints <span class="xs-badge new">v0.7</span></h3>
+<h3>Datatype Hints</h3>
 
 <div class="xs-codeblock">
 <span class="c-pp">#datatype</span> <span class="c-var">$wing</span> <span class="c-const">DATATYPE_WING</span><br>
@@ -526,7 +546,7 @@ doWork:<br>
 <span class="c-var">$sum</span>   = <span class="c-fn">ADD</span>(<span class="c-var">$x</span>, <span class="c-var">$y</span>);
 </div>
 
-<p><strong>Multi-line defines <span class="xs-badge new">v0.7</span></strong> — a trailing <code>\</code> continues the define onto the next line.</p>
+<p><strong>Multi-line defines</strong> — a trailing <code>\</code> continues the define onto the next line.</p>
 
 <h3>Conditional Compilation</h3>
 
@@ -562,9 +582,9 @@ XScriptCompiler.exe --load_data data.dat --compile script.xs --out script.xml --
 <!--  FUNCTION MACROS                                        -->
 <!-- ═══════════════════════════════════════════════════════ -->
 
-<h2>Function Macros <span class="xs-badge new">v0.7</span></h2>
+<h2>Function Macros</h2>
 
-<p>X3 has no native <code>for</code>/<code>foreach</code> — only <code>while</code>. XScript provides language-level macros that expand to native <code>while</code> loops at compile time. Macros work correctly inside <code>sub</code> bodies and when nested inside other block structures <span class="xs-badge new">v0.9</span>:</p>
+<p>X3 has no native <code>for</code>/<code>foreach</code> — only <code>while</code>. XScript provides language-level macros that expand to native <code>while</code> loops at compile time. Macros work correctly inside <code>sub</code> bodies and when nested inside other block structures:</p>
 
 <div class="xs-codeblock">
 <span class="c-kw">foreach</span>(<span class="c-var">$item</span>, <span class="c-var">$myArray</span>)<br>
@@ -625,14 +645,18 @@ XScriptCompiler.exe --builddata x3fl.xml --out default_data.dat --gamedir "C:\Ga
 XScriptCompiler.exe --builddata x3fl.xml --out default_data.dat
 </div>
 
+<h3>Other X3 Titles</h3>
+
+<p>Definition XML files for X3 Terran Conflict, X3 Albion Prelude, and X3 Farnham's Legacy Unofficial Patch are included alongside <code>x3fl.xml</code>. Pass the appropriate file to <code>--builddata</code> and point <code>--gamedir</code> at that game's installation.</p>
+
 
 <!-- ═══════════════════════════════════════════════════════ -->
 <!--  VS CODE INTEGRATION                                    -->
 <!-- ═══════════════════════════════════════════════════════ -->
 
-<h2>VS Code Integration <span class="xs-badge beta">v1.5.0</span></h2>
+<h2>VS Code Integration <span class="xs-badge new">v2.0.0</span></h2>
 
-<p>A Visual Studio Code extension is included (<code>xscript-x3fl-extension.zip</code>) providing full editor support for <code>.xs</code> files.</p>
+<p>A Visual Studio Code extension (<code>xscript-x3fl-2.0.0.vsix</code>) provides full editor support for <code>.xs</code> files.</p>
 
 <div class="xs-features">
   <div class="xs-feat">
@@ -640,7 +664,7 @@ XScriptCompiler.exe --builddata x3fl.xml --out default_data.dat
     <p>Keywords (<code>function</code>, <code>sub</code>, <code>endsub</code>, <code>void</code>), function/sub definition headers, return types, variables, operators, strings, and all preprocessor directives.</p>
   </div>
   <div class="xs-feat">
-    <strong>Snippet completions <span class="xs-badge new">v1.4</span></strong>
+    <strong>Snippet completions</strong>
     <p><code>function main</code>, <code>function</code>, <code>sub</code>, <code>if</code>, <code>while</code>, <code>foreach</code> — structural templates with tab stops that appear in autocomplete.</p>
   </div>
   <div class="xs-feat">
@@ -660,28 +684,27 @@ XScriptCompiler.exe --builddata x3fl.xml --out default_data.dat
     <p>Click the play button in the editor title bar, press <kbd>Ctrl+Shift+B</kbd>, or right-click for compile options. Optional compile-on-save.</p>
   </div>
   <div class="xs-feat">
-    <strong>Add Define command <span class="xs-badge new">v1.5</span></strong>
+    <strong>Add Define command</strong>
     <p>Command Palette → <strong>XScript: Add Define</strong> — interactively adds a compile-time <code>#define</code> symbol to your workspace settings without editing <code>settings.json</code> manually.</p>
   </div>
   <div class="xs-feat">
-    <strong>Binary .dat database <span class="xs-badge new">v1.5</span></strong>
-    <p>Loads the compact binary <code>.dat</code> format produced by <code>--builddata</code> — significantly faster than the XML fallback.</p>
+    <strong>Binary .dat database</strong>
+    <p>Loads the compact binary <code>.dat</code> format produced by <code>--builddata</code> — significantly faster than the XML fallback and fully fixed in v2.0.0.</p>
   </div>
 </div>
 
 <h3>Installing the Extension</h3>
 
 <ol>
-  <li>Extract <code>xscript-x3fl-extension.zip</code></li>
   <li>Open Visual Studio Code</li>
   <li>Press <kbd>Ctrl+Shift+X</kbd> to open the Extensions panel</li>
   <li>Click the <strong>…</strong> menu (top right) and choose <strong>Install from VSIX…</strong></li>
-  <li>Select the <code>.vsix</code> file and reload when prompted</li>
+  <li>Select <code>xscript-x3fl-2.0.0.vsix</code> and reload when prompted</li>
 </ol>
 
 <h3>Configuring the Extension</h3>
 
-<p>Place <code>default_data.dat</code> (or <code>x3fl.dat</code>) in your workspace root — the extension loads it automatically on startup.</p>
+<p>Place <code>default_data.dat</code> in your workspace root — the extension loads it automatically on startup.</p>
 
 <table class="xs-tbl">
   <thead><tr><th>Setting</th><th>Description</th></tr></thead>
@@ -701,37 +724,42 @@ XScriptCompiler.exe --builddata x3fl.xml --out default_data.dat
 
 <h2>Version History</h2>
 
-<h3>0.9 BETA — Current</h3>
+<h3>1.0 — Current</h3>
 <ul>
-  <li><strong><code>--gamedir &lt;dir&gt;</code></strong> — load game data directly from the X3 FL installation's <code>cat</code>/<code>dat</code> archives; no manual <code>Data\</code> extraction needed; temp files are written to the system temp directory and cleaned up automatically</li>
-  <li><strong><code>--gamemod &lt;name&gt;</code></strong> — name of a mod <code>cat</code>/<code>dat</code> file (without extension) to layer on top of the base game archives when using <code>--gamedir</code></li>
-  <li><strong><code>--scan_scripts</code></strong> — after building the data file, scan <code>.xs</code> files in the working directory to register user-defined function argument and return types</li>
+  <li><strong>Full v1.0 release</strong> — no longer beta; complete XScript language compiler for X3 Farnham's Legacy</li>
+  <li><strong>PCK support</strong> — compile and decompile PCK-encoded script files directly</li>
+  <li><strong>START modifier</strong> — <code>START functionName($arg);</code> for fire-and-forget async calls</li>
+  <li><strong><code>--viewdata &lt;file&gt;</code></strong> — inspect the contents of a compiled <code>.dat</code> file in human-readable form</li>
+  <li><strong>Multi-game definition files</strong> — pre-made XMLs for X3 Terran Conflict, X3 Albion Prelude, X3 Farnham's Legacy, and X3 FL Unofficial Patch</li>
+  <li><strong>VS Code extension v2.0.0</strong> — binary <code>.dat</code> parser fully fixed; all 1,225+ GFUNC and 1,257 OFUNC entries load correctly</li>
+</ul>
+
+<h3>0.9 BETA</h3>
+<ul>
+  <li><strong><code>--gamedir &lt;dir&gt;</code></strong> — load game data directly from the X3 FL installation's <code>cat</code>/<code>dat</code> archives; no manual <code>Data\</code> extraction needed</li>
+  <li><strong><code>--gamemod &lt;name&gt;</code></strong> — layer a mod's <code>cat</code>/<code>dat</code> file on top of the base game archives</li>
+  <li><strong><code>--scan_scripts</code></strong> — register user-defined function argument and return types in the data file</li>
   <li><strong><code>--working &lt;dir&gt;</code></strong> — additional directory for <code>--scan_scripts</code>; may be specified multiple times</li>
   <li><strong><code>foreach</code> macro nested/sub fix</strong> — macros now expand correctly inside <code>sub</code> bodies and when nested inside other block structures</li>
-  <li><strong>VS Code extension v1.5.0</strong> — <code>foreach</code> snippet; <code>scriptCheck</code> argument completions; <code>allowNullObject</code> support; <code>xscript.addDefine</code> Command Palette shortcut; binary <code>.dat</code> loader (<code>binaryParser.ts</code>)</li>
+  <li><strong>VS Code extension v1.5.0</strong> — <code>foreach</code> snippet; <code>scriptCheck</code> argument completions; <code>allowNullObject</code> support; <code>xscript.addDefine</code> Command Palette shortcut; binary <code>.dat</code> loader</li>
 </ul>
 
 <h3>0.8 BETA</h3>
 <ul>
-  <li><strong><code>function main(...)</code> wrapper</strong> — all scripts wrap their body in a <code>function main(...)</code> block; script arguments are declared as typed parameters in the function signature instead of <code>SetArgument()</code> calls; <code>#DESCRIPTION</code>, <code>#VERSION</code>, <code>#COMMAND</code> directives replace the equivalent runtime calls; <code>return(value)</code> at end of main</li>
-  <li><strong>User-defined local-scoped functions</strong> — <code>function name(params) { ... }</code> with full variable isolation; <code>return($x)</code> exits the function (not the script); forward declarations work automatically; recursion warning; name-collision checking against existing commands</li>
-  <li><strong><code>sub name() { ... }</code> block syntax</strong> — readable wrapper for native label/gosub/endsub; subs share the global variable scope; <code>endsub;</code> for early exit; correct output ordering regardless of source position relative to <code>main</code></li>
-  <li><strong>Pardef-free parameters</strong> — <code>function test($var)</code> defaults untyped parameters to <code>VALUE</code></li>
-  <li><strong><code>DATATYPE_*</code> constants in parameter lists</strong> — accepted where an exact single-type pardef match exists</li>
-  <li><strong>Duplicate detection</strong> — clear errors for name collisions across labels, subs, and user functions; function names checked against existing script commands</li>
-  <li><strong>Decompiler updated</strong> — output uses <code>function main(...)</code> syntax; sub blocks (<code>label:</code>/<code>endsub;</code> groups) are emitted as <code>sub name() { ... }</code> outside <code>main</code>; <code>sub.</code> label prefix is stripped automatically</li>
-  <li><strong>VS Code extension v1.4.0</strong> — <code>function</code>/<code>sub</code>/<code>endsub</code>/<code>void</code> keyword highlighting; function and sub definition header patterns; structural snippet completions</li>
+  <li><strong><code>function main(...)</code> wrapper</strong> — all scripts wrap their body in a <code>function main(...)</code> block; script arguments are declared as typed parameters; <code>#DESCRIPTION</code>, <code>#VERSION</code>, <code>#COMMAND</code> directives replace the equivalent runtime calls</li>
+  <li><strong>User-defined local-scoped functions</strong> — <code>function name(params) { ... }</code> with full variable isolation; <code>return($x)</code> exits the function; forward declarations work automatically; recursion warning</li>
+  <li><strong><code>sub name() { ... }</code> block syntax</strong> — readable wrapper for native label/gosub/endsub; subs share the global variable scope; <code>endsub;</code> for early exit</li>
+  <li><strong>Decompiler updated</strong> — output uses <code>function main(...)</code> syntax; sub blocks emitted as <code>sub name() { ... }</code></li>
+  <li><strong>VS Code extension v1.4.0</strong> — <code>function</code>/<code>sub</code>/<code>endsub</code>/<code>void</code> keyword highlighting; structural snippet completions</li>
 </ul>
 
 <h3>0.7 BETA</h3>
 <ul>
-  <li>Chained (double) assignment — <code>$x = $y = -1;</code></li>
-  <li>Function overloads/aliases — multiple functions sharing a name, resolved by argument count</li>
+  <li>Chained assignment — <code>$x = $y = -1;</code></li>
+  <li>Function overloads — multiple functions sharing a name, resolved by argument count</li>
   <li>Namespaces — <code>Utils::random(...)</code>; namespaced constants (e.g. <code>RaceFlag::NPC</code>)</li>
   <li>Function macros — <code>foreach($item, $array) { ... }</code> and custom macros in <code>x3fl.xml</code></li>
-  <li><code>#datatype</code> preprocessor directive</li>
-  <li>Multi-line <code>#define</code> with trailing <code>\</code></li>
-  <li><code>--usenamespace</code> decompiler flag</li>
+  <li><code>#datatype</code> preprocessor directive; multi-line <code>#define</code> with trailing <code>\</code></li>
   <li>VS Code extension v1.3.0 — namespace/macro autocomplete, hover, signature help</li>
 </ul>
 
@@ -743,7 +771,6 @@ XScriptCompiler.exe --builddata x3fl.xml --out default_data.dat
   <li>Post-increment in array subscripts</li>
   <li>Full preprocessor system — <code>#define</code>, <code>#ifdef</code>/<code>#ifndef</code>/<code>#elseif</code>/<code>#else</code>/<code>#endif</code>, <code>#include</code></li>
   <li>Script metadata — <code>#DESCRIPTION</code>, <code>#VERSION</code>, <code>#COMMAND</code></li>
-  <li>Command-line <code>--define:NAME</code> flag</li>
   <li>VS Code extension v1.2.0 — preprocessor syntax highlighting</li>
 </ul>
 

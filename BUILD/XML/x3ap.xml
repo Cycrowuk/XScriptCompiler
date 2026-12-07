@@ -788,11 +788,6 @@
 				<Range start="100000" end="1000000"/>
 			</Ranges>
 		</CommandList>
-		<CommandList id="agent" code="2008" name="2010" short="2011" description="2022" datatype="DATATYPE_AGENTCMD">
-			<Ranges>
-				<Range start="10000" end="90000"/>
-			</Ranges>
-		</CommandList>
 		<CommandList id="wing" code="2028" name="2030" short="2031" description="2042" datatype="DATATYPE_WINGCMD">
 			<Ranges>
 				<Range start="0" end="10000"/>
@@ -1028,20 +1023,20 @@
 				<Argument pardef="NUMBER" description="The size of the array (can be null)"/>
 			</Arguments>
 		</Function>
-		<Function id="129" name="getValue" namespace="storage" namespaceAlias="get"	description="Gets a value from an array or table" specialtype="getarray">
+		<Function id="129" name="getValue" namespace="storage" namespaceAlias="get"	description="Gets a value from an array" specialtype="getarray">
 			<Example>$return = $array[$value];</Example>
 			<Arguments>
 				<ReturnValue type="if">
 					<ReturnValue>1</ReturnValue>
 				</ReturnValue>
-				<Argument pardef="ARRAYTABLE" description="The variable of the Array/Table"/>
+				<Argument pardef="ARRAY" description="The variable of the Array/Table"/>
 				<Argument pardef="VALUE" description="The value key or array id"/>
 			</Arguments>
 		</Function>
-		<Function id="130" name="setValue" namespace="storage" namespaceAlias="set"	 description="Sets a value to an array or table" specialtype="setarray">
+		<Function id="130" name="setValue" namespace="storage" namespaceAlias="set"	 description="Sets a value to an array" specialtype="setarray">
 			<Example>$array[$id] = $value;</Example>
 			<Arguments>
-				<Argument pardef="ARRAYTABLE" description="The variable of the Array/Table"/>
+				<Argument pardef="ARRAY" description="The variable of the Array/Table"/>
 				<Argument pardef="VALUE" description="The value key or array id"/>
 				<Argument pardef="VALUE" description="The value to set in the array/table"/>
 			</Arguments>
@@ -1155,7 +1150,7 @@
 		<Function id="144" name="setCommandUpgrade" namespace="commands" namespaceAlias="setUpgrade" description="Sets the equipment needed for the ship command">
 			<Arguments>
 				<Argument pardef="OBJCMD" description="The ship command to set equipment too"/>
-				<Argument pardef="WARETRUE" description="The equipment ware"/>
+				<Argument pardef="WARE" description="The equipment ware"/>
 			</Arguments>
 		</Function>
 		<Function id="145" name="getCommandUpgrade" namespace="commands" namespaceAlias="upgrade" description="Gets the currently set equipment for a ship command">
@@ -1316,9 +1311,7 @@
 		<Function id="203" name="incomingMessage" namespace="message" namespaceAlias="send" description="Sends an incomming message to the player">
 			<Arguments>
 				<Argument pardef="VARSTRING" description="The message string"/>
-				<Argument pardef="NUMBER" description="The message type constant" constantgroup="PlayerLog"/>
 				<Argument pardef="VARBOOLEAN" description="Display it immeditatly"/>
-				<Argument pardef="VARBOOLEAN" description="Log it immeditatly"/>
 			</Arguments>
 		</Function>
 		<Function id="212" name="incomingQuestion" description="Sends an incomming question to the player to responed to">
@@ -1341,7 +1334,6 @@
 		</Function>
 		<Function id="402" name="sendLogSprintf" description="Sends a formatted string to the players logbook">
 			<Arguments>
-				<Argument pardef="NUMBER" description="The log type" constantgroup="PlayerLog"/>
 				<Argument pardef="VARSTRING" description="The format string"/>
 				<Argument pardef="VALUE" description="The first argument"/>
 				<Argument pardef="VALUE" description="The second argument"/>
@@ -1352,7 +1344,6 @@
 		</Function>
 		<Function id="403" name="sendLogReadtext" description="Sends a formatted string to the players logbook from the TextDB">
 			<Arguments>
-				<Argument pardef="NUMBER" description="The log type" constantgroup="PlayerLog"/>
 				<Argument pardef="NUMBER" description="The page id"/>
 				<Argument pardef="NUMBER" description="The text id"/>
 				<Argument pardef="VALUE" description="The first argument"/>
@@ -1647,7 +1638,7 @@
 				<RefObject>
 					<RefObjectType>DATATYPE_SHIP</RefObjectType>
 				</RefObject>
-				<Argument pardef="ALLOBJCMD" description="The command to set"/>
+				<Argument pardef="OBJCMD" description="The command to set"/>
 			</Arguments>
 		</Function>
 		<Function id="525" name="getCommand" description="Get the current ship command">
@@ -1787,7 +1778,7 @@
 				<RefObject>
 					<RefObjectType>DATATYPE_SHIP</RefObjectType>
 				</RefObject>
-				<Argument pardef="ALLOBJCMD" description="The command to set"/>
+				<Argument pardef="OBJCMD" description="The command to set"/>
 				<Argument pardef="VALUE" description="Target 1"/>
 				<Argument pardef="VALUE" description="Target 2"/>
 				<Argument pardef="VALUE" description="Param 1"/>
@@ -2220,7 +2211,7 @@
 				<Argument pardef="NUMBER" description="Maximum jumps away"/>
 				<Argument pardef="VARSECTOR" description="The sector to start the search in"/>
 				<Argument pardef="STATIONSHIP" description="The Trader to use as the Reference Object"/>
-				<Argument pardef="ARRAYTABLE" description="The Exclude Array or Table"/>
+				<Argument pardef="ARRAY" description="The Exclude Array"/>
 			</Arguments>
 		</Function>
 		<Function id="607" name="findProductMinJumps" description="Search the universe for a product and find the closest">
@@ -2234,7 +2225,7 @@
 				<Argument pardef="NUMBER" description="Maximum jumps away"/>
 				<Argument pardef="VARSECTOR" description="The sector to start the search in"/>
 				<Argument pardef="STATIONSHIP" description="The Trader to use as the Reference Object"/>
-				<Argument pardef="ARRAYTABLE" description="The Exclude Array or Table"/>
+				<Argument pardef="ARRAY" description="The Exclude Array"/>
 			</Arguments>
 		</Function>
 		<Function id="608" name="findResourceBestPrice" description="Search the universe for a resource and find the station with the best price">
@@ -2248,7 +2239,7 @@
 				<Argument pardef="NUMBER" description="Maximum jumps away"/>
 				<Argument pardef="VARSECTOR" description="The sector to start the search in"/>
 				<Argument pardef="STATIONSHIP" description="The Trader to use as the Reference Object"/>
-				<Argument pardef="ARRAYTABLE" description="The Exclude Array or Table"/>
+				<Argument pardef="ARRAY" description="The Exclude Array"/>
 			</Arguments>
 		</Function>
 		<Function id="609" name="findresourceMinjumps" description="Search the universe for a resource and find the closest">
@@ -2262,7 +2253,7 @@
 				<Argument pardef="NUMBER" description="Maximum jumps away"/>
 				<Argument pardef="VARSECTOR" description="The sector to start the search in"/>
 				<Argument pardef="STATIONSHIP" description="The Trader to use as the Reference Object"/>
-				<Argument pardef="ARRAYTABLE" description="The Exclude Array or Table"/>
+				<Argument pardef="ARRAY" description="The Exclude Array"/>
 			</Arguments>
 		</Function>
 		<Function id="610" name="getTC" description="Gets the Transport Class (TC) for the ship">
@@ -2671,7 +2662,7 @@
 				<RefObject>
 					<RefObjectType>DATATYPE_SHIP</RefObjectType>
 				</RefObject>
-				<Argument pardef="LASER" description="The laser to switch to"/>
+				<Argument pardef="WARE" description="The laser to switch to"/>
 				<Argument pardef="NUMBER" description="The turret id"/>
 				<Argument pardef="NUMBER" description="The slot id in the turret"/>
 			</Arguments>
@@ -2814,7 +2805,7 @@
 				<Argument pardef="NUMBER" description="The maximum jumps"/>
 				<Argument pardef="VARSECTOR" description="The sector to search from"/>
 				<Argument pardef="STATIONSHIP" description="The reference object"/>
-				<Argument pardef="ARRAYTABLE" description="The exclude array"/>
+				<Argument pardef="ARRAY" description="The exclude array"/>
 			</Arguments>
 		</Function>
 		<Function id="664" name="findResourceSellMinjumps" description="Find a station to sell a resource the minimum jumps away">
@@ -2828,7 +2819,7 @@
 				<Argument pardef="NUMBER" description="The maximum jumps"/>
 				<Argument pardef="VARSECTOR" description="The sector to search from"/>
 				<Argument pardef="STATIONSHIP" description="The reference object"/>
-				<Argument pardef="ARRAYTABLE" description="The exclude array"/>
+				<Argument pardef="ARRAY" description="The exclude array"/>
 			</Arguments>
 		</Function>
 		<Function id="665" name="isNPCTrade" description="Does station allow trade from NPC's">
@@ -3980,7 +3971,6 @@
 			<Arguments>
 				<RefObject>
 					<RefObjectType>DATATYPE_SHIP</RefObjectType>
-					<RefObjectType>DATATYPE_AGENT</RefObjectType>
 				</RefObject>
 				<Argument pardef="VALUE" description="Target environment (sector, station, or null for agents)"/>
 			</Arguments>
@@ -4012,7 +4002,7 @@
 				<Argument pardef="NUMBER" description="Search flags"/>
 				<Argument pardef="VARSECTOR" description="Reference sector for jump distance"/>
 				<Argument pardef="STATIONSHIP" description="Reference object (e.g. homebase) for filtering"/>
-				<Argument pardef="ARRAYTABLE" description="Exclusion list (array or table of objects/races to exclude)"/>
+				<Argument pardef="ARRAY" description="Exclusion list (array of objects/races to exclude)"/>
 			</Arguments>
 			<Example>$station = $sector->findProductBestPriceFiltered(WARE, 10, 5, 0, $homeSector, null, null)</Example>
 		</Function>
@@ -4030,7 +4020,7 @@
 				<Argument pardef="NUMBER" description="Search flags"/>
 				<Argument pardef="VARSECTOR" description="Reference sector for jump distance"/>
 				<Argument pardef="STATIONSHIP" description="Reference object for filtering"/>
-				<Argument pardef="ARRAYTABLE" description="Exclusion list (array or table of objects/races to exclude)"/>
+				<Argument pardef="ARRAY" description="Exclusion list (array of objects/races to exclude)"/>
 			</Arguments>
 			<Example>$station = $sector->findProductMinJumpsFiltered(WARE, 10, 5, 0, $homeSector, null, null)</Example>
 		</Function>
@@ -4048,7 +4038,7 @@
 				<Argument pardef="NUMBER" description="Search flags"/>
 				<Argument pardef="VARSECTOR" description="Reference sector for jump distance"/>
 				<Argument pardef="STATIONSHIP" description="Reference object for filtering"/>
-				<Argument pardef="ARRAYTABLE" description="Exclusion list (array or table of objects/races to exclude)"/>
+				<Argument pardef="ARRAY" description="Exclusion list (array of objects/races to exclude)"/>
 			</Arguments>
 			<Example>$station = $sector->findResourceBestPriceFiltered(WARE, 10, 5, 0, $homeSector, null, null)</Example>
 		</Function>
@@ -4066,7 +4056,7 @@
 				<Argument pardef="NUMBER" description="Search flags"/>
 				<Argument pardef="VARSECTOR" description="Reference sector for jump distance"/>
 				<Argument pardef="STATIONSHIP" description="Reference object for filtering"/>
-				<Argument pardef="ARRAYTABLE" description="Exclusion list (array or table of objects/races to exclude)"/>
+				<Argument pardef="ARRAY" description="Exclusion list (array of objects/races to exclude)"/>
 			</Arguments>
 			<Example>$station = $sector->findResourceMinJumpsFiltered(WARE, 10, 5, 0, $homeSector, null, null)</Example>
 		</Function>
@@ -4084,7 +4074,7 @@
 				<Argument pardef="NUMBER" description="Search flags"/>
 				<Argument pardef="VARSECTOR" description="Reference sector for jump distance"/>
 				<Argument pardef="STATIONSHIP" description="Reference object for filtering"/>
-				<Argument pardef="ARRAYTABLE" description="Exclusion list (array or table of objects/races to exclude)"/>
+				<Argument pardef="ARRAY" description="Exclusion list (array of objects/races to exclude)"/>
 			</Arguments>
 			<Example>$station = $sector->findResourceSellBestPriceFiltered(WARE, 10, 5, 0, $homeSector, null, null)</Example>
 		</Function>
@@ -4102,7 +4092,7 @@
 				<Argument pardef="NUMBER" description="Search flags"/>
 				<Argument pardef="VARSECTOR" description="Reference sector for jump distance"/>
 				<Argument pardef="STATIONSHIP" description="Reference object for filtering"/>
-				<Argument pardef="ARRAYTABLE" description="Exclusion list (array or table of objects/races to exclude)"/>
+				<Argument pardef="ARRAY" description="Exclusion list (array of objects/races to exclude)"/>
 			</Arguments>
 			<Example>$station = $sector->findResourceSellMinJumpsFiltered(WARE, 10, 5, 0, $homeSector, null, null)</Example>
 		</Function>
@@ -4889,15 +4879,15 @@
 				<ReturnValue type="if">
 					<ReturnValue>DATATYPE_UNKNOWN</ReturnValue>
 				</ReturnValue>
-				<Argument pardef="ARRAYTABLE" description="The array or table data object"/>
+				<Argument pardef="ARRAY" description="The array data object"/>
 				<Argument pardef="VALUE" description="The first value/key"/>
 				<Argument pardef="VALUE" description="The second value/key"/>
 			</Arguments>
 		</Function>
-		<Function id="1082" name="set2DValue" namespace="array"  description="Sets a value to a 2D array or table" specialtype="setdoublearray">
+		<Function id="1082" name="set2DValue" namespace="array"  description="Sets a value to a 2D array" specialtype="setdoublearray">
 			<Example>$array[$id][$id2] = $value;</Example>
 			<Arguments>
-				<Argument pardef="ARRAYTABLE" description="The variable of the Array/Table"/>
+				<Argument pardef="ARRAY" description="The variable of the Array/Table"/>
 				<Argument pardef="VALUE" description="The value key or array id (first)"/>
 				<Argument pardef="VALUE" description="The value key or array id (second)"/>
 				<Argument pardef="VALUE" description="The value to set in the array/table"/>
@@ -4942,9 +4932,9 @@
 		<Function id="1092" name="arrayAssign" namespace="array" namespaceAlias="assign" description="Assigns an item item from another array" specialtype="arrayassign">
 			<Example>$array[$id] = $array2[$id2];</Example>
 			<Arguments>
-				<Argument pardef="ARRAYTABLE" description="The variable of the Array/Table"/>
+				<Argument pardef="ARRAY" description="The variable of the Array/Table"/>
 				<Argument pardef="VALUE" description="The value key or array id (first)"/>
-				<Argument pardef="ARRAYTABLE" description="The variable of the Array/Table"/>
+				<Argument pardef="ARRAY" description="The variable of the Array/Table"/>
 				<Argument pardef="VALUE" description="The value key or array id (second)"/>
 			</Arguments>
 		</Function>
@@ -5042,7 +5032,7 @@
 		<Function id="1110" name="barterAddMerchant" namespace="barter" namespaceAlias="addMerchant" description="Registers a new barter merchant at a station, with a script name, ware buy/sell prices, and timing parameters. Returns the merchant handle.">
 			<Arguments>
 				<ReturnValue type="return">
-					<ReturnValue>31</ReturnValue>
+					<ReturnValue>DATATYPE_PASSENGER</ReturnValue>
 				</ReturnValue>
 				<Argument pardef="11" description="Merchant script name"/>
 				<RefObject>
@@ -5490,7 +5480,7 @@
 				<Argument pardef="NUMBER" description="Search flags"/>
 				<Argument pardef="VARSECTOR" description="Reference sector"/>
 				<Argument pardef="STATIONSHIP" description="Reference object for filtering"/>
-				<Argument pardef="ARRAYTABLE" description="Exclusion list"/>
+				<Argument pardef="ARRAY" description="Exclusion list"/>
 			</Arguments>
 			<Example>$station = findProductBestPriceByJump(WARE.Ore, 100, 5, 0, $sector, null, null)</Example>
 		</Function>
@@ -5505,7 +5495,7 @@
 				<Argument pardef="NUMBER" description="Search flags"/>
 				<Argument pardef="VARSECTOR" description="Reference sector"/>
 				<Argument pardef="STATIONSHIP" description="Reference object for filtering"/>
-				<Argument pardef="ARRAYTABLE" description="Exclusion list"/>
+				<Argument pardef="ARRAY" description="Exclusion list"/>
 			</Arguments>
 			<Example>$station = findResourceBestPriceByJump(WARE.Ore, 100, 5, 0, $sector, null, null)</Example>
 		</Function>
@@ -5520,7 +5510,7 @@
 				<Argument pardef="NUMBER" description="Search flags"/>
 				<Argument pardef="VARSECTOR" description="Reference sector"/>
 				<Argument pardef="STATIONSHIP" description="Reference object for filtering"/>
-				<Argument pardef="ARRAYTABLE" description="Exclusion list"/>
+				<Argument pardef="ARRAY" description="Exclusion list"/>
 			</Arguments>
 			<Example>$station = findResourceSellBestPriceByJump(WARE.Ore, 100, 5, 0, $sector, null, null)</Example>
 		</Function>
@@ -5568,7 +5558,7 @@
 				<Argument pardef="NUMBER" description="Search flags"/>
 				<Argument pardef="VARSECTOR" description="Reference sector"/>
 				<Argument pardef="STATIONSHIP" description="Reference object for filtering"/>
-				<Argument pardef="ARRAYTABLE" description="Exclusion list"/>
+				<Argument pardef="ARRAY" description="Exclusion list"/>
 			</Arguments>
 			<Example>$station = findProductBestPriceRandom(WARE.Ore, 100, 5, 0, $sector, null, null)</Example>
 		</Function>
@@ -5583,7 +5573,7 @@
 				<Argument pardef="NUMBER" description="Search flags"/>
 				<Argument pardef="VARSECTOR" description="Reference sector"/>
 				<Argument pardef="STATIONSHIP" description="Reference object for filtering"/>
-				<Argument pardef="ARRAYTABLE" description="Exclusion list"/>
+				<Argument pardef="ARRAY" description="Exclusion list"/>
 			</Arguments>
 			<Example>$station = findResourceBestPriceRandom(WARE.Ore, 100, 5, 0, $sector, null, null)</Example>
 		</Function>
@@ -5598,7 +5588,7 @@
 				<Argument pardef="NUMBER" description="Search flags"/>
 				<Argument pardef="VARSECTOR" description="Reference sector"/>
 				<Argument pardef="STATIONSHIP" description="Reference object for filtering"/>
-				<Argument pardef="ARRAYTABLE" description="Exclusion list"/>
+				<Argument pardef="ARRAY" description="Exclusion list"/>
 			</Arguments>
 			<Example>$station = findResourceSellBestPriceRandom(WARE.Ore, 100, 5, 0, $sector, null, null)</Example>
 		</Function>
@@ -7039,12 +7029,12 @@
 			</Arguments>
 			<Example>if $ship->isInSameWing($other) { ... }</Example>
 		</Function>
-		<Function id="1406" name="arrayContains" description="Returns true if the value exists in the array or table.">
+		<Function id="1406" name="arrayContains" description="Returns true if the value exists in the array.">
 			<Arguments>
 				<ReturnValue type="if">
 					<ReturnValue>DATATYPE_INT</ReturnValue>
 				</ReturnValue>
-				<Argument pardef="VALUE" description="Array or table to search"/>
+				<Argument pardef="VALUE" description="Array to search"/>
 				<Argument pardef="VALUE" description="Value to search for"/>
 			</Arguments>
 			<Example>if arrayContains($myArray, $target) { ... }</Example>
@@ -8013,8 +8003,8 @@
 				<ReturnValue type="if">
 					<ReturnValue>DATATYPE_INT</ReturnValue>
 				</ReturnValue>
-				<Argument pardef="VALUE" description="First array or table to compare"/>
-				<Argument pardef="VALUE" description="Second array or table to compare"/>
+				<Argument pardef="VALUE" description="First array to compare"/>
+				<Argument pardef="VALUE" description="Second array to compare"/>
 			</Arguments>
 			<Example>if arraysAreEqual($arr1, $arr2) { ... }</Example>
 		</Function>
@@ -9187,66 +9177,12 @@
 			</Arguments>
 			<Example>warManagerToggle(true)</Example>
 		</Function>
-				<Argument pardef="7" description="Script name for the command"/>
-				<Argument pardef="NUMBER" description="Command flags"/>
-			</Arguments>
-			<Example>setAgentCommand($cmdType, "agent.my.script", 0)</Example>
-		</Function>
-				<Argument pardef="RACE" description="Race being influenced"/>
-				<Argument pardef="NUMBER" description="Amount to increase by"/>
-			</Arguments>
-			<Example>diplomacyIncInfluence(RACE.Argon, RACE.Boron, 100)</Example>
-		</Function>
-				<Argument pardef="RACE" description="Race being influenced"/>
-				<Argument pardef="NUMBER" description="Amount to decrease by"/>
-			</Arguments>
-			<Example>diplomacyDecInfluence(RACE.Argon, RACE.Boron, 50)</Example>
-		</Function>
-				<Argument pardef="RACE" description="Race being influenced"/>
-				<Argument pardef="NUMBER" description="Influence value to set"/>
-			</Arguments>
-			<Example>diplomacySetInfluence(RACE.Argon, RACE.Boron, 500)</Example>
-		</Function>
-			</Arguments>
-			<Example>diplomacyRemoveCustomTask($taskID)</Example>
-		</Function>
-				<Argument pardef="NUMBER" description="Influence cost to activate"/>
-				<Argument pardef="NUMBER" description="Influence cost per period"/>
-				<Argument pardef="NUMBER" description="Bonus value"/>
-				<Argument pardef="NUMBER" description="Minimum influence level required"/>
-				<Argument pardef="NUMBER" description="Flags"/>
-			</Arguments>
-			<Example>diplomacyRegisterBonus("bonus.my.type", 100, 10, 50, 200, 0)</Example>
-		</Function>
-				<Argument pardef="11" description="Bonus script name"/>
-				<Argument pardef="NUMBER" description="Bonus amount"/>
-			</Arguments>
-			<Example>diplomacyAddBonus(RACE.Argon, "bonus.my.type", 50)</Example>
-		</Function>
-				<Argument pardef="NUMBER" description="Culture type"/>
-				<Argument pardef="NUMBER" description="Bonus amount"/>
-				<Argument pardef="NUMBER" description="Flags"/>
-			</Arguments>
-			<Example>diplomacySetCultureBonus(RACE.Argon, 1, 100, 0)</Example>
-		</Function>
-				<Argument pardef="7" description="Script name for the command"/>
-				<Argument pardef="7" description="Menu script name"/>
-				<Argument pardef="VARBOOLEAN" description="True to show in menu"/>
-				<Argument pardef="NUMBER" description="Flags"/>
-			</Arguments>
-			<Example>setAgentCommandMenu($cmdType, "agent.cmd", "agent.menu", true, 0)</Example>
-		</Function>
 		<Function id="1652" name="displayGameTip" description="Displays a game tip/tutorial message to the player.">
 			<Arguments>
 				<Argument pardef="11" description="Tip text or tip ID to display"/>
 				<Argument pardef="NUMBER" description="Display flags"/>
 			</Arguments>
 			<Example>displayGameTip("my.tip", 0)</Example>
-		</Function>
-				<Argument pardef="NUMBER" description="Notoriety value to apply"/>
-				<Argument pardef="NUMBER" description="Flags"/>
-			</Arguments>
-			<Example>diplomacyBonusNotoriety(RACE.Argon, 100, 0)</Example>
 		</Function>
 		<Function id="1654" name="getHeadquarters" description="Gets the player's current headquarters station.">
 			<Arguments>
@@ -9264,18 +9200,6 @@
 			</Arguments>
 			<Example>$station->setHeadquarters()</Example>
 		</Function>
-				<Argument pardef="11" description="Description text"/>
-			</Arguments>
-			<Example>menuOptDescription($entry, "This option does X")</Example>
-		</Function>
-				<Argument pardef="53" description="Width configuration value"/>
-			</Arguments>
-			<Example>menuOptWidth($menuArray, $widths)</Example>
-		</Function>
-				<Argument pardef="11" description="Tab label text"/>
-			</Arguments>
-			<Example>menuAddTab($menuArray, "General")</Example>
-		</Function>
 		<Function id="1669" name="typecodeFromName" description="Gets the ware type code for a ship or station type given its name string.">
 			<Arguments>
 				<ReturnValue type="return">
@@ -9284,1031 +9208,6 @@
 				<Argument pardef="11" description="Type name string"/>
 			</Arguments>
 			<Example>$type = typecodeFromName("SS_SH_A_M3")</Example>
-		</Function>
-				<Argument pardef="7" description="Menu script name"/>
-				<Argument pardef="VARBOOLEAN" description="True to enable, false to disable"/>
-			</Arguments>
-			<Example>setShipCommandMenu($cmdSlot, "menu.my.command", true)</Example>
-		</Function>
-				<Argument pardef="7" description="Menu script name"/>
-				<Argument pardef="VARBOOLEAN" description="True to enable, false to disable"/>
-			</Arguments>
-			<Example>setWingCommandMenu($wingCmdSlot, "menu.my.command", true)</Example>
-		</Function>
-				<Argument pardef="NUMBER" description="Flags bitmask to set"/>
-			</Arguments>
-			<Example>setWareFlags(WARE.Ore, $flags)</Example>
-		</Function>
-				<Argument pardef="RACE" description="Race for whom it is illegal"/>
-				<Argument pardef="VARBOOLEAN" description="True to mark as illegal, false to mark as legal"/>
-			</Arguments>
-			<Example>setWareIllegal(WARE.SpaceFuel, RACE.Argon, true)</Example>
-		</Function>
-				<Argument pardef="VALUE" description="Key to remove"/>
-			</Arguments>
-			<Example>tableRemove($table, "myKey")</Example>
-		</Function>
-				<Argument pardef="NUMBER" description="Icon ID to set"/>
-			</Arguments>
-			<Example>menuLineoptIcon($lineOpt, $iconID)</Example>
-		</Function>
-				<Argument pardef="NUMBER" description="Packed colour code"/>
-			</Arguments>
-			<Example>menuLineoptSelectionColour($lineOpt, $color)</Example>
-		</Function>
-				<Argument pardef="NUMBER" description="Packed colour code"/>
-			</Arguments>
-			<Example>menuLineoptTextColour($lineOpt, $color)</Example>
-		</Function>
-				<Argument pardef="ARRAY" description="Array to remove the value from"/>
-			</Arguments>
-			<Example>arrayFindRemove($target, $myArray)</Example>
-		</Function>
-				<Argument pardef="RACE" description="Race to handle comm for"/>
-				<Argument pardef="7" description="Script name to invoke"/>
-				<Argument pardef="VARBOOLEAN" description="True to enable, false to disable"/>
-			</Arguments>
-			<Example>commSetGlobal(ObjClass.M3, RACE.Argon, "comm.my.handler", true)</Example>
-		</Function>
-				<Argument pardef="7" description="New script name"/>
-			</Arguments>
-			<Example>commReplaceGlobal($handlerID, "comm.new.handler")</Example>
-		</Function>
-				<Argument pardef="RACE" description="Race whose handler to remove"/>
-				<Argument pardef="7" description="Script name of the handler to remove"/>
-			</Arguments>
-			<Example>commRemoveGlobal(ObjClass.M3, RACE.Argon, "comm.my.handler")</Example>
-		</Function>
-			</Arguments>
-			<Example>commRemoveAllGlobal("comm.my.handler")</Example>
-		</Function>
-				<Argument pardef="RACE" description="Race to suppress comm for"/>
-				<Argument pardef="7" description="Script name to ignore"/>
-			</Arguments>
-			<Example>commIgnoreGlobal(ObjClass.M3, RACE.Pirate, "comm.my.handler")</Example>
-		</Function>
-				<Argument pardef="VALUE" description="Filter value"/>
-			</Arguments>
-			<Example>playerLogFilter(1, $filterValue)</Example>
-		</Function>
-				<Argument pardef="SHIPTYPE" description="Drone ship type it carries"/>
-			</Arguments>
-			<Example>registerDroneCarrier(ShipType.CarrierType, ShipType.DroneType)</Example>
-		</Function>
-			</Arguments>
-			<Example>unregisterDroneCarrier(ShipType.CarrierType)</Example>
-		</Function>
-				<Argument pardef="11" description="Hotkey display text"/>
-				<Argument pardef="VARBOOLEAN" description="True to show the hotkey label"/>
-			</Arguments>
-			<Example>menuLineoptHotkey($lineOpt, "F1", true)</Example>
-		</Function>
-				<Argument pardef="NUMBER" description="Voice page ID"/>
-				<Argument pardef="NUMBER" description="Voice text ID"/>
-			</Arguments>
-			<Example>menuLineoptVoiced($lineOpt, 17, 1000)</Example>
-		</Function>
-				<Argument pardef="NUMBER" description="Voice page ID"/>
-				<Argument pardef="NUMBER" description="Voice text ID"/>
-			</Arguments>
-			<Example>menuOptVoiced($menuArray, 17, 1000)</Example>
-		</Function>
-				<Argument pardef="11" description="Label text"/>
-				<Argument pardef="11" description="Next input field key"/>
-				<Argument pardef="VALUE" description="Default value"/>
-			</Arguments>
-			<Example>menuItemNextInput($menuArray, "Name:", "nameField", "")</Example>
-		</Function>
-				<Argument pardef="11" description="Label text"/>
-				<Argument pardef="ARRAY" description="Array of selectable values"/>
-				<Argument pardef="NUMBER" description="Currently selected index"/>
-				<Argument pardef="11" description="Value key identifier"/>
-				<Argument pardef="NUMBER" description="Column width"/>
-				<Argument pardef="VARBOOLEAN" description="True to wrap selection, false to clamp"/>
-			</Arguments>
-			<Example>menuAddValueSelectWidth($menuArray, "Option:", $opts, 0, "key", 100, false)</Example>
-		</Function>
-				<Argument pardef="11" description="Key of the entry to pre-select"/>
-			</Arguments>
-			<Example>menuOptDefaultSelect($menuArray, "myKey")</Example>
-		</Function>
-				<Argument pardef="11" description="Comm script name"/>
-				<Argument pardef="NUMBER" description="Comm page ID"/>
-				<Argument pardef="NUMBER" description="Comm text ID"/>
-				<Argument pardef="NUMBER" description="Comm flags"/>
-			</Arguments>
-			<Example>menuLineoptComm($lineOpt, "comm.script", 17, 1000, 0)</Example>
-		</Function>
-				<Argument pardef="11" description="Comm script name"/>
-				<Argument pardef="NUMBER" description="Comm page ID"/>
-				<Argument pardef="NUMBER" description="Comm text ID"/>
-				<Argument pardef="NUMBER" description="Comm flags"/>
-			</Arguments>
-			<Example>menuOptComm($menuArray, "comm.script", 17, 1000, 0)</Example>
-		</Function>
-				<Argument pardef="VALUE" description="Description value to set"/>
-			</Arguments>
-			<Example>menuLineoptDesc($lineOpt, $descValue)</Example>
-		</Function>
-				<Argument pardef="VARBOOLEAN" description="True to disable selection, false to enable"/>
-			</Arguments>
-			<Example>menuOptNoSelect($menuArray, true)</Example>
-		</Function>
-				<Argument pardef="11" description="Hotkey display text"/>
-				<Argument pardef="11" description="Hotkey action identifier"/>
-			</Arguments>
-			<Example>menuOptGlobalHotkey($menuArray, "F5", "refresh")</Example>
-		</Function>
-				<Argument pardef="WARE" description="Upgrade ware type to add"/>
-			</Arguments>
-			<Example>cmdAddAdditionalUpgrade($cmdSlot, WARE.SpeedUpgrade)</Example>
-		</Function>
-				<Argument pardef="WARE" description="Upgrade ware type to remove"/>
-			</Arguments>
-			<Example>cmdRemoveAdditionalUpgrade($cmdSlot, WARE.SpeedUpgrade)</Example>
-		</Function>
-				<Argument pardef="11" description="Requirement name/identifier"/>
-				<Argument pardef="NUMBER" description="Text page ID for the requirement label"/>
-				<Argument pardef="NUMBER" description="Text ID for the requirement label"/>
-			</Arguments>
-			<Example>cmdAddRequirement($cmdSlot, "my.requirement", 17, 1000)</Example>
-		</Function>
-				<Argument pardef="11" description="Requirement name/identifier to remove"/>
-			</Arguments>
-			<Example>cmdRemoveRequirement($cmdSlot, "my.requirement")</Example>
-		</Function>
-				<Argument pardef="11" description="Label text"/>
-				<Argument pardef="NUMBER" description="Current value"/>
-				<Argument pardef="NUMBER" description="Minimum value"/>
-				<Argument pardef="NUMBER" description="Maximum value"/>
-				<Argument pardef="NUMBER" description="Secondary value"/>
-				<Argument pardef="NUMBER" description="Secondary maximum"/>
-				<Argument pardef="11" description="Left label"/>
-				<Argument pardef="11" description="Right label"/>
-				<Argument pardef="11" description="Value key identifier"/>
-			</Arguments>
-			<Example>menuAddTradeBarExt($menuArray, "Price", 100, 0, 200, 50, 200, "Min", "Max", "priceKey")</Example>
-		</Function>
-				<Argument pardef="VALUE" description="Threat ID to expire"/>
-			</Arguments>
-			<Example>raceExpireThreat(RACE.Argon, $threatID)</Example>
-		</Function>
-				<Argument pardef="NUMBER" description="Text ID for the sector name"/>
-			</Arguments>
-			<Example>playerAddSectorName(17, 1000)</Example>
-		</Function>
-				<Argument pardef="NUMBER" description="Amount to increment by"/>
-			</Arguments>
-			<Example>statInc(1, 10)</Example>
-		</Function>
-				<Argument pardef="11" description="Line display text"/>
-				<Argument pardef="NUMBER" description="Icon ID (0 for none)"/>
-				<Argument pardef="VALUE" description="Return value when selected"/>
-				<Argument pardef="NUMBER" description="Text colour code"/>
-				<Argument pardef="VARBOOLEAN" description="True to enable, false to grey out"/>
-			</Arguments>
-			<Example>contextAddLine($ctx, "Option 1", 0, $value, 0, true)</Example>
-		</Function>
-			</Arguments>
-			<Example>contextAddSeparator($ctx)</Example>
-		</Function>
-				<Argument pardef="74" description="Table of component wares in the pack"/>
-			</Arguments>
-			<Example>addEquipmentPack(WARE.MyPack, $components)</Example>
-		</Function>
-			</Arguments>
-			<Example>removeEquipmentPack(WARE.MyPack)</Example>
-		</Function>
-			</Arguments>
-			<Example>killGlobalScript($taskID)</Example>
-		</Function>
-				<Argument pardef="NUMBER" description="Display flags/duration"/>
-			</Arguments>
-			<Example>displayNotification("Mission Complete!", 0)</Example>
-		</Function>
-				<Argument pardef="11" description="Extra option display text"/>
-			</Arguments>
-			<Example>menuAddExtraSelect($menuArray, "Advanced Options")</Example>
-		</Function>
-			</Arguments>
-			<Example>playerSetTradeRank(500)</Example>
-		</Function>
-			</Arguments>
-			<Example>playerSetFightRank(500)</Example>
-		</Function>
-			</Arguments>
-			<Example>playerAddTradeRank(100)</Example>
-		</Function>
-			</Arguments>
-			<Example>playerAddFightRank(100)</Example>
-		</Function>
-				<Argument pardef="11" description="Sub-menu label text"/>
-				<Argument pardef="NUMBER" description="Icon ID (0 for none)"/>
-				<Argument pardef="VARBOOLEAN" description="True to enable, false to grey out"/>
-			</Arguments>
-			<Example>contextAddSubMenu($ctx, "More Options", 0, true)</Example>
-		</Function>
-			</Arguments>
-			<Example>contextEndSubMenu($ctx)</Example>
-		</Function>
-				<Argument pardef="11" description="Title text to display"/>
-			</Arguments>
-			<Example>menuOptTitle($menuArray, "Select Target")</Example>
-		</Function>
-				<Argument pardef="OBJECTCLASS" description="Ship class to configure boarding for"/>
-				<Argument pardef="NUMBER" description="Attack skill base"/>
-				<Argument pardef="NUMBER" description="Attack skill variance"/>
-				<Argument pardef="NUMBER" description="Defence skill base"/>
-				<Argument pardef="NUMBER" description="Defence skill variance"/>
-				<Argument pardef="NUMBER" description="Speed base"/>
-				<Argument pardef="NUMBER" description="Speed variance"/>
-				<Argument pardef="NUMBER" description="Morale factor"/>
-				<Argument pardef="VARBOOLEAN" description="True to apply recursively to subclasses"/>
-			</Arguments>
-			<Example>boardingSetRaceClass(RACE.Argon, ObjClass.M1, 50, 10, 40, 10, 3, 5, 80, false)</Example>
-		</Function>
-				<Argument pardef="NUMBER" description="Attack skill base"/>
-				<Argument pardef="NUMBER" description="Attack skill variance"/>
-				<Argument pardef="NUMBER" description="Defence skill base"/>
-				<Argument pardef="NUMBER" description="Defence skill variance"/>
-				<Argument pardef="NUMBER" description="Speed base"/>
-				<Argument pardef="NUMBER" description="Speed variance"/>
-				<Argument pardef="NUMBER" description="Morale factor"/>
-				<Argument pardef="VARBOOLEAN" description="True to apply recursively to subclasses"/>
-			</Arguments>
-			<Example>boardingSetShipType(ShipType.M1, 50, 10, 40, 10, 3, 5, 80, false)</Example>
-		</Function>
-				<Argument pardef="OBJECTCLASS" description="Ship class to remove boarding config for"/>
-			</Arguments>
-			<Example>boardingRemoveRaceClass(RACE.Argon, ObjClass.M1)</Example>
-		</Function>
-			</Arguments>
-			<Example>boardingRemoveShipType(ShipType.M1)</Example>
-		</Function>
-				<Argument pardef="OBJECTCLASS" description="Ship class to configure"/>
-				<Argument pardef="NUMBER" description="Parameter 1"/>
-				<Argument pardef="NUMBER" description="Parameter 2"/>
-				<Argument pardef="NUMBER" description="Parameter 3"/>
-				<Argument pardef="NUMBER" description="Parameter 4"/>
-			</Arguments>
-			<Example>boardingSetRaceClass2(RACE.Argon, ObjClass.M1, 10, 20, 30, 40)</Example>
-		</Function>
-				<Argument pardef="NUMBER" description="Attack modifier"/>
-				<Argument pardef="NUMBER" description="Attack variance"/>
-				<Argument pardef="NUMBER" description="Defence modifier"/>
-				<Argument pardef="NUMBER" description="Defence variance"/>
-				<Argument pardef="NUMBER" description="Speed modifier"/>
-				<Argument pardef="NUMBER" description="Speed variance"/>
-				<Argument pardef="NUMBER" description="Morale modifier"/>
-				<Argument pardef="VARBOOLEAN" description="True to apply recursively"/>
-			</Arguments>
-			<Example>boardingSetShipType2(ShipType.M1, 5, 2, 5, 2, 1, 1, 10, false)</Example>
-		</Function>
-			</Arguments>
-			<Example>playerSetName("Commander")</Example>
-		</Function>
-				<Argument pardef="VARBOOLEAN" description="True to prevent kill, false to allow normal close"/>
-			</Arguments>
-			<Example>menuOptPreventKill($menuArray, true)</Example>
-		</Function>
-				<Argument pardef="NUMBER" description="Log entry index to delete"/>
-			</Arguments>
-			<Example>dslogDelete(ShipType.M3, 0)</Example>
-		</Function>
-			</Arguments>
-			<Example>raceSetBlacklistType(1)</Example>
-		</Function>
-				<Argument pardef="NUMBER" description="Blacklist value to set"/>
-			</Arguments>
-			<Example>raceSetBlacklist(RACE.Pirate, 1)</Example>
-		</Function>
-			</Arguments>
-			<Example>interruptWait($interruptID)</Example>
-		</Function>
-				<Argument pardef="NUMBER" description="Text page ID"/>
-				<Argument pardef="NUMBER" description="Text ID"/>
-				<Argument pardef="VARBOOLEAN" description="True to hide until unlocked"/>
-				<Argument pardef="NUMBER" description="Progress amount required to unlock"/>
-			</Arguments>
-			<Example>achRegisterProgress("my.progress.ach", 17, 1001, false, 100)</Example>
-		</Function>
-			</Arguments>
-			<Example>achUnlock("my.achievement")</Example>
-		</Function>
-				<Argument pardef="NUMBER" description="Progress value to set"/>
-			</Arguments>
-			<Example>achSetProgress("my.progress.ach", 50)</Example>
-		</Function>
-			</Arguments>
-			<Example>achRemove("my.achievement")</Example>
-		</Function>
-				<Argument pardef="NUMBER" description="Amount to increment progress by"/>
-			</Arguments>
-			<Example>achIncProgress("my.progress.ach", 10)</Example>
-		</Function>
-			</Arguments>
-			<Example>achReset("my.progress.ach")</Example>
-		</Function>
-				<Argument pardef="NUMBER" description="Help text page ID"/>
-				<Argument pardef="NUMBER" description="Help text ID"/>
-				<Argument pardef="NUMBER" description="Icon/category ID"/>
-				<Argument pardef="NUMBER" description="Sort order priority"/>
-			</Arguments>
-			<Example>encyclopediaAddHelp("my.help.entry", 17, 2000, 1, 100)</Example>
-		</Function>
-			</Arguments>
-			<Example>propertyRemove($groupID)</Example>
-		</Function>
-				<Argument pardef="ARRAY" description="Array whose elements to append"/>
-			</Arguments>
-			<Example>arrayAppendArray($myArray, $otherArray)</Example>
-		</Function>
-			</Arguments>
-			<Example>playerGetCanTrainingBoard(true)</Example>
-		</Function>
-			</Arguments>
-			<Example>playerSetCanTrainingBoard(true)</Example>
-		</Function>
-			</Arguments>
-			<Example>playerActivateSETA(true)</Example>
-		</Function>
-				<Argument pardef="VALUE" description="Value whose abbreviation to remove"/>
-			</Arguments>
-			<Example>abbrevRemove(1, $value)</Example>
-		</Function>
-			</Arguments>
-			<Example>playerAddFightRankFromObject($destroyedShip)</Example>
-		</Function>
-			</Arguments>
-			<Example>raceGroupedNotoriety($notoTable)</Example>
-		</Function>
-				<Argument pardef="NUMBER" description="Factory ID to set"/>
-			</Arguments>
-			<Example>godSetProposedFid($key, $fid)</Example>
-		</Function>
-				<Argument pardef="NUMBER" description="Efficiency value to set"/>
-			</Arguments>
-			<Example>godSetProposedEff($key, 100)</Example>
-		</Function>
-				<Argument pardef="NUMBER" description="Override name text ID"/>
-			</Arguments>
-			<Example>godSetProposedOverrideName($key, 1000)</Example>
-		</Function>
-			</Arguments>
-		</Function>
-			</Arguments>
-		</Function>
-			</Arguments>
-		</Function>
-				<Argument pardef="VARBOOLEAN" description="True to remove the header bar, false to restore it"/>
-			</Arguments>
-		</Function>
-				<Argument pardef="NUMBER" description="Tab index to activate (0-based)"/>
-			</Arguments>
-		</Function>
-				<Argument pardef="NUMBER" description="Context value to attach"/>
-			</Arguments>
-		</Function>
-			</Arguments>
-		</Function>
-			</Arguments>
-		</Function>
-			</Arguments>
-		</Function>
-			</Arguments>
-		</Function>
-				<Argument pardef="OBJECTCLASS" description="Object class this info script applies to"/>
-				<Argument pardef="7" description="Script name to invoke for info panel content"/>
-			</Arguments>
-		</Function>
-				<Argument pardef="OBJECTCLASS" description="Object class this info script applies to"/>
-				<Argument pardef="11" description="Script display name to invoke for info panel content"/>
-			</Arguments>
-		</Function>
-			</Arguments>
-		</Function>
-				<Argument pardef="11" description="Label text"/>
-				<Argument pardef="NUMBER" description="Current price value"/>
-				<Argument pardef="NUMBER" description="Minimum price"/>
-				<Argument pardef="NUMBER" description="Maximum price"/>
-				<Argument pardef="11" description="Value key identifier string"/>
-			</Arguments>
-		</Function>
-			</Arguments>
-		</Function>
-			</Arguments>
-		</Function>
-			</Arguments>
-		</Function>
-				<Argument pardef="VARBOOLEAN" description="True to set the flag, false to clear it"/>
-			</Arguments>
-		</Function>
-				<Argument pardef="RACE" description="Race to activate the sector for"/>
-			</Arguments>
-		</Function>
-			</Arguments>
-		</Function>
-				<Argument pardef="72" description="Agent command for the tutorial"/>
-				<Argument pardef="NUMBER" description="Number of task slots required"/>
-				<Argument pardef="NUMBER" description="Influence cost of the tutorial mission"/>
-			</Arguments>
-		</Function>
-			</Arguments>
-		</Function>
-			</Arguments>
-		</Function>
-				<Argument pardef="7" description="Script name to run on installation"/>
-				<Argument pardef="NUMBER" description="Task flags for the install script"/>
-			</Arguments>
-		</Function>
-				<Argument pardef="11" description="Script display name to run on installation"/>
-				<Argument pardef="NUMBER" description="Task flags for the install script"/>
-			</Arguments>
-		</Function>
-				<Argument pardef="NUMBER" description="Graph type ID"/>
-				<Argument pardef="NUMBER" description="Text page ID for the graph label"/>
-				<Argument pardef="NUMBER" description="Text ID for the graph label"/>
-				<Argument pardef="NUMBER" description="Colour code for the graph line"/>
-				<Argument pardef="NUMBER" description="Update interval in ms"/>
-			</Arguments>
-		</Function>
-				<Argument pardef="7" description="Script name for the graph data provider"/>
-				<Argument pardef="NUMBER" description="Graph type ID"/>
-				<Argument pardef="NUMBER" description="Text page ID for the graph label"/>
-				<Argument pardef="NUMBER" description="Text ID for the graph label"/>
-				<Argument pardef="NUMBER" description="Colour code"/>
-				<Argument pardef="NUMBER" description="Update interval in ms"/>
-			</Arguments>
-		</Function>
-				<Argument pardef="VARBOOLEAN" description="True to fire an escape event on Escape key, false to close normally"/>
-			</Arguments>
-		</Function>
-				<Argument pardef="NUMBER" description="Amount purchased"/>
-				<Argument pardef="NUMBER" description="Price paid per unit"/>
-			</Arguments>
-		</Function>
-				<Argument pardef="NUMBER" description="Amount sold"/>
-				<Argument pardef="NUMBER" description="Price received per unit"/>
-			</Arguments>
-		</Function>
-				<Argument pardef="STATIONSHIP" description="Station or ship the transaction involves"/>
-				<Argument pardef="NUMBER" description="Amount of credits (positive = received, negative = spent)"/>
-				<Argument pardef="NUMBER" description="Transaction subtype flags"/>
-				<Argument pardef="VALUE" description="Extra data value 1"/>
-				<Argument pardef="VALUE" description="Extra data value 2"/>
-				<Argument pardef="VALUE" description="Extra data value 3"/>
-				<Argument pardef="VALUE" description="Extra data value 4"/>
-				<Argument pardef="VALUE" description="Extra data value 5"/>
-			</Arguments>
-		</Function>
-				<Argument pardef="STATIONSHIP" description="Station or ship the transaction involves"/>
-				<Argument pardef="NUMBER" description="Credit amount"/>
-				<Argument pardef="NUMBER" description="Transaction subtype flags"/>
-				<Argument pardef="VALUE" description="Extra data value 1"/>
-				<Argument pardef="VALUE" description="Extra data value 2"/>
-				<Argument pardef="VALUE" description="Extra data value 3"/>
-				<Argument pardef="VALUE" description="Extra data value 4"/>
-				<Argument pardef="VALUE" description="Extra data value 5"/>
-			</Arguments>
-		</Function>
-				<Argument pardef="11" description="Sort key identifier string"/>
-				<Argument pardef="11" description="Heading label text"/>
-				<Argument pardef="VARBOOLEAN" description="True to sort ascending initially, false for descending"/>
-			</Arguments>
-		</Function>
-				<Argument pardef="NUMBER" description="Info override mode (0=default, 1=override with selected item info)"/>
-			</Arguments>
-		</Function>
-				<Argument pardef="VARBOOLEAN" description="True to place the info panel at the bottom, false for default"/>
-			</Arguments>
-		</Function>
-				<Argument pardef="NUMBER" description="Text page ID for the info text"/>
-				<Argument pardef="NUMBER" description="Text ID for the info text"/>
-			</Arguments>
-		</Function>
-				<Argument pardef="11" description="Article title text"/>
-				<Argument pardef="NUMBER" description="Sort order priority"/>
-				<Argument pardef="VARBOOLEAN" description="True to mark as already read, false as unread"/>
-				<Argument pardef="VARBOOLEAN" description="True to notify the player, false to add silently"/>
-			</Arguments>
-		</Function>
-				<Argument pardef="OBJECTCLASS" description="Class of drones to issue the command to"/>
-			</Arguments>
-		</Function>
-				<Argument pardef="NUMBER" description="Text page ID for the label"/>
-				<Argument pardef="NUMBER" description="Text ID for the label"/>
-				<Argument pardef="NUMBER" description="Icon ID"/>
-				<Argument pardef="7" description="Script name to invoke when clicked"/>
-			</Arguments>
-		</Function>
-				<Argument pardef="NUMBER" description="Text page ID for the label"/>
-				<Argument pardef="NUMBER" description="Text ID for the label"/>
-				<Argument pardef="NUMBER" description="Icon ID"/>
-				<Argument pardef="11" description="Script display name to invoke when clicked"/>
-			</Arguments>
-		</Function>
-			</Arguments>
-		</Function>
-				<Argument pardef="NUMBER" description="Text page ID for the label"/>
-				<Argument pardef="NUMBER" description="Text ID for the label"/>
-				<Argument pardef="NUMBER" description="Icon ID"/>
-				<Argument pardef="7" description="Script name to invoke when clicked"/>
-			</Arguments>
-		</Function>
-				<Argument pardef="NUMBER" description="Text page ID for the label"/>
-				<Argument pardef="NUMBER" description="Text ID for the label"/>
-				<Argument pardef="NUMBER" description="Icon ID"/>
-				<Argument pardef="11" description="Script display name to invoke when clicked"/>
-			</Arguments>
-		</Function>
-			</Arguments>
-		</Function>
-				<Argument pardef="OBJECTCLASS" description="Object class this entry applies to"/>
-				<Argument pardef="NUMBER" description="Text page ID for the label"/>
-				<Argument pardef="NUMBER" description="Text ID for the label"/>
-				<Argument pardef="NUMBER" description="Icon ID"/>
-				<Argument pardef="7" description="Script name to invoke when selected"/>
-			</Arguments>
-		</Function>
-				<Argument pardef="OBJECTCLASS" description="Object class this entry applies to"/>
-				<Argument pardef="NUMBER" description="Text page ID for the label"/>
-				<Argument pardef="NUMBER" description="Text ID for the label"/>
-				<Argument pardef="NUMBER" description="Icon ID"/>
-				<Argument pardef="11" description="Script display name to invoke when selected"/>
-			</Arguments>
-		</Function>
-			</Arguments>
-		</Function>
-				<Argument pardef="11" description="Label text"/>
-				<Argument pardef="NUMBER" description="Current sell price"/>
-				<Argument pardef="NUMBER" description="Average price"/>
-				<Argument pardef="NUMBER" description="Min price"/>
-				<Argument pardef="NUMBER" description="Max price"/>
-				<Argument pardef="NUMBER" description="Available stock"/>
-				<Argument pardef="11" description="Left label text"/>
-				<Argument pardef="11" description="Right label text"/>
-				<Argument pardef="11" description="Value key identifier string"/>
-			</Arguments>
-		</Function>
-				<Argument pardef="11" description="Label text"/>
-				<Argument pardef="NUMBER" description="Current value"/>
-				<Argument pardef="NUMBER" description="Minimum value"/>
-				<Argument pardef="NUMBER" description="Maximum value"/>
-				<Argument pardef="NUMBER" description="Bar colour code"/>
-				<Argument pardef="NUMBER" description="Marker value position"/>
-				<Argument pardef="11" description="Value key identifier string"/>
-			</Arguments>
-		</Function>
-				<Argument pardef="OBJECTCLASS" description="Object class this entry applies to"/>
-				<Argument pardef="7" description="Script name to open as the settings menu"/>
-			</Arguments>
-		</Function>
-				<Argument pardef="OBJECTCLASS" description="Object class this entry applies to"/>
-				<Argument pardef="11" description="Script display name to open as the settings menu"/>
-			</Arguments>
-		</Function>
-			</Arguments>
-		</Function>
-				<Argument pardef="VARBOOLEAN" description="True to mark as seen, false to mark as unseen"/>
-			</Arguments>
-		</Function>
-				<Argument pardef="VARBOOLEAN" description="True to mark as seen, false to mark as unseen"/>
-			</Arguments>
-		</Function>
-				<Argument pardef="VARBOOLEAN" description="True to mark as seen, false as unseen"/>
-			</Arguments>
-		</Function>
-				<Argument pardef="VARBOOLEAN" description="True to mark as seen, false as unseen"/>
-			</Arguments>
-		</Function>
-				<Argument pardef="NUMBER" description="Duration in milliseconds"/>
-				<Argument pardef="NUMBER" description="Timer display flags"/>
-				<Argument pardef="7" description="Script name to call when the timer expires"/>
-				<Argument pardef="11" description="Callback parameter string"/>
-			</Arguments>
-		</Function>
-				<Argument pardef="NUMBER" description="Duration in milliseconds"/>
-				<Argument pardef="NUMBER" description="Timer display flags"/>
-				<Argument pardef="11" description="Script display name to call when the timer expires"/>
-				<Argument pardef="11" description="Callback parameter string"/>
-			</Arguments>
-		</Function>
-				<Argument pardef="ARRAY" description="Side panel menu array to display"/>
-			</Arguments>
-		</Function>
-				<Argument pardef="ARRAY" description="Side panel menu array to display for the selected line"/>
-			</Arguments>
-		</Function>
-				<Argument pardef="NUMBER" description="Text ID for the hyperlink anchor"/>
-				<Argument pardef="11" description="Script display name to invoke when the hyperlink is clicked"/>
-			</Arguments>
-		</Function>
-				<Argument pardef="NUMBER" description="Text ID of the hyperlink to unregister"/>
-			</Arguments>
-		</Function>
-				<Argument pardef="NUMBER" description="Override text page ID"/>
-				<Argument pardef="NUMBER" description="Override text ID"/>
-			</Arguments>
-		</Function>
-			</Arguments>
-		</Function>
-				<Argument pardef="11" description="Article title text"/>
-				<Argument pardef="NUMBER" description="Sort order priority"/>
-				<Argument pardef="VARBOOLEAN" description="True to mark as already read"/>
-				<Argument pardef="VARBOOLEAN" description="True to notify the player"/>
-			</Arguments>
-		</Function>
-				<Argument pardef="11" description="Article title text"/>
-				<Argument pardef="NUMBER" description="Sort order priority"/>
-				<Argument pardef="VARBOOLEAN" description="True to mark as already read"/>
-				<Argument pardef="VARBOOLEAN" description="True to notify the player"/>
-			</Arguments>
-		</Function>
-			</Arguments>
-		</Function>
-			</Arguments>
-		</Function>
-				<Argument pardef="NUMBER" description="Script priority"/>
-				<Argument pardef="NUMBER" description="Task flags"/>
-				<Argument pardef="VARBOOLEAN" description="True to run once at startup, false for persistent"/>
-			</Arguments>
-		</Function>
-				<Argument pardef="NUMBER" description="Script priority"/>
-				<Argument pardef="NUMBER" description="Task flags"/>
-				<Argument pardef="VARBOOLEAN" description="True to run once at startup, false for persistent"/>
-			</Arguments>
-		</Function>
-			</Arguments>
-		</Function>
-			</Arguments>
-		</Function>
-			</Arguments>
-		</Function>
-			</Arguments>
-		</Function>
-			</Arguments>
-		</Function>
-			</Arguments>
-		</Function>
-			</Arguments>
-		</Function>
-			</Arguments>
-		</Function>
-			</Arguments>
-		</Function>
-				<Argument pardef="WARE" description="Wing upgrade ware type to add"/>
-			</Arguments>
-		</Function>
-				<Argument pardef="WARE" description="Wing upgrade ware type to remove"/>
-			</Arguments>
-		</Function>
-				<Argument pardef="11" description="Requirement identifier string"/>
-				<Argument pardef="NUMBER" description="Text page ID for the requirement label"/>
-				<Argument pardef="NUMBER" description="Text ID for the requirement label"/>
-			</Arguments>
-		</Function>
-				<Argument pardef="11" description="Requirement identifier string to remove"/>
-			</Arguments>
-		</Function>
-			</Arguments>
-		</Function>
-			</Arguments>
-		</Function>
-			</Arguments>
-		</Function>
-			</Arguments>
-		</Function>
-			</Arguments>
-		</Function>
-			</Arguments>
-		</Function>
-			</Arguments>
-		</Function>
-				<Argument pardef="11" description="Data section/key to write"/>
-				<Argument pardef="11" description="Data value to write"/>
-			</Arguments>
-		</Function>
-				<Argument pardef="7" description="Script name to invoke when the event fires"/>
-			</Arguments>
-		</Function>
-				<Argument pardef="11" description="Script display name to invoke when the event fires"/>
-			</Arguments>
-		</Function>
-				<Argument pardef="VALUE" description="Event data value 1"/>
-				<Argument pardef="VALUE" description="Event data value 2"/>
-				<Argument pardef="VALUE" description="Event data value 3"/>
-			</Arguments>
-		</Function>
-			</Arguments>
-		</Function>
-			</Arguments>
-		</Function>
-				<Argument pardef="7" description="Script name of the listener to remove"/>
-			</Arguments>
-		</Function>
-				<Argument pardef="11" description="Script display name of the listener to remove"/>
-			</Arguments>
-		</Function>
-			</Arguments>
-		</Function>
-			</Arguments>
-		</Function>
-			</Arguments>
-		</Function>
-			</Arguments>
-		</Function>
-				<Argument pardef="VARBOOLEAN" description="True to lock, false to unlock"/>
-			</Arguments>
-		</Function>
-			</Arguments>
-		</Function>
-				<Argument pardef="NUMBER" description="Flags bitmask to assign"/>
-			</Arguments>
-		</Function>
-				<Argument pardef="NUMBER" description="Flags bitmask to add"/>
-			</Arguments>
-		</Function>
-				<Argument pardef="NUMBER" description="Flags bitmask to remove"/>
-			</Arguments>
-		</Function>
-			</Arguments>
-		</Function>
-			</Arguments>
-		</Function>
-			</Arguments>
-		</Function>
-			</Arguments>
-		</Function>
-			</Arguments>
-		</Function>
-			</Arguments>
-		</Function>
-			</Arguments>
-		</Function>
-			</Arguments>
-		</Function>
-			</Arguments>
-		</Function>
-			</Arguments>
-		</Function>
-			</Arguments>
-		</Function>
-			</Arguments>
-		</Function>
-			</Arguments>
-		</Function>
-			</Arguments>
-		</Function>
-			</Arguments>
-		</Function>
-			</Arguments>
-		</Function>
-			</Arguments>
-		</Function>
-			</Arguments>
-		</Function>
-			</Arguments>
-		</Function>
-				<Argument pardef="VARBOOLEAN" description="True to enable dynamic notoriety scaling, false to disable"/>
-			</Arguments>
-		</Function>
-				<Argument pardef="ARRAY" description="Array of override order parameters"/>
-			</Arguments>
-		</Function>
-			</Arguments>
-		</Function>
-				<Argument pardef="NUMBER" description="Text page ID for the sector name"/>
-				<Argument pardef="NUMBER" description="Text ID for the sector name"/>
-			</Arguments>
-		</Function>
-			</Arguments>
-		</Function>
-				<Argument pardef="WARE" description="Licence ware type required to trade with this race"/>
-			</Arguments>
-		</Function>
-				<Argument pardef="RACE" description="Target race that receives linked notoriety changes"/>
-			</Arguments>
-		</Function>
-				<Argument pardef="RACE" description="Target race to unlink"/>
-			</Arguments>
-		</Function>
-				<Argument pardef="NUMBER" description="Text ID for the welcome message"/>
-			</Arguments>
-		</Function>
-				<Argument pardef="NUMBER" description="New voice text file ID"/>
-			</Arguments>
-		</Function>
-				<Argument pardef="NUMBER" description="Text page ID for rank titles"/>
-			</Arguments>
-		</Function>
-				<Argument pardef="11" description="Bonus identifier string to cancel"/>
-			</Arguments>
-		</Function>
-				<Argument pardef="VARSECTOR" description="Sector to set as the homeworld"/>
-			</Arguments>
-		</Function>
-				<Argument pardef="RACE" description="Race whose relationship scale to use"/>
-				<Argument pardef="NUMBER" description="Raw notoriety value to add (bypasses all caps and linking)"/>
-			</Arguments>
-		</Function>
-			</Arguments>
-		</Function>
-				<Argument pardef="NUMBER" description="Increment amount"/>
-				<Argument pardef="VARBOOLEAN" description="True to apply formatted output, false for raw increment"/>
-			</Arguments>
-		</Function>
-				<Argument pardef="OBJECTCLASS" description="Object class this entry applies to"/>
-				<Argument pardef="NUMBER" description="Text page ID for the label"/>
-				<Argument pardef="NUMBER" description="Text ID for the label"/>
-				<Argument pardef="NUMBER" description="Icon ID"/>
-				<Argument pardef="11" description="Script display name to invoke"/>
-				<Argument pardef="NUMBER" description="Display priority"/>
-			</Arguments>
-		</Function>
-			</Arguments>
-		</Function>
-				<ReturnValue type="if">
-					<ReturnValue>DATATYPE_INT</ReturnValue>
-				</ReturnValue>
-			</Arguments>
-		</Function>
-				<ReturnValue type="if">
-					<ReturnValue>DATATYPE_INT</ReturnValue>
-				</ReturnValue>
-			</Arguments>
-		</Function>
-				<ReturnValue type="if">
-					<ReturnValue>DATATYPE_INT</ReturnValue>
-				</ReturnValue>
-			</Arguments>
-		</Function>
-			</Arguments>
-		</Function>
-				<ReturnValue type="if">
-					<ReturnValue>DATATYPE_INT</ReturnValue>
-				</ReturnValue>
-			</Arguments>
-		</Function>
-				<ReturnValue type="if">
-					<ReturnValue>DATATYPE_INT</ReturnValue>
-				</ReturnValue>
-			</Arguments>
-		</Function>
-				<ReturnValue type="if">
-					<ReturnValue>DATATYPE_INT</ReturnValue>
-				</ReturnValue>
-			</Arguments>
-		</Function>
-				<ReturnValue type="if">
-					<ReturnValue>DATATYPE_INT</ReturnValue>
-				</ReturnValue>
-			</Arguments>
-		</Function>
-				<ReturnValue type="if">
-					<ReturnValue>DATATYPE_INT</ReturnValue>
-				</ReturnValue>
-			</Arguments>
-		</Function>
-				<ReturnValue type="if">
-					<ReturnValue>DATATYPE_INT</ReturnValue>
-				</ReturnValue>
-			</Arguments>
-		</Function>
-				<ReturnValue type="if">
-					<ReturnValue>DATATYPE_INT</ReturnValue>
-				</ReturnValue>
-			</Arguments>
-		</Function>
-				<ReturnValue type="if">
-					<ReturnValue>DATATYPE_INT</ReturnValue>
-				</ReturnValue>
-			</Arguments>
-		</Function>
-				<ReturnValue type="if">
-					<ReturnValue>DATATYPE_INT</ReturnValue>
-				</ReturnValue>
-			</Arguments>
-		</Function>
-				<ReturnValue type="if">
-					<ReturnValue>DATATYPE_INT</ReturnValue>
-				</ReturnValue>
-			</Arguments>
-		</Function>
-				<ReturnValue type="if">
-					<ReturnValue>DATATYPE_INT</ReturnValue>
-				</ReturnValue>
-			</Arguments>
-		</Function>
-				<ReturnValue type="if">
-					<ReturnValue>DATATYPE_INT</ReturnValue>
-				</ReturnValue>
-			</Arguments>
-		</Function>
-				<Argument pardef="NUMBER" description="Event priority"/>
-			</Arguments>
-		</Function>
-			</Arguments>
-		</Function>
-				<Argument pardef="NUMBER" description="Event priority"/>
-			</Arguments>
-		</Function>
-			</Arguments>
-		</Function>
-				<Argument pardef="SHIPTYPE" description="Ship type this upgrade can be applied to"/>
-			</Arguments>
-		</Function>
-				<Argument pardef="SHIPTYPE" description="Ship type this upgrade applies to"/>
-				<Argument pardef="89" description="Command upgrade associated with this drone"/>
-			</Arguments>
-		</Function>
-			</Arguments>
-		</Function>
-				<Argument pardef="VALUE" description="Log entry value or data"/>
-			</Arguments>
-		</Function>
-				<Argument pardef="7" description="Script name to invoke when the ware is deployed"/>
-			</Arguments>
-		</Function>
-				<Argument pardef="11" description="Script display name to invoke on deployment"/>
-			</Arguments>
-		</Function>
-			</Arguments>
-		</Function>
-				<Argument pardef="NUMBER" description="Text page ID"/>
-				<Argument pardef="NUMBER" description="Text ID"/>
-				<Argument pardef="ARRAY" description="Array of selectable option values"/>
-				<Argument pardef="NUMBER" description="Display flags"/>
-				<Argument pardef="7" description="Callback script name"/>
-			</Arguments>
-		</Function>
-			</Arguments>
-		</Function>
-				<Argument pardef="NUMBER" description="Value index to select"/>
-			</Arguments>
-		</Function>
-				<Argument pardef="NUMBER" description="Text page ID"/>
-				<Argument pardef="NUMBER" description="Text ID"/>
-				<Argument pardef="ARRAY" description="Array of selectable option values"/>
-				<Argument pardef="NUMBER" description="Display flags"/>
-				<Argument pardef="11" description="Callback script display name"/>
-			</Arguments>
-		</Function>
-				<Argument pardef="7" description="Script name to invoke for the info panel"/>
-				<Argument pardef="NUMBER" description="Display priority"/>
-			</Arguments>
-		</Function>
-				<Argument pardef="11" description="Script display name to invoke"/>
-				<Argument pardef="NUMBER" description="Display priority"/>
-			</Arguments>
-		</Function>
-				<Argument pardef="7" description="Script name of the info menu to remove"/>
-			</Arguments>
-		</Function>
-				<Argument pardef="11" description="Script display name to remove"/>
-			</Arguments>
-		</Function>
-			</Arguments>
-		</Function>
-				<Argument pardef="RACE" description="Race to restrict the laser to"/>
-			</Arguments>
-		</Function>
-				<Argument pardef="RACE" description="Race restriction to remove"/>
-			</Arguments>
-		</Function>
-			</Arguments>
-		</Function>
-				<Argument pardef="NUMBER" description="Text page ID for rank name"/>
-				<Argument pardef="NUMBER" description="Text ID for rank name"/>
-				<Argument pardef="NUMBER" description="Rank threshold value (points needed)"/>
-				<Argument pardef="NUMBER" description="Max rank points"/>
-				<Argument pardef="NUMBER" description="Rank category flags"/>
-			</Arguments>
-		</Function>
-				<Argument pardef="11" description="Rank name string"/>
-				<Argument pardef="11" description="Rank title string"/>
-				<Argument pardef="NUMBER" description="Rank threshold value (points needed)"/>
-			</Arguments>
-		</Function>
-			</Arguments>
-		</Function>
-				<Argument pardef="11" description="Formatted info text string"/>
-			</Arguments>
-		</Function>
-				<Argument pardef="NUMBER" description="Maximum number of simultaneously selectable items"/>
-			</Arguments>
-		</Function>
-				<Argument pardef="RACE" description="Race to set as the primary maker"/>
-			</Arguments>
-		</Function>
-				<Argument pardef="RACE" description="Race to set as the secondary maker"/>
-			</Arguments>
-		</Function>
-			</Arguments>
-		</Function>
-			</Arguments>
-		</Function>
-				<Argument pardef="NUMBER" description="Price multiplier (e.g. 200 = twice the normal price)"/>
-			</Arguments>
 		</Function>
 </Functions>
 	<Properties>
@@ -10327,7 +9226,6 @@
 		<Property name="missileReload" description="The ships current missile reload time" getter="550" setter="552"/>
 		<Property name="wantedCount" description="The ships wanted ware count" getter="651" setter="649"/>
 		<Property name="wantedWare" description="The ships wanted ware type" getter="652" setter="650"/>
-		<Property name="npcTrade" description="If the station has NPC trading" getter="665" setter="2711"/>
 		<Property name="owner" description="The objects owner race" getter="701" setter="1030"/>
 		<Property name="homebase" description="The ships homebase (station or carrier)" getter="704" setter="713"/>
 		<Property name="serial" description="The stations serial code" getter="708" setter="1043"/>
@@ -10350,159 +9248,70 @@
 		<Property name="autoJumpMinRange" description="The minimum jump range threshold for auto-jump" getter="1364" setter="1365"/>
 		<Property name="emergencyJumpActive" description="Whether emergency jump is enabled for the ship" getter="1366" setter="1367"/>
 		<Property name="emergencyJumpThreshold" description="The shield percentage threshold that triggers emergency jump" getter="1368" setter="1369"/>
-		<Property name="alwaysBail" description="Whether the ship always bails when shields are depleted" getter="2061" setter="2060"/>
 		<Property name="ammoResupply" description="Whether the ship restocks ammunition at homebase" getter="1377" setter="1379"/>
 		<Property name="asteroidScanned" description="Whether the asteroid has been scanned" getter="1198" setter="1199"/>
-		<Property name="attackedResponse" description="How the ship responds when attacked (0=normal, 1=flee, 2=ignore)" getter="2653" setter="2654"/>
-		<Property name="autoSwapAllowed" description="Whether automatic ship swapping is allowed for this ship" getter="3018" setter="3019"/>
-		<Property name="avgSpeed" description="Average speed tracking for this ship" getter="2438" setter="2437"/>
-		<Property name="boardingEnabled" description="Whether boarding operations are enabled for this ship" getter="1812" setter="1814"/>
-		<Property name="boardingTutorial" description="Whether the boarding tutorial mode is active for this ship" getter="2992" setter="2993"/>
-		<Property name="captureDisabled" description="Whether ship capture is disabled" getter="1811" setter="1813"/>
-		<Property name="cargoVisible" description="Whether the ship cargo is visible to scanners" getter="1821" setter="3027"/>
-		<Property name="commandOverride0" description="The first command override script name for the ship" getter="2185" setter="2183"/>
-		<Property name="commandOverride1" description="The second command override script name for the ship" getter="2186" setter="2184"/>
-		<Property name="disableSell" description="Whether selling is disabled for this ship" getter="2076" setter="2075"/>
-		<Property name="disrupted" description="Whether this object is disrupted (e.g. by a disruptor weapon)" getter="1949" setter="1950"/>
-		<Property name="dockStorageFactor" description="The default storage factor for this dock/station" getter="2099" setter="2101"/>
-		<Property name="dockingDisabled" description="Whether docking is disabled at this station" getter="2699" setter="2700"/>
-		<Property name="dropFreightDisabled" description="Whether dropping freight is disabled for this ship" getter="1824" setter="1825"/>
-		<Property name="fightSkillRank" description="The fight skill rank of the ship pilot" getter="2023" setter="2021"/>
-		<Property name="globalSectorCombatReportEnabled" description="Whether global sector combat reporting is enabled for this station" getter="2007" setter="2008"/>
-		<Property name="globalTradeReportEnabled" description="Whether global trade reporting is enabled for this station" getter="2005" setter="2006"/>
-		<Property name="gunsDisabled" description="Whether guns are disabled on this ship" getter="1801" setter="1802"/>
-		<Property name="hiddenProperty" description="Whether this object has the hidden property flag set" getter="1829" setter="1830"/>
-		<Property name="hideIllegalWares" description="Whether this ship hides illegal wares from scanner detection" getter="2063" setter="2062"/>
-		<Property name="highlighted" description="Whether this ship is currently highlighted in the HUD" getter="3039" setter="3040"/>
-		<Property name="hired" description="Whether this ship is hired by the player" getter="1064" setter="2018"/>
-		<Property name="ignoreBlacklist" description="Whether this ship ignores the sector/race blacklist" getter="2622" setter="2623"/>
-		<Property name="laserGroup" description="The laser group ID for the specified laser slot" getter="3045" setter="3046"/>
-		<Property name="managed" description="Whether this ship is in station manager managed mode" getter="2215" setter="2214"/>
-		<Property name="managedHomebase" description="Whether this ship uses the station manager homebase system" getter="2772" setter="2773"/>
-		<Property name="marineTrainingFlags" description="The marine training configuration flags for this station" getter="2374" setter="2375"/>
-		<Property name="maxMarines" description="The maximum number of marines this ship can carry" getter="1427" setter="2999"/>
-		<Property name="maxSellJumps" description="The maximum jump distance for managed trade ships selling from this station" getter="2412" setter="2442"/>
-		<Property name="notifyNone" description="Whether all notifications for this ship are suppressed" getter="2212" setter="2211"/>
-		<Property name="overrideFlag" description="Custom override flag on this object" getter="2973" setter="2972"/>
 		<Property name="passengerTransport" description="Whether this ship is configured as a passenger transport" getter="1411" setter="1410"/>
-		<Property name="propertyFavourite" description="Whether this object is marked as a favourite in the player property list" getter="2150" setter="2151"/>
 		<Property name="relation" description="The relation between the object and a race" getter="723" setter="744"/>
-		<Property name="resupply" description="Whether this ship resupplies at homebase" getter="1757" setter="1758"/>
-		<Property name="rotAccelLimit" description="The rotation acceleration limit for this ship" getter="3025" setter="3026"/>
-		<Property name="safePos" description="Whether this object is at a designated safe position" getter="2447" setter="2448"/>
-		<Property name="sectorCombatReportEnabled" description="Whether sector combat reporting is enabled for this station" getter="2003" setter="2004"/>
-		<Property name="shipHue" description="The hue colour shift of the ship livery" getter="1687" setter="1685"/>
-		<Property name="shipSaturation" description="The saturation level of the ship livery colour" getter="1688" setter="1686"/>
-		<Property name="shipSettingsTable" description="The custom settings table for this ship" getter="2105" setter="2106"/>
-		<Property name="shownNotEnemy" description="Whether this ship is shown as non-hostile regardless of actual relation" getter="3023" setter="3024"/>
-		<Property name="stationEfficiency" description="The production efficiency of this factory station" getter="1915" setter="1914"/>
-		<Property name="stationUpgrade" description="The current upgrade level of this station" getter="2065" setter="2072"/>
-		<Property name="stationUpgradeProgress" description="The current upgrade progress value (0-100) for this station" getter="2068" setter="2074"/>
-		<Property name="tradeAutoHomebaseReportEnabled" description="Whether auto-homebase trade reporting is enabled for this station" getter="2016" setter="2017"/>
-		<Property name="tradeHomebaseReportEnabled" description="Whether homebase trade reporting is enabled for this station" getter="2014" setter="2015"/>
-		<Property name="tradeSkillRank" description="The trade skill rank of the ship pilot" getter="2022" setter="2020"/>
 		<Property name="withFleet" description="Whether this ship is part of a fleet" getter="1575" setter="1576"/>
-		<Property name="acceleration" description="The current acceleration of this ship in m/s²" getter="2206"/>
-		<Property name="allResupply" description="Array of all resupply settings for this ship" getter="1759"/>
 		<Property name="asteroids" description="Array of asteroids in this sector" getter="1014"/>
-		<Property name="avgSteering" description="The average steering speed of this ship" getter="2210"/>
-		<Property name="baseSpeed" description="The unmodified base speed of this ship in m/s" getter="3037"/>
 		<Property name="bestStorage" description="The best available storage station for this ship" getter="622"/>
 		<Property name="boardable" description="Whether this ship can be boarded" getter="1432"/>
 		<Property name="buyableWares" description="Array of wares buyable at this station" getter="1521"/>
 		<Property name="cargoBaySize" description="The total cargo bay size of this ship" getter="611"/>
-		<Property name="carrier" description="The carrier ship this ship is docked inside" getter="1845"/>
 		<Property name="civilian" description="Whether this ship is a civilian vessel" getter="1353"/>
-		<Property name="cockpit" description="Whether this ship has a pilotable cockpit" getter="2148"/>
 		<Property name="collectibleRocks" description="Whether this sector has collectible asteroid rocks" getter="1214"/>
-		<Property name="commandAvailable" description="Whether the specified command is available to this ship" getter="2406"/>
-		<Property name="commandTask" description="The task ID of the current command running on this ship" getter="2398"/>
-		<Property name="commandUpgrades" description="Whether this ship has all of the specified command upgrades" getter="2401"/>
 		<Property name="compatibleMissiles" description="Array of missile wares compatible with this ship" getter="1499"/>
 		<Property name="coreZone" description="Whether this ship is currently in the core combat zone" getter="1331"/>
 		<Property name="currentSpeed" description="The current speed of this ship in m/s" getter="1131"/>
-		<Property name="currentUpgrade" description="The current upgrade level of the specified upgrade ware on this ship" getter="2220"/>
 		<Property name="debrisCount" description="The number of debris objects in this sector" getter="1486"/>
 		<Property name="decoupledLeader" description="Whether this ship is a decoupled formation leader" getter="561"/>
-		<Property name="defaultFormation" description="The default formation type for this ship class" getter="3035"/>
 		<Property name="defenceLevel" description="The current defence level of this ship" getter="1438"/>
 		<Property name="detectable" description="Whether this ship can be detected by scanners" getter="1063"/>
 		<Property name="docked" description="Whether this ship is currently docked" getter="745"/>
 		<Property name="dockedShips" description="Array of ships docked at this station or carrier" getter="1008"/>
-		<Property name="dockExternal" description="Whether the specified dock port is an external dock" getter="2838"/>
-		<Property name="dockPortFlags" description="The flags for the specified dock port index on this object" getter="2422"/>
 		<Property name="dockSize" description="The docking size class of this ship or station" getter="789"/>
 		<Property name="dockingAllowed" description="Whether docking is currently allowed at this station" getter="513"/>
 		<Property name="dockingPossible" description="Whether docking is physically possible at this station" getter="746"/>
 		<Property name="docks" description="Array of dock stations in this sector" getter="1011"/>
-		<Property name="energy" description="The current energy level of this ship" getter="1800"/>
 		<Property name="environment" description="The sector this object is in" getter="702"/>
 		<Property name="equipmentArray" description="Array of installed equipment wares on this ship" getter="1175"/>
-		<Property name="externalDocks" description="The total number of external docking ports on this object" getter="2835"/>
-		<Property name="externalDocksLanded" description="The number of external dock ports with landed ships" getter="2837"/>
-		<Property name="externalDocksUsed" description="The number of external dock ports currently occupied" getter="2836"/>
 		<Property name="factories" description="Array of factory stations in this sector" getter="1010"/>
 		<Property name="fleetLeader" description="Whether this ship is the leader of a fleet" getter="1574"/>
 		<Property name="flightTime" description="The total flight time of this ship in ms" getter="1182"/>
 		<Property name="flyingWareCount" description="The number of flying ware objects in this sector" getter="1203"/>
 		<Property name="freeCargo" description="The amount of free cargo space on this ship" getter="612"/>
 		<Property name="freeMarineSpace" description="The number of free marine berths on this ship" getter="1434"/>
-		<Property name="freeShieldSlots" description="The number of unoccupied shield bays on this ship" getter="2200"/>
 		<Property name="friend" description="Whether this object is friendly to the player" getter="728"/>
-		<Property name="fullRepairPrice" description="The total cost to fully repair this ship" getter="2199"/>
 		<Property name="gateDestination" description="The sector this gate leads to" getter="1057"/>
 		<Property name="gateID" description="The unique ID of this gate" getter="1058"/>
 		<Property name="groupRelation" description="The relation of this object to the specified race group" getter="724"/>
 		<Property name="hackingLevel" description="The current hacking level of this ship" getter="1439"/>
 		<Property name="highestLeader" description="The highest-ranking leader in this ship formation chain" getter="1503"/>
 		<Property name="hullPercent" description="The hull strength of this ship as a percentage (0-100)" getter="900"/>
-		<Property name="ignoreBlacklistFlag" description="The ignore-blacklist command flag for this ship" getter="2917"/>
 		<Property name="inActiveSector" description="Whether this ship is in an active (loaded) sector" getter="761"/>
-		<Property name="inCaptureRange" description="Whether this ship is in capture range of the specified attacker" getter="3038"/>
 		<Property name="inFleet" description="Whether this ship is a member of a fleet" getter="1572"/>
-		<Property name="inFormation" description="Whether this ship is in formation with the specified ship" getter="3036"/>
-		<Property name="inHomeSector" description="Whether this ship is currently in its home sector" getter="1819"/>
 		<Property name="inMineralScannerRange" description="Whether this ship is in range of a mineral scanner" getter="1347"/>
-		<Property name="inRecycle" description="Whether this ship or station is currently being recycled" getter="1731"/>
-		<Property name="inRepair" description="Whether this ship is currently being repaired" getter="1719"/>
-		<Property name="inReverseEng" description="Whether this ship is in a reverse engineering facility" getter="1697"/>
 		<Property name="inSameSector" description="Whether this object is in the same sector as the specified object" getter="733"/>
 		<Property name="inSameWing" description="Whether this ship is in the same wing as the specified ship" getter="1405"/>
-		<Property name="inScannerRange" description="Whether this ship is in scanner range of the specified object" getter="1706"/>
 		<Property name="inSector" description="Whether this object is in the specified sector" getter="735"/>
 		<Property name="inTransporterRange" description="Whether this ship is in transporter range" getter="1346"/>
 		<Property name="incomingMissiles" description="Array of missiles currently targeting this ship" getter="1095"/>
-		<Property name="installedLaserCount" description="The count of the specified laser ware installed on this ship" getter="1942"/>
 		<Property name="jobIdleRate" description="The idle rate of this ship in the job system" getter="1181"/>
 		<Property name="jobJumpRange" description="The jump range assigned to this ship by its job" getter="1183"/>
 		<Property name="jobLeader" description="The job leader ship for this ship role" getter="1180"/>
-		<Property name="jumpEnergyForJumps" description="The energy cells needed to make the specified number of jumps" getter="2188"/>
-		<Property name="jumpableToSector" description="Whether this ship can jump to the specified sector" getter="2557"/>
 		<Property name="landed" description="Whether this ship is currently landed" getter="734"/>
 		<Property name="landedShipCount" description="The number of ships currently landed at this station" getter="790"/>
 		<Property name="landing" description="Whether this ship is currently landing" getter="904"/>
 		<Property name="laserBays" description="The number of laser/gun slots on this ship" getter="721"/>
 		<Property name="laserInBay" description="The laser ware installed in the specified gun slot" getter="731"/>
-		<Property name="laserInGroup" description="Whether the specified laser slot is in a laser group" getter="3042"/>
 		<Property name="laserInTurret" description="Array of laser wares installed in the specified turret slot" getter="555"/>
-		<Property name="laserInstalled" description="Whether a laser is installed in the specified slot" getter="1890"/>
-		<Property name="laserSlotsInTurret" description="The number of laser slots in the specified turret" getter="1945"/>
-		<Property name="lastDockTime" description="The game time when this ship last docked" getter="3020"/>
 		<Property name="launching" description="Whether this ship is currently launching" getter="905"/>
-		<Property name="marineCapable" description="Whether this ship or station can house marines" getter="2383"/>
-		<Property name="marineInTraining" description="Whether the specified marine is currently being trained" getter="2378"/>
-		<Property name="marineTrainingDuration" description="The training duration in ms for the specified marine" getter="2380"/>
-		<Property name="marineTrainingLevel" description="The target skill level the specified marine is being trained to" getter="2382"/>
-		<Property name="marineTrainingStart" description="The game time when the specified marine training started" getter="2381"/>
-		<Property name="marineTrainingType" description="The skill type being trained for the specified marine" getter="2379"/>
-		<Property name="marineWaiting" description="Whether the specified marine is waiting at this station" getter="2392"/>
 		<Property name="marines" description="Array of marines on this ship or station" getter="1433"/>
 		<Property name="maxDamageMissile" description="The maximum damage missile type compatible with this ship" getter="722"/>
 		<Property name="maxHull" description="The maximum hull strength of this ship" getter="786"/>
 		<Property name="maxLaser" description="The maximum combined laser strength of this ship" getter="717"/>
 		<Property name="maxLaserStrengthInTurret" description="The maximum combined laser strength in the specified turret" getter="903"/>
 		<Property name="maxLasersInTurret" description="The maximum number of lasers in the specified turret slot" getter="554"/>
-		<Property name="maxMarinesFromLookup" description="The maximum marine capacity from the ship type lookup table" getter="2998"/>
 		<Property name="maxShield" description="The maximum shield strength of this ship" getter="715"/>
 		<Property name="maxShieldType" description="The highest-rated shield type that can be installed on this ship" getter="718"/>
 		<Property name="maxSpeed" description="The maximum speed of this ship" getter="785"/>
@@ -10511,29 +9320,20 @@
 		<Property name="maxUpgrades" description="The maximum upgrade level available for this ship" getter="784"/>
 		<Property name="maxWareCount" description="The maximum ware count of this ship or station" getter="621"/>
 		<Property name="militaryOutpost" description="Whether this station is a military outpost" getter="1484"/>
-		<Property name="minStorageTable" description="Table of minimum storage levels for all wares at this station" getter="2123"/>
 		<Property name="minTurretLaserRange" description="The minimum laser range of this ship turrets" getter="1509"/>
 		<Property name="missileBoat" description="Whether this ship is classified as a missile boat" getter="1482"/>
 		<Property name="missileReady" description="Whether this ship has a missile loaded and ready to fire" getter="547"/>
 		<Property name="money" description="The credit balance of this object" getter="600"/>
 		<Property name="nPCAggressive" description="Whether this NPC ship is currently in aggressive mode" getter="1126"/>
 		<Property name="nPCFleet" description="The NPC fleet this ship belongs to" getter="1129"/>
-		<Property name="namedScriptOnStack" description="Whether the specified named script is on the call stack" getter="2107"/>
-		<Property name="nearestDockPort" description="The index of the nearest free dock port to the specified ship" getter="2423"/>
 		<Property name="neededEnergy" description="The energy cells needed for this ship to jump to the specified sector" getter="567"/>
 		<Property name="neutral" description="Whether this object is neutral to the player" getter="729"/>
-		<Property name="nextFreeLaserSlot" description="The index of the next free laser slot on this ship" getter="1944"/>
-		<Property name="nextFreeShieldSlot" description="The index of the next free shield slot on this ship" getter="2202"/>
 		<Property name="nextTask" description="The task ID of the next pending task on this object" getter="1462"/>
-		<Property name="nextUpgradeCost" description="The cost to purchase the next upgrade level on this ship" getter="2222"/>
 		<Property name="normalPrice" description="The normal market price for the specified ware at this station" getter="628"/>
-		<Property name="numAttacks" description="The number of times this ship has been attacked" getter="1820"/>
-		<Property name="numDockSlots" description="The total number of docking slots on this object" getter="2421"/>
 		<Property name="ownedShips" description="Array of ships owned by the player at this station" getter="1067"/>
 		<Property name="passengerArray" description="Array of passenger NPCs currently on this ship or station" getter="1234"/>
 		<Property name="passengerDestination" description="The destination station for the specified passenger" getter="1412"/>
 		<Property name="passengerPayment" description="The payment amount for the specified passenger trip" getter="1413"/>
-		<Property name="passengerQueue" description="Array of passengers waiting at this station" getter="2094"/>
 		<Property name="planets" description="Array of planet objects in this sector" getter="1485"/>
 		<Property name="playerShips" description="Array of player-owned ships in this sector" getter="1012"/>
 		<Property name="playerStations" description="Array of player-owned stations in this sector" getter="1013"/>
@@ -10543,24 +9343,15 @@
 		<Property name="products" description="Array of product wares produced by this station" getter="1164"/>
 		<Property name="productsPerCycle" description="The number of products produced per cycle by this station" getter="1054"/>
 		<Property name="raceRankPercentage" description="The player notoriety with this race as a percentage" getter="1473"/>
-		<Property name="rebuildFlag" description="Whether this object has the rebuild flag set" getter="3030"/>
 		<Property name="remainingCycleTime" description="The remaining time in ms before the next production cycle completes" getter="1053"/>
-		<Property name="remainingUpgrade" description="The number of upgrade levels remaining for the specified upgrade" getter="2221"/>
-		<Property name="remainingUpgradeCost" description="The cost to fully upgrade the specified upgrade ware on this ship" getter="2224"/>
-		<Property name="repairPrice" description="The cost to repair this ship at the specified station" getter="2168"/>
 		<Property name="resourcesPerCycle" description="The resources consumed per production cycle by this station" getter="1055"/>
 		<Property name="rotationBeta" description="The beta (pitch) rotation angle of this object" getter="778"/>
 		<Property name="rotationGamma" description="The gamma (roll) rotation angle of this object" getter="779"/>
-		<Property name="salePrice" description="The sale value of this ship at the specified station" getter="2169"/>
 		<Property name="sameEnvironment" description="Whether this object is in the same sector as the specified object" getter="732"/>
-		<Property name="scanIllegal" description="Whether scanning this ship would reveal illegal cargo" getter="3029"/>
 		<Property name="scannerRange" description="The scanner detection range of this ship in metres" getter="1149"/>
 		<Property name="scriptOnStack" description="Whether the specified script is on the call stack" getter="1072"/>
 		<Property name="secondaryResource" description="Whether the specified ware is a secondary resource of this station" getter="636"/>
-		<Property name="secondaryResources" description="Array of secondary resource wares consumed by this station" getter="1676"/>
 		<Property name="sector" description="The sector this object is in" getter="703"/>
-		<Property name="sectorCombatReportCount" description="The number of sector combat report entries for this station" getter="2009"/>
-		<Property name="sectorGates" description="Array of gates in this sector" getter="2279"/>
 		<Property name="sectorObjectCount" description="The number of objects in this sector" getter="1577"/>
 		<Property name="sectorX" description="The X coordinate of this sector in the universe grid" getter="804"/>
 		<Property name="sectorY" description="The Y coordinate of this sector in the universe grid" getter="805"/>
@@ -10568,89 +9359,39 @@
 		<Property name="shieldHullPercent" description="The combined shield and hull strength as a percentage" getter="902"/>
 		<Property name="shieldInBay" description="The shield ware installed in the specified shield bay" getter="730"/>
 		<Property name="shieldPercent" description="The current shield strength as a percentage (0-100)" getter="901"/>
-		<Property name="shieldRating" description="The total shield rating of this ship in MJ" getter="2204"/>
-		<Property name="shipDroneType" description="The drone ware type associated with this ship" getter="2133"/>
 		<Property name="shipRepairCost" description="The cost to repair this ship hull to full" getter="1250"/>
-		<Property name="shipStrength" description="The overall combat strength rating of this ship" getter="1815"/>
-		<Property name="shipThreatSeverity" description="The current threat severity level for this ship" getter="2982"/>
-		<Property name="shipyardPrice" description="The purchase price of this ship type at a shipyard" getter="1857"/>
-		<Property name="shipyardTypeAvailable" description="Whether this ship type is available at shipyards" getter="1858"/>
-		<Property name="singleUse" description="Whether this object is single-use (destroyed or consumed after use)" getter="2031"/>
 		<Property name="size" description="The physical size of this object" getter="780"/>
-		<Property name="specialDrone" description="Whether this ship is a special drone type" getter="2983"/>
-		<Property name="stationProductObjects" description="Table of product objects associated with each product ware" getter="2194"/>
-		<Property name="stationReadyToUpgrade" description="Whether this station meets all requirements to upgrade" getter="2066"/>
-		<Property name="stationResourceTable" description="Table of resource wares and amounts for this station" getter="2191"/>
-		<Property name="stationScaleName" description="The display name of this station current scale/upgrade level" getter="2069"/>
-		<Property name="stationSecondaryResourceTable" description="Table of secondary resource wares for this station" getter="2192"/>
-		<Property name="stationUpgradeQueued" description="Whether an upgrade is queued for this station" getter="2073"/>
-		<Property name="stationUpgradeRequired" description="Whether an upgrade is required before this station can operate" getter="2071"/>
-		<Property name="stationUpgraded" description="Whether this station has been upgraded beyond its base level" getter="2065"/>
-		<Property name="stationUpgrading" description="Whether this station is currently undergoing an upgrade" getter="2070"/>
 		<Property name="stations" description="Array of stations in this sector" getter="1009"/>
-		<Property name="steeringX" description="The X-axis (pitch) steering rate of this ship" getter="2207"/>
-		<Property name="steeringY" description="The Y-axis (yaw) steering rate of this ship" getter="2208"/>
-		<Property name="steeringZ" description="The Z-axis (roll) steering rate of this ship" getter="2209"/>
 		<Property name="stockExchangeAccessible" description="Whether this station has access to the stock exchange" getter="1578"/>
-		<Property name="strengthInRange" description="The combined combat strength of ships within range of this object" getter="1822"/>
 		<Property name="subType" description="The subtype ID of this ship" getter="660"/>
-		<Property name="suns" description="Array of sun objects in this sector" getter="1760"/>
-		<Property name="supplyStations" description="Table of supply stations linked to this station" getter="2361"/>
 		<Property name="targetVisible" description="Whether the specified target is visible to this ship" getter="1145"/>
 		<Property name="taskRunning" description="Whether the specified task ID is currently running on this object" getter="1073"/>
 		<Property name="totalTrueWareVolume" description="The total volume of all wares in this ship or station" getter="614"/>
-		<Property name="totalUpgradeCost" description="The total cost to fully upgrade the specified upgrade ware" getter="2223"/>
 		<Property name="totalWareVolume" description="The total volume of all wares including empty space" getter="613"/>
-		<Property name="tradeReportCount" description="The number of trade report entries on this station" getter="1899"/>
 		<Property name="tradeableWares" description="Array of wares tradeable at this station" getter="1041"/>
-		<Property name="trainingPassenger" description="The passenger NPC currently being trained at this station" getter="2095"/>
-		<Property name="trainingTable" description="The marine training queue table for this station" getter="2377"/>
 		<Property name="trueOwner" description="The true original owner race of this object" getter="1187"/>
 		<Property name="trueWareCount" description="The number of different ware types stored in this ship or station" getter="619"/>
-		<Property name="turretCmd" description="The current command running on the specified turret slot" getter="3041"/>
 		<Property name="turretCount" description="The number of turrets on this ship" getter="556"/>
 		<Property name="type" description="The ship or station type ware of this object" getter="707"/>
-		<Property name="upgradeCostForLevel" description="The cost to upgrade the specified upgrade ware to a given level" getter="2225"/>
 		<Property name="upgradePrice" description="The price to upgrade this ship at the current equipment dock" getter="1166"/>
-		<Property name="usedHangarSlots" description="The number of hangar slots currently occupied on this object" getter="2834"/>
-		<Property name="usedShieldSlots" description="The number of shield bays currently occupied on this ship" getter="2201"/>
 		<Property name="usedVolume" description="The total ware volume currently used in this ship or station" getter="616"/>
 		<Property name="warObjectID" description="The war object ID of this ship" getter="1579"/>
 		<Property name="wareCount" description="The count of the specified ware stored in this ship or station" getter="618"/>
 		<Property name="wareFree" description="Whether there is free space for the specified ware" getter="620"/>
 		<Property name="wareFreeVolume" description="The free volume available for the specified ware type" getter="615"/>
-		<Property name="warePriceVariance" description="The current price variance percentage for the specified ware" getter="2193"/>
 		<Property name="wareProduct" description="Whether the specified ware is a product of this station" getter="1165"/>
 		<Property name="wareStoragePercent" description="The storage level of the specified ware as a percentage" getter="1352"/>
-		<Property name="wareTable" description="Table of wares and amounts stored at this station" getter="1867"/>
-		<Property name="wareTypeIntermediate" description="Whether the specified ware is an internal intermediate of this station" getter="2633"/>
 		<Property name="wing" description="The wing this ship belongs to" getter="1385"/>
 		<Property name="wingTempRemoved" description="Whether this ship has been temporarily removed from its wing" getter="1390"/>
-		<Property name="wrecks" description="Array of wreck objects in this sector" getter="1763"/>
 		<Property name="y" description="The Y world-space position of this object in metres" getter="741"/>
 		<Property name="z" description="The Z world-space position of this object in metres" getter="742"/>
-		<Property name="stationaryFlagged" description="Whether this ship is locked stationary in space" getter="3159" setter="3160"/>
-		<Property name="allowPlayerDock" description="Whether the player is allowed to dock at this ship" getter="3278" setter="3277"/>
-		<Property name="sectorColour" description="The colour tint value of this sector on the galaxy map" getter="3210" setter="3211"/>
-		<Property name="fogOfWar" description="Whether this sector has fog of war active" getter="3221" setter="3222"/>
-		<Property name="alwaysJump" description="Whether this sector always allows jumping regardless of restrictions" getter="3223" setter="3224"/>
-		<Property name="isCapital" description="Whether this sector is designated as a capital sector" getter="3251"/>
-		<Property name="overrideRaceName" description="The override race name displayed for this sector on the galaxy map" getter="3287" setter="3288"/>
-		<Property name="rebuildOwnerOnly" description="Whether this station can only be rebuilt by its original owner" getter="3301" setter="3302"/>
-		<Property name="overrideComm" description="The override communication voice ID for this station" getter="3217" setter="3216"/>
-		<Property name="noEject" description="Whether this passenger NPC has the no-eject flag set" getter="3290" setter="3291"/>
-		<Property name="modNameDisplay" description="The mod name string displayed in the HUD/title bar" getter="3292" setter="3293"/>
-		<Property name="fogOfWar" description="Whether this sector has fog of war (unexplored)" getter="3221" setter="3222"/>
-		<Property name="speakerHasMission" description="Whether this speaker NPC currently has a mission to offer" getter="3309"/>
-		<Property name="speakerHasObjective" description="Whether this speaker NPC currently has an active objective" getter="3310"/>
-		<Property name="corpShouldUseSpeaker" description="Whether this corporation race uses a custom speaker NPC" getter="3183" setter="3184"/>
 	</Properties>
 	<!-- Macros currently not supported -->
 	<Macros>
 		<Macro name="foreach">
 			<Arguments>
 				<Argument pardef="VALUE"/>
-				<Argument parsef="ARRAYTABLE"/>
+				<Argument parsef="ARRAY"/>
 			</Arguments>
 			<Routine>
 				<Expression value="%ARG1%_counter = 0"/>
@@ -10711,26 +9452,8 @@
 		<Race id="17" code="ATF" name="ATF" description="AGI Task Force"/>
 		<Race id="18" code="Terran" name="Terran" description="Terrans"/>
 		<Race id="19" code="Yaki" name="Yaki" description="Yaki"/>
-		<Race id="20" code="OTAS" name="OTAS" description="Optimised Technology and Shields"/>
-		<Race id="21" code="TerraCorp" name="TerraCorp" description="TerraCorp"/>
-		<Race id="22" code="Atreus" name="Atreus" description="Atreus Shipbuilding Currants"/>
-		<Race id="23" code="NMMC" name="NMMC" description="Nividium Mining and Manautfactoring Corp"/>
-		<Race id="24" code="StrongArms" name="Strong Arms" description="Strong Arms"/>
-		<Race id="25" code="Beryll" name="Beryll" description="Beryll"/>
-		<Race id="26" code="Dukes" name="Dukes" description="Dukes Buccaneers"/>
-		<Race id="27" code="Darkspace" name="Darkspace" description="Darkspace"/>
-		<Race id="28" code="Industritech" name="Industritech" description="Industritech"/>
-		<Race id="29" code="Corporation1" name="Spare Corporation 1" description=""/>
-		<Race id="30" code="Corporation2" name="Spare Corporation 2" description=""/>
 	</Races>
 	<CustomEntries>
-		<CustomEntry name="CarrierRole" description="Carrier Role data type values" datatype="DATATYPE_CARRIERROLE" isstring="true">
-			<Entry code="Role.Fighter" id="fighter" description="Carrier role for fighter"/>
-			<Entry code="Role.Defender" id="defender" description="Carrier role for defending ships"/>
-			<Entry code="Role.Supplier" id="supplier" description="Carrier role for supplying ships"/>
-			<Entry code="Role.Buyer" id="buyer" description="Carrier role for buying ships"/>
-			<Entry code="Role.Drone" id="drone" description="A drone for a drone carrier"/>
-		</CustomEntry>
 		<CustomEntry name="StationSerial" description="Serial names for factories" datatype="DATATYPE_STATIONSERIAL">
 			<Entry code="Serial.Alpha" id="0"/>
 			<Entry code="Serial.Beta" id="1"/>
@@ -10864,114 +9587,7 @@
 			<Entry code="FLRET_NOCARGO" id="15"/>
 			<Entry code="FLRET_CANTDOCK" id="16"/>
 		</CustomEntry>
-		<CustomEntry name="LoadoutRet" description="Loadout Return Codes" datatype="DATATYPE_LOADOUTRET">
-			<Entry code="LOADOUTRET_NONE" id="0"/>
-			<Entry code="LOADOUTRET_OBJECT" id="1"/>
-			<Entry code="LOADOUTRET_TYPE" id="2"/>
-			<Entry code="LOADOUTRET_WARES" id="3"/>
-			<Entry code="LOADOUTRET_SPACE" id="4"/>
-			<Entry code="LOADOUTRET_MONEY" id="5"/>
-			<Entry code="LOADOUTRET_NOTDOCKED" id="6"/>
-		</CustomEntry>
-		<CustomEntry name="CommandMenu" description="Command menu items" datatype="DATATYPE_COMMANDMENU">
-			<Entry code="CmdMenu.Nav" id="0"/>
-			<Entry code="CmdMenu.Fight" id="1"/>
-			<Entry code="CmdMenu.Trade" id="2"/>
-			<Entry code="CmdMenu.Special" id="3"/>
-			<Entry code="CmdMenu.Piracy" id="4"/>
-			<Entry code="CmdMenu.Custom" id="5"/>
-			<Entry code="CmdMenu.General" id="6"/>
-			<Entry code="CmdMenu.Turret" id="7"/>
-			<Entry code="CmdMenu.Station" id="8"/>
-			<Entry code="CmdMenu.Ship" id="9"/>
-			<Entry code="CmdMenu.Fleet" id="10"/>
-			<Entry code="CmdMenu.Carrier" id="11"/>
-			<Entry code="CmdMenu.DC" id="12"/>
-		</CustomEntry>
-		<CustomEntry name="GSubType" description="Galaxy Sub Types" datatype="DATATYPE_GSUBTYPE">
-			<Entry code="SG_SH_TL" id="458752"/>
-			<Entry code="SG_SH_TS" id="458753"/>
-			<Entry code="SG_SH_M0" id="458754"/>
-			<Entry code="SG_SH_M1" id="458755"/>
-			<Entry code="SG_SH_M2" id="458756"/>
-			<Entry code="SG_SH_M3" id="458757"/>
-			<Entry code="SG_SH_M4" id="458758"/>
-			<Entry code="SG_SH_M5" id="458759"/>
-			<Entry code="SG_SH_TL_P" id="458760"/>
-			<Entry code="SG_SH_TS_P" id="458761"/>
-			<Entry code="SG_SH_GO" id="458762"/>
-			<Entry code="SG_SH_M6" id="458763"/>
-			<Entry code="SG_SH_TP" id="458764"/>
-			<Entry code="SG_SH_M7" id="458765"/>
-			<Entry code="SG_SH_TM" id="458766"/>
-			<Entry code="SG_SH_M8" id="458767"/>
-			<Entry code="SG_DOCK_TRADE" id="327680"/>
-			<Entry code="SG_DOCK_GONER" id="327681"/>
-			<Entry code="SG_DOCK_PIRATES" id="327682"/>
-			<Entry code="SG_DOCK_EQUIP" id="327683"/>
-			<Entry code="SG_DOCK_HQ" id="327684"/>
-			<Entry code="SG_DOCK_KHAAK" id="327685"/>
-			<Entry code="SG_DOCK_EXCHANGE" id="327686"/>
-			<Entry code="SG_FAC_SHIP" id="393216"/>
-			<Entry code="SG_FAC_TECH" id="393217"/>
-			<Entry code="SG_FAC_BIO" id="393218"/>
-			<Entry code="SG_FAC_FOOD" id="393219"/>
-			<Entry code="SG_FAC_POWER" id="393220"/>
-			<Entry code="SG_FAC_MINE" id="393221"/>
-			<Entry code="SG_FAC_STORAGE" id="393222"/>
-			<Entry code="SG_FAC_COMPLEX" id="393223"/>
-			<Entry code="SG_FAC_CCKIT" id="393224"/>
-			<Entry code="SG_LASER_IRE" id="524288"/>
-			<Entry code="SG_LASER_PAC" id="524289"/>
-			<Entry code="SG_LASER_MASS" id="524290"/>
-			<Entry code="SG_LASER_ARGON_LIGHT" id="524291"/>
-			<Entry code="SG_LASER_TELADI_LIGHT" id="524292"/>
-			<Entry code="SG_LASER_PARANID_LIGHT" id="524293"/>
-			<Entry code="SG_LASER_HEPT" id="524294"/>
-			<Entry code="SG_LASER_BORON_LIGHT" id="524295"/>
-			<Entry code="SG_LASER_PBE" id="524296"/>
-			<Entry code="SG_LASER_PIRATE_LIGHT" id="524297"/>
-			<Entry code="SG_LASER_TERRAN_LIGHT" id="524298"/>
-			<Entry code="SG_LASER_CIG" id="524299"/>
-			<Entry code="SG_LASER_BORON_MEDIUM" id="524300"/>
-			<Entry code="SG_LASER_SPLIT_MEDIUM" id="524301"/>
-			<Entry code="SG_LASER_TERRAN_MEDIUM" id="524302"/>
-			<Entry code="SG_LASER_TELADI_AF" id="524303"/>
-			<Entry code="SG_LASER_ARGON_AF" id="524304"/>
-			<Entry code="SG_LASER_SPLIT_AF" id="524305"/>
-			<Entry code="SG_LASER_PARANID_AF" id="524306"/>
-			<Entry code="SG_LASER_TERRAN_AF" id="524307"/>
-			<Entry code="SG_LASER_PPC" id="524308"/>
-			<Entry code="SG_LASER_BORON_HEAVY" id="524309"/>
-			<Entry code="SG_LASER_TELADI_HEAVY" id="524310"/>
-			<Entry code="SG_LASER_PIRATE_HEAVY" id="524311"/>
-			<Entry code="SG_LASER_TERRAN_HEAVY" id="524312"/>
-			<Entry code="SG_LASER_ARGON_BEAM" id="524313"/>
-			<Entry code="SG_LASER_PARANID_BEAM" id="524314"/>
-			<Entry code="SG_LASER_TERRAN_BEAM" id="524315"/>
-			<Entry code="SG_LASER_SPECIAL" id="524316"/>
-			<Entry code="SG_LASER_UNKNOWN1" id="524317"/>
-			<Entry code="SG_LASER_UNKNOWN2" id="524318"/>
-			<Entry code="SG_LASER_KYON" id="524319"/>
-			<Entry code="SG_MISSILE_LIGHT" id="655360"/>
-			<Entry code="SG_MISSILE_MEDIUM" id="655361"/>
-			<Entry code="SG_MISSILE_HEAVY" id="655362"/>
-			<Entry code="SG_MISSILE_TR_LIGHT" id="655363"/>
-			<Entry code="SG_MISSILE_TR_MEDIUM" id="655364"/>
-			<Entry code="SG_MISSILE_TR_HEAVY" id="655365"/>
-			<Entry code="SG_MISSILE_KHAAK" id="655366"/>
-			<Entry code="SG_MISSILE_BOMBER" id="655367"/>
-			<Entry code="SG_MISSILE_TORP_CAPTIAL" id="655368"/>
-			<Entry code="SG_MISSILE_AF_CAPTIAL" id="655369"/>
-			<Entry code="SG_MISSILE_TR_BOMBER" id="655370"/>
-			<Entry code="SG_MISSILE_TR_TORP_CAPTIAL" id="655371"/>
-			<Entry code="SG_MISSILE_TR_AF_CAPTIAL" id="655372"/>
-			<Entry code="SG_MISSILE_BOARDINGPOD" id="655373"/>
-			<Entry code="SG_MISSILE_DMBF" id="655374"/>
-			<Entry code="SG_MISSILE_COUNTER" id="655375"/>
-			<Entry code="SG_MISSILE_DISRUPTER" id="655376"/>
-		</CustomEntry>
-		<CustomEntry name="Maintype" description="Main types" datatype="DATATYPE_MAINTYPE">
+		<CustomEntry name="Maintype" description="Main types" datatype="DATATYPE_INT">
 			<Entry code="SSTYPE_BULLET" id="0"/>
 			<Entry code="SSTYPE_SPACE" id="1"/>
 			<Entry code="SSTYPE_BACKGROUND" id="2"/>

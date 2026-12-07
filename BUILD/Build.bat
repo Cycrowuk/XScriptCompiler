@@ -1,0 +1,10 @@
+@Echo off
+XScriptCompiler.exe --load_data default_data.dat --exportudl
+mkdir notepad++
+mkdir notepad++\X3FL
+move xscript.xml notepad++\X3FL\xscript.xml
+move XScript_UDL.xml notepad++\X3FL\XScript_UDL.xml
+del XScript_Compiler.zip
+del ..\XScript_Compiler.zip
+CScript zip.vbs . ..\XScript_Compiler.zip
+move ..\XScript_Compiler.zip .
