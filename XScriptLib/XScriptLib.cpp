@@ -885,7 +885,8 @@ static bool _parseXmlArguments(const std::wstring& path, CScriptData::ScriptDef&
 		}
 
 		// [7] Arguments array — each child is [int pardefId, string desc]
-		if (!isArray(children[7])) return false;
+		// Not all scripts have arguments; if missing or not an array, just leave args empty.
+		if (!isArray(children[7])) return true;
 
 		int argIndex = 0;
 		for (auto* argNode = children[7]->first_node(L"sval"); argNode; argNode = argNode->next_sibling(L"sval"), argIndex++)
@@ -953,11 +954,9 @@ bool scanScriptFiles(const std::wstring& workingDir, const std::wstring& output)
 				CScriptData::ScriptDef def;
 				def.name = baseName;
 
-				if (_parseXsHeader(dir + fname, def))
-				{
-					g_scriptData->addScript(def);
-					found++;
-				}
+				_parseXsHeader(dir + fname, def); // fills return types + args; may return false if no main() found
+				g_scriptData->addScript(def);     // always register — name is always set
+				found++;
 			}
 			while (_wfindnext(h, &fd) == 0);
 			_findclose(h);
@@ -983,7 +982,7 @@ bool scanScriptFiles(const std::wstring& workingDir, const std::wstring& output)
 				def.name = baseName;
 				// .xml-only: no return type available
 
-				if (_parseXmlArguments(dir + fname, def) && !def.args.empty())
+				if (_parseXmlArguments(dir + fname, def))
 				{
 					g_scriptData->addScript(def);
 					found++;
@@ -1032,11 +1031,9 @@ bool scanScriptFiles(const std::vector<std::wstring>& dirs, const std::wstring& 
 
 					CScriptData::ScriptDef def;
 					def.name = baseName;
-					if (_parseXsHeader(dir + fname, def))
-					{
-						g_scriptData->addScript(def);
-						totalFound++;
-					}
+					_parseXsHeader(dir + fname, def); // fills return types + args; may return false if no main() found
+					g_scriptData->addScript(def);     // always register — name is always set
+					totalFound++;
 				}
 				while (_wfindnext(h, &fd) == 0);
 				_findclose(h);
@@ -1058,7 +1055,7 @@ bool scanScriptFiles(const std::vector<std::wstring>& dirs, const std::wstring& 
 
 					CScriptData::ScriptDef def;
 					def.name = baseName;
-					if (_parseXmlArguments(dir + fname, def) && !def.args.empty())
+					if (_parseXmlArguments(dir + fname, def))
 					{
 						g_scriptData->addScript(def);
 						totalFound++;
@@ -1096,12 +1093,95 @@ bool exportUDL(const std::string& udlFile, const std::string& autoFile)
 	return exportUDL(XScript::Utils::s2ws(udlFile), XScript::Utils::s2ws(autoFile));
 }
 
-bool viewData(const std::wstring& dataFile)
+// ── viewData (with --data: filter support) ────────────────────────────────────
+// Resolve a --data: filter token to one or more canonical section names.
+// Returns true if the token was recognised (raw name or alias).
+// Appended section names are always upper-case and match what CScriptData::viewData expects.
+static bool _resolveDataFilter(const std::string& token, std::vector<std::string>& out)
 {
-	XScript::CScriptData tmp;
-	return tmp.viewData(dataFile);
+    // Aliases — friendly names that expand to one or more raw section names
+    static const std::vector<std::pair<std::string, std::vector<std::string>>> aliases =
+    {
+        { "functions",   { "GFUNC", "OFUNC", "NSFUNC", "SFUNC", "OTFUNC", "GALIAS" } },
+        { "datatypes",   { "DATATYPE" } },
+        { "constants",   { "CONSTANTS", "CONSTANTNS" } },
+        { "constgroups", { "CONSTGROUP" } },
+        { "pardefs",     { "PARDEF" } },
+        { "properties",  { "PROPERTIES" } },
+        { "macros",      { "MACRO" } },
+        { "scripts",     { "SCRIPTS" } },
+        { "wares",       { "WARES" } },
+        { "races",       { "RACES" } },
+        { "gamedata",    { "GAMEDATA" } },
+    };
+
+    // Raw section names (all upper-case)
+    static const std::vector<std::string> rawNames =
+    {
+        "GAMEDATA", "DATATYPE", "PARDEF", "WARES", "CONSTGROUP", "CONSTANTNS",
+        "CONSTANTS", "OBJCMDS", "GFUNC", "GALIAS", "NSFUNC", "OFUNC", "SFUNC",
+        "SPECIALKEY", "OTFUNC", "RACES", "PROPERTIES", "CUSTOM", "MACRO", "SCRIPTS"
+    };
+
+    // Check aliases first (lower-case match)
+    std::string lower = token;
+    for (auto& c : lower) c = static_cast<char>(tolower(static_cast<unsigned char>(c)));
+    for (const auto& alias : aliases)
+    {
+        if (alias.first == lower)
+        {
+            for (const auto& s : alias.second)
+                out.push_back(s);
+            return true;
+        }
+    }
+
+    // Check raw names (case-insensitive upper-case match)
+    std::string upper = token;
+    for (auto& c : upper) c = static_cast<char>(toupper(static_cast<unsigned char>(c)));
+    for (const auto& raw : rawNames)
+    {
+        if (raw == upper)
+        {
+            out.push_back(raw);
+            return true;
+        }
+    }
+
+    return false; // unrecognised
 }
-bool viewData(const std::string& dataFile)
+
+bool viewData(const std::wstring& dataFile, const std::vector<std::wstring>& filters)
 {
-	return viewData(XScript::Utils::s2ws(dataFile));
+    // Convert wide filters to narrow for _resolveDataFilter
+    std::vector<std::string> narrowFilters;
+    for (const auto& f : filters)
+        narrowFilters.push_back(XScript::Utils::ws2s(f));
+
+    return viewData(XScript::Utils::ws2s(dataFile), narrowFilters);
+}
+
+bool viewData(const std::string& dataFile, const std::vector<std::string>& filters)
+{
+    // Resolve filter tokens → canonical section name set
+    std::vector<std::string> sections;
+    for (const auto& token : filters)
+    {
+        if (!_resolveDataFilter(token, sections))
+            std::cout << "Warning: unknown --data: filter '" << token << "' — ignored." << std::endl;
+    }
+
+    // Deduplicate while preserving order
+    std::vector<std::string> unique;
+    for (const auto& s : sections)
+    {
+        bool found = false;
+        for (const auto& u : unique)
+            if (u == s) { found = true; break; }
+        if (!found)
+            unique.push_back(s);
+    }
+
+    XScript::CScriptData tmp;
+    return tmp.viewData(XScript::Utils::s2ws(dataFile), unique);
 }

@@ -4,6 +4,8 @@
 
 #include "ScriptDataReader.h"
 #include <iostream>
+#include <algorithm>
+#include <unordered_set>
 
 using namespace XScript;
 
@@ -2164,7 +2166,7 @@ bool CScriptData::loadData(const std::wstring& filename)
 // ── viewData ──────────────────────────────────────────────────────────────────
 // Loads a binary data file and prints its contents in human-readable form.
 // Called by --viewdata <file.dat>.
-bool CScriptData::viewData(const std::wstring& filename) const
+bool CScriptData::viewData(const std::wstring& filename, const std::vector<std::string>& sections) const
 {
 	// We need a temporary mutable instance to load the binary data into.
 	CScriptData tmp;
@@ -2175,6 +2177,13 @@ bool CScriptData::viewData(const std::wstring& filename) const
 		return false;
 	}
 
+	// Build a lookup set for O(1) section membership tests.
+	// When sections is empty, all sections are shown (no filter).
+	std::unordered_set<std::string> filter(sections.begin(), sections.end());
+	auto want = [&](const std::string& name) -> bool {
+		return filter.empty() || filter.count(name) > 0;
+	};
+
 	auto sep = [](const std::string& title) {
 		std::string line(60, '-');
 		std::cout << "\n" << line << "\n  " << title << "\n" << line << "\n";
@@ -2183,107 +2192,240 @@ bool CScriptData::viewData(const std::wstring& filename) const
 	std::wcout << L"Data file: " << filename << L"\n";
 
 	// ── GameData ──
-	sep("GAMEDATA");
-	std::wcout << L"  language : " << tmp._gameData.language << L"\n";
-
-	// ── Functions (GFUNC + OFUNC entries — the _functionData vector) ──
-	sep("FUNCTIONS (" + std::to_string(tmp._functionData.size()) + " slots)");
-	for (const auto& f : tmp._functionData)
+	if (want("GAMEDATA"))
 	{
-		if (f.name.empty())
-			continue; // unused slot
-		std::wcout << L"  [" << f.id << L"] " << f.name;
-		if (!f.commandText.empty())
-			std::wcout << L"\n      commandText : \"" << f.commandText << L"\"";
-		else
-			std::wcout << L"  (no commandText)";
-		if (!f.description.empty())
-			std::wcout << L"\n      description : " << f.description;
-		std::wcout << L"\n";
+		sep("GAMEDATA");
+		std::wcout << L"  language : " << tmp._gameData.language << L"\n";
 	}
 
-	// ── Constants ──
-	sep("CONSTANTS (" + std::to_string(tmp._constants.size()) + ")");
-	for (auto it = tmp._constants.begin(); it != tmp._constants.end(); ++it)
-		std::wcout << L"  [" << it->first << L"] " << it->second << L"\n";
-
-	// ── Constant groups ──
-	sep("CONSTANT GROUPS (" + std::to_string(tmp._constantGroups.size()) + ")");
-	for (auto it = tmp._constantGroups.begin(); it != tmp._constantGroups.end(); ++it)
-		std::wcout << L"  " << it->first << L" (ns=" << (it->second.ns ? L"true" : L"false") << L")\n";
-
-	// ── Races ──
-	sep("RACES (" + std::to_string(tmp._raceData.size()) + ")");
-	for (auto it = tmp._raceData.begin(); it != tmp._raceData.end(); ++it)
-		std::wcout << L"  [" << it->first << L"] " << it->second.code << L" / " << it->second.name << L"\n";
-
-	// ── Datatypes ──
-	sep("DATATYPES (" + std::to_string(tmp._dataTypesData.size()) + ")");
-	for (auto it = tmp._dataTypesData.begin(); it != tmp._dataTypesData.end(); ++it)
-		std::wcout << L"  [" << it->first << L"] " << it->second.name << L" (prefix: " << it->second.prefix << L")\n";
-
-	// ── ParDefs ──
-	sep("PARDEFS (" + std::to_string(tmp._pardefData.size()) + ")");
-	for (size_t i = 0; i < tmp._pardefData.size(); ++i)
+	// ── DATATYPE ──
+	if (want("DATATYPE"))
 	{
-		const auto& pd = tmp._pardefData[i];
-		if (!pd.code.empty())
-			std::wcout << L"  [" << i << L"] " << pd.code << L" (" << pd.name << L")\n";
+		sep("DATATYPES (" + std::to_string(tmp._dataTypesData.size()) + ")");
+		for (auto it = tmp._dataTypesData.begin(); it != tmp._dataTypesData.end(); ++it)
+			std::wcout << L"  [" << it->first << L"] " << it->second.name << L" (prefix: " << it->second.prefix << L")\n";
 	}
 
-	// ── Ware types ──
-	sep("WARE TYPES (" + std::to_string(tmp._wareTypesData.size()) + ")");
-	for (auto it = tmp._wareTypesData.begin(); it != tmp._wareTypesData.end(); ++it)
-		std::wcout << L"  [" << it->first << L"] " << it->second.id << L" / " << it->second.name << L"\n";
-
-	// ── Object commands ──
-	sep("OBJECT COMMAND LISTS (" + std::to_string(tmp._commands.size()) + " lists)");
-	for (auto it = tmp._commands.begin(); it != tmp._commands.end(); ++it)
+	// ── PARDEF ──
+	if (want("PARDEF"))
 	{
-		const auto& cmds = it->second;
-		std::wcout << L"  List: " << cmds.name << L" (" << cmds.data.size() << L" entries)\n";
-		for (auto jt = cmds.data.begin(); jt != cmds.data.end(); ++jt)
-			std::wcout << L"    [" << jt->first << L"] " << jt->second.name << L"\n";
+		sep("PARDEFS (" + std::to_string(tmp._pardefData.size()) + ")");
+		for (size_t i = 0; i < tmp._pardefData.size(); ++i)
+		{
+			const auto& pd = tmp._pardefData[i];
+			if (!pd.code.empty())
+				std::wcout << L"  [" << i << L"] " << pd.code << L" (" << pd.name << L")\n";
+		}
 	}
 
-	// ── Global function name→id map ──
-	sep("GLOBAL FUNCTIONS (" + std::to_string(tmp._globalFunctions.size()) + ")");
-	for (auto it = tmp._globalFunctions.begin(); it != tmp._globalFunctions.end(); ++it)
-		std::wcout << L"  " << it->first << L" -> " << it->second << L"\n";
-
-	// ── Namespace functions ──
-	sep("NAMESPACE FUNCTIONS (" + std::to_string(tmp._namespaceFunctions.size()) + " namespaces)");
-	for (auto it = tmp._namespaceFunctions.begin(); it != tmp._namespaceFunctions.end(); ++it)
+	// ── WARES ──
+	if (want("WARES"))
 	{
-		std::wcout << L"  namespace: " << it->first << L"\n";
-		for (auto jt = it->second.begin(); jt != it->second.end(); ++jt)
-			std::wcout << L"    " << jt->first << L" -> " << jt->second << L"\n";
+		sep("WARE TYPES (" + std::to_string(tmp._wareTypesData.size()) + ")");
+		for (auto it = tmp._wareTypesData.begin(); it != tmp._wareTypesData.end(); ++it)
+			std::wcout << L"  [" << it->first << L"] " << it->second.id << L" / " << it->second.name << L"\n";
 	}
 
-	// ── Special functions ──
-	sep("SPECIAL FUNCTIONS (" + std::to_string(tmp._specialFunctions.size()) + ")");
-	for (auto it = tmp._specialFunctions.begin(); it != tmp._specialFunctions.end(); ++it)
-		std::wcout << L"  [" << static_cast<int>(it->first) << L"] -> " << it->second << L"\n";
+	// ── CONSTGROUP ──
+	if (want("CONSTGROUP"))
+	{
+		sep("CONSTANT GROUPS (" + std::to_string(tmp._constantGroups.size()) + ")");
+		for (auto it = tmp._constantGroups.begin(); it != tmp._constantGroups.end(); ++it)
+			std::wcout << L"  " << it->first << L" (ns=" << (it->second.ns ? L"true" : L"false") << L")\n";
+	}
 
-	// ── Special keywords ──
-	sep("SPECIAL KEYWORDS (" + std::to_string(tmp._specialKeywords.size()) + ")");
-	for (auto it = tmp._specialKeywords.begin(); it != tmp._specialKeywords.end(); ++it)
-		std::wcout << L"  " << it->first << L" -> " << it->second << L"\n";
+	// ── CONSTANTNS + CONSTANTS (shown together; either flag enables this block) ──
+	if (want("CONSTANTNS") || want("CONSTANTS"))
+	{
+		sep("CONSTANTS (" + std::to_string(tmp._constants.size()) + ")");
+		for (auto it = tmp._constants.begin(); it != tmp._constants.end(); ++it)
+			std::wcout << L"  [" << it->first << L"] " << it->second << L"\n";
+	}
 
-	// ── Object properties ──
-	sep("OBJECT PROPERTIES (" + std::to_string(tmp._objectProperties.size()) + ")");
-	for (auto it = tmp._objectProperties.begin(); it != tmp._objectProperties.end(); ++it)
-		std::wcout << L"  " << it->first << L" (getter=" << it->second.getter() << L", setter=" << it->second.setter() << L")\n";
+	// ── OBJCMDS ──
+	if (want("OBJCMDS"))
+	{
+		sep("OBJECT COMMAND LISTS (" + std::to_string(tmp._commands.size()) + " lists)");
+		for (auto it = tmp._commands.begin(); it != tmp._commands.end(); ++it)
+		{
+			const auto& cmds = it->second;
+			std::wcout << L"  List: " << cmds.name << L" (" << cmds.data.size() << L" entries)\n";
+			for (auto jt = cmds.data.begin(); jt != cmds.data.end(); ++jt)
+				std::wcout << L"    [" << jt->first << L"] " << jt->second.name << L"\n";
+		}
+	}
 
-	// ── Macros ──
-	sep("MACROS (" + std::to_string(tmp._macros.size()) + ")");
-	for (auto it = tmp._macros.begin(); it != tmp._macros.end(); ++it)
-		std::wcout << L"  " << it->first << L"\n";
+	// ── GFUNC (global function name→id map) ──
+	if (want("GFUNC"))
+	{
+		sep("GLOBAL FUNCTIONS (" + std::to_string(tmp._globalFunctions.size()) + ")");
+		for (auto it = tmp._globalFunctions.begin(); it != tmp._globalFunctions.end(); ++it)
+			std::wcout << L"  " << it->first << L" -> " << it->second << L"\n";
+	}
 
-	// ── Scripts ──
-	sep("SCRIPTS (" + std::to_string(tmp._scripts.size()) + ")");
-	for (auto it = tmp._scripts.begin(); it != tmp._scripts.end(); ++it)
-		std::wcout << L"  " << it->first << L"\n";
+	// ── GALIAS (function slot details: id, name, commandText, description) ──
+	if (want("GALIAS"))
+	{
+		sep("FUNCTION ALIASES / SLOTS (" + std::to_string(tmp._functionData.size()) + " slots)");
+		for (const auto& f : tmp._functionData)
+		{
+			if (f.name.empty())
+				continue; // unused slot
+			std::wcout << L"  [" << f.id << L"] " << f.name;
+			if (!f.commandText.empty())
+				std::wcout << L"\n      commandText : \"" << f.commandText << L"\"";
+			else
+				std::wcout << L"  (no commandText)";
+			if (!f.description.empty())
+				std::wcout << L"\n      description : " << f.description;
+			std::wcout << L"\n";
+		}
+	}
+
+	// ── NSFUNC (namespace functions) ──
+	if (want("NSFUNC"))
+	{
+		sep("NAMESPACE FUNCTIONS (" + std::to_string(tmp._namespaceFunctions.size()) + " namespaces)");
+		for (auto it = tmp._namespaceFunctions.begin(); it != tmp._namespaceFunctions.end(); ++it)
+		{
+			std::wcout << L"  namespace: " << it->first << L"\n";
+			for (auto jt = it->second.begin(); jt != it->second.end(); ++jt)
+				std::wcout << L"    " << jt->first << L" -> " << jt->second << L"\n";
+		}
+	}
+
+	// ── OFUNC (object/special functions) ──
+	if (want("OFUNC"))
+	{
+		sep("OBJECT FUNCTIONS — see GALIAS slots for full list");
+	}
+
+	// ── SFUNC (special functions) ──
+	if (want("SFUNC"))
+	{
+		sep("SPECIAL FUNCTIONS (" + std::to_string(tmp._specialFunctions.size()) + ")");
+		for (auto it = tmp._specialFunctions.begin(); it != tmp._specialFunctions.end(); ++it)
+			std::wcout << L"  [" << static_cast<int>(it->first) << L"] -> " << it->second << L"\n";
+	}
+
+	// ── SPECIALKEY ──
+	if (want("SPECIALKEY"))
+	{
+		sep("SPECIAL KEYWORDS (" + std::to_string(tmp._specialKeywords.size()) + ")");
+		for (auto it = tmp._specialKeywords.begin(); it != tmp._specialKeywords.end(); ++it)
+			std::wcout << L"  " << it->first << L" -> " << it->second << L"\n";
+	}
+
+	// ── OTFUNC (other/task functions — shown via GALIAS slots) ──
+	if (want("OTFUNC"))
+	{
+		sep("OTHER TASK FUNCTIONS — see GALIAS slots for full list");
+	}
+
+	// ── RACES ──
+	if (want("RACES"))
+	{
+		sep("RACES (" + std::to_string(tmp._raceData.size()) + ")");
+		for (auto it = tmp._raceData.begin(); it != tmp._raceData.end(); ++it)
+			std::wcout << L"  [" << it->first << L"] " << it->second.code << L" / " << it->second.name << L"\n";
+	}
+
+	// ── PROPERTIES ──
+	if (want("PROPERTIES"))
+	{
+		sep("OBJECT PROPERTIES (" + std::to_string(tmp._objectProperties.size()) + ")");
+		for (auto it = tmp._objectProperties.begin(); it != tmp._objectProperties.end(); ++it)
+			std::wcout << L"  " << it->first << L" (getter=" << it->second.getter() << L", setter=" << it->second.setter() << L")\n";
+	}
+
+	// ── CUSTOM (no data stored separately; placeholder) ──
+	if (want("CUSTOM"))
+	{
+		sep("CUSTOM (no dedicated storage)");
+	}
+
+	// ── MACRO ──
+	if (want("MACRO"))
+	{
+		sep("MACROS (" + std::to_string(tmp._macros.size()) + ")");
+		for (auto it = tmp._macros.begin(); it != tmp._macros.end(); ++it)
+			std::wcout << L"  " << it->first << L"\n";
+	}
+
+	// ── SCRIPTS ──
+	if (want("SCRIPTS"))
+	{
+		sep("SCRIPTS (" + std::to_string(tmp._scripts.size()) + ")");
+
+		// Collect and sort by script name
+		std::vector<const CScriptData::ScriptDef*> sorted;
+		sorted.reserve(tmp._scripts.size());
+		for (const auto& kv : tmp._scripts)
+			sorted.push_back(&kv.second);
+		std::sort(sorted.begin(), sorted.end(), [](const CScriptData::ScriptDef* a, const CScriptData::ScriptDef* b) {
+			return a->name < b->name;
+		});
+
+		// Helper: strip non-printable wide characters that can corrupt wcout
+		auto sanitiseW = [](const std::wstring& s) -> std::wstring {
+			std::wstring out;
+			out.reserve(s.size());
+			for (wchar_t c : s)
+			{
+				if (c >= 0x20 && c != 0x7F) // keep printable + extended; drop control chars
+					out += c;
+			}
+			return out;
+		};
+
+		for (const auto* sd : sorted)
+		{
+			// Reset wcout in case a previous entry left it in an error state
+			if (!std::wcout)
+				std::wcout.clear();
+
+			// Script name
+			std::wcout << L"  " << sd->name << L"\n";
+
+			// Return type(s)
+			if (sd->returnTypes.empty())
+			{
+				std::wcout << L"      return : (unknown)\n";
+			}
+			else
+			{
+				std::wstring retStr;
+				for (const auto& rt : sd->returnTypes)
+				{
+					if (!retStr.empty()) retStr += L", ";
+					retStr += tmp.getDataTypeName(rt);
+				}
+				std::wcout << L"      return : " << retStr << L"\n";
+			}
+
+			// Arguments
+			if (sd->args.empty())
+			{
+				std::wcout << L"      args   : (none)\n";
+			}
+			else
+			{
+				for (size_t i = 0; i < sd->args.size(); ++i)
+				{
+					const auto& arg = sd->args[i];
+					// Resolve pardef to a type name
+					std::wstring typeName = L"?";
+					const ParDefData* pd = tmp.getParDefData(arg.pardef);
+					if (pd) typeName = pd->code.empty() ? pd->name : pd->code;
+
+					std::wcout << L"      arg[" << i << L"] : " << sanitiseW(typeName);
+					if (!arg.name.empty()) std::wcout << L"  " << sanitiseW(arg.name);
+					if (!arg.desc.empty()) std::wcout << L"  - " << sanitiseW(arg.desc);
+					std::wcout << L"\n";
+				}
+			}
+		}
+	}
 
 	return true;
 }

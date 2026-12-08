@@ -62,5 +62,9 @@ bool scanScriptFiles(const std::vector<std::wstring>& dirs, const std::wstring& 
 bool exportUDL(const std::wstring& udlFile, const std::wstring& autoFile);
 bool exportUDL(const std::string& udlFile, const std::string& autoFile);
 
-bool viewData(const std::wstring& dataFile);
-bool viewData(const std::string& dataFile);
+// View the contents of a .dat file in human-readable form.
+// filters: list of section names to display (raw names e.g. "GFUNC", or aliases
+// e.g. "functions"). Empty = display all sections.
+// Unknown names produce a warning and are skipped.
+bool viewData(const std::wstring& dataFile, const std::vector<std::wstring>& filters = {});
+bool viewData(const std::string& dataFile, const std::vector<std::string>& filters = {});

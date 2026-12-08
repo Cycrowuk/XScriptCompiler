@@ -20,6 +20,7 @@ int main(int argc, char *argv[])
 
     std::map<std::string, std::string> commands;
     std::vector<std::string> workingDirs; // collected separately — --working may appear multiple times
+    std::vector<std::string> dataFilters; // collected separately — --data: may appear multiple times
 
     std::string currentCmd;
     std::stringstream currentRest;
@@ -31,18 +32,31 @@ int main(int argc, char *argv[])
         {
             if (!currentCmd.empty())
             {
-                // Flush previous command — multi-value flag handled separately
+                // Flush previous command — multi-value flags handled separately
                 if (currentCmd == "working")
                 {
                     std::string val = currentRest.str();
                     if (!val.empty())
                         workingDirs.push_back(val);
                 }
+                else if (currentCmd.substr(0, 5) == "data:")
+                {
+                    // already captured at parse time — nothing to flush
+                }
                 else
                     commands[currentCmd] = currentRest.str();
             }
             currentCmd = str.substr(2);
             currentRest.str(std::string());
+
+            // --data:SECTION captured immediately (value is the suffix, no separate arg)
+            if (currentCmd.substr(0, 5) == "data:")
+            {
+                std::string section = currentCmd.substr(5);
+                if (!section.empty())
+                    dataFilters.push_back(section);
+                currentCmd.clear();
+            }
         }
         else if (!currentCmd.empty())
         {
@@ -74,7 +88,7 @@ int main(int argc, char *argv[])
     if (pos != std::string::npos)
         exe = exe.substr(pos + 1);
 
-    if (commands.empty())
+    if (commands.empty() && dataFilters.empty())
     {
         std::cout << "Syntax:" << std::endl;
         std::cout << "\t" << exe << " --load_data <datafile> --compile <script.XScript> --out <my.script.xml>" << std::endl;
@@ -103,6 +117,12 @@ int main(int argc, char *argv[])
         std::cout << "\t\t - Exports notepad++ User Defined Language file" << std::endl;
         std::cout << "\t" << exe << " --viewdata <data.dat>" << std::endl;
         std::cout << "\t\t - Dumps the contents of a data file in human-readable form" << std::endl;
+        std::cout << "\t" << exe << " --viewdata <data.dat> --data:SECTION [--data:SECTION ...]" << std::endl;
+        std::cout << "\t\t - Dumps only the specified section(s). Raw names: GAMEDATA, DATATYPE, PARDEF," << std::endl;
+        std::cout << "\t\t   WARES, CONSTGROUP, CONSTANTNS, CONSTANTS, OBJCMDS, GFUNC, GALIAS, NSFUNC," << std::endl;
+        std::cout << "\t\t   OFUNC, SFUNC, SPECIALKEY, OTFUNC, RACES, PROPERTIES, CUSTOM, MACRO, SCRIPTS" << std::endl;
+        std::cout << "\t\t   Aliases: functions, datatypes, constants, constgroups, pardefs," << std::endl;
+        std::cout << "\t\t            properties, macros, scripts, wares, races, gamedata" << std::endl;
         return 0;
     }
 
@@ -375,7 +395,7 @@ int main(int argc, char *argv[])
                 std::cout << "Syntax Error: --viewdata requires a data file path, e.g. --viewdata data.dat" << std::endl;
                 return 1;
             }
-            if (!viewData(file))
+            if (!viewData(file, dataFilters))
             {
                 std::cout << "FAILED" << std::endl;
                 return 1;
@@ -392,6 +412,6 @@ int main(int argc, char *argv[])
         std::cout << "Error: " << e.what() << std::endl;
         return 1;
     }
-    
+
     return 0;
 }
