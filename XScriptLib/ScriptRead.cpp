@@ -32,7 +32,27 @@ bool ScriptRead::read(const std::wstring& filename)
 		throw std::exception("Unable to open file for reading");
 
 	rapidxml::xml_document<wchar_t>* doc = new rapidxml::xml_document<wchar_t>();
-	doc->parse<0>(buffer.data());
+	try
+	{
+		doc->parse<0>(buffer.data());
+	}
+	catch (const rapidxml::parse_error& e)
+	{
+		// Diagnostic: rapidxml's reason, offset, and the first few characters of the data
+		std::string msg = std::string("Unable to parse script file (invalid XML): ") + e.what();
+		const wchar_t* where = e.where<wchar_t>();
+		if (where >= buffer.data() && where < buffer.data() + buffer.size())
+			msg += " at offset " + std::to_string(where - buffer.data());
+		msg += ", first chars:";
+		char hex[8];
+		for (size_t i = 0; i < buffer.size() && i < 12; i++)
+		{
+			sprintf_s(hex, " %04X", static_cast<unsigned int>(buffer[i]));
+			msg += hex;
+		}
+		delete doc;
+		throw std::exception(msg.c_str());
+	}
 
 	rapidxml::xml_node<wchar_t>* root_node = doc->first_node(L"script");
 	if (!root_node)
