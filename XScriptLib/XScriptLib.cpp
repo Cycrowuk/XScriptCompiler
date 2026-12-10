@@ -543,7 +543,11 @@ bool compileScriptFile(const std::wstring& filename, const std::wstring& out)
 	if (script->save(out, g_scriptData->functionData()))
 	{
 		// If the output file has a .pck extension, compress it in-place
-		VFSHelper_CompressPck(out.c_str());
+		if (!VFSHelper_CompressPck(out.c_str()))
+		{
+			std::cout << "Error: unable to pack output file as .pck" << std::endl;
+			return false;
+		}
 		return true;
 	}
 
@@ -607,7 +611,16 @@ bool compileScriptFile(const std::wstring& filename, const std::wstring& out, co
 		displayWarnings(parser);
 
 	XScript::CScript* script = parser.currentScript();
-	return script->save(out, g_scriptData->functionData());
+	if (!script->save(out, g_scriptData->functionData()))
+		return false;
+
+	// If the output file has a .pck extension, compress it in-place
+	if (!VFSHelper_CompressPck(out.c_str()))
+	{
+		std::cout << "Error: unable to pack output file as .pck" << std::endl;
+		return false;
+	}
+	return true;
 }
 
 bool compileScriptFile(const std::string& filename, const std::string& out, const std::vector<std::string>& defines)

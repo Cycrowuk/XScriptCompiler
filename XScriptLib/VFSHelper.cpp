@@ -169,28 +169,43 @@ bool VFSHelper_ReadFile(const wchar_t* path, std::vector<wchar_t>& outBuffer)
 	return true;
 }
 
-void VFSHelper_CompressPck(const wchar_t* path)
+bool VFSHelper_CompressPck(const wchar_t* path)
 {
-	Utils::WString wpath(path);
-	CFileIO f(wpath);
-	if (!f.exists() || !f.isFileExtension(L"pck")) return;
+	// Only applies to paths ending in .pck (case-insensitive)
+	std::wstring p(path);
+	if (p.size() < 4) return true;
+	std::wstring ext = p.substr(p.size() - 4);
+	for (auto& c : ext) c = static_cast<wchar_t>(towlower(c));
+	if (ext != L".pck") return true;
 
-	f.startRead();
-	size_t size;
-	unsigned char* readData = f.readAll(&size);
-	if (!readData) return;
-
-	size_t newSize;
-	unsigned char* data = PCKData(readData, size, &newSize, false);
-	delete[] readData;
-
-	if (data)
+	std::vector<unsigned char> raw;
 	{
-		f.close();
-		CFileIO fWrite(wpath);
-		fWrite.startWrite();
-		fWrite.write((const char*)data, newSize);
-		fWrite.close();
-		delete[] data;
+		std::ifstream in(p, std::ios::binary | std::ios::ate);
+		if (!in.is_open()) return false;
+		std::streamsize sz = in.tellg();
+		if (sz <= 0) return false;
+		in.seekg(0, std::ios::beg);
+		raw.resize(static_cast<size_t>(sz));
+		if (!in.read(reinterpret_cast<char*>(raw.data()), sz)) return false;
 	}
+
+	// Already packed (gzip magic) — leave it alone
+	if (raw.size() >= 2 && raw[0] == 0x1F && raw[1] == 0x8B)
+		return true;
+
+	size_t newSize = 0;
+	unsigned char* data = PCKData(raw.data(), raw.size(), &newSize, false);
+	if (!data || !newSize) { delete[] data; return false; }
+
+	bool ok = false;
+	{
+		std::ofstream out(p, std::ios::binary | std::ios::trunc);
+		if (out.is_open())
+		{
+			out.write(reinterpret_cast<const char*>(data), static_cast<std::streamsize>(newSize));
+			ok = out.good();
+		}
+	}
+	delete[] data;
+	return ok;
 }

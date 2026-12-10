@@ -22,5 +22,7 @@ bool         VFSHelper_TextExists(int lang, int page, int id);
 // Read a file into a wchar_t buffer, unpacking .pck format if needed.
 // Returns false on failure. Buffer is null-terminated on success.
 bool         VFSHelper_ReadFile(const wchar_t* path, std::vector<wchar_t>& outBuffer);
-// Compress a file in-place to .pck format if it has a .pck extension.
-void         VFSHelper_CompressPck(const wchar_t* path);
+// Compress a file in-place to .pck format if its path ends in .pck (case-insensitive).
+// Returns true if the file was packed, or was not a .pck path (nothing to do).
+// Returns false if it is a .pck path but packing failed.
+bool         VFSHelper_CompressPck(const wchar_t* path);
