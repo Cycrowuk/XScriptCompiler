@@ -811,22 +811,11 @@ static bool _parseXsHeader(const std::wstring& path, CScriptData::ScriptDef& def
 // Format: each argument is an sval array of [int pardefId, string desc].
 static bool _parseXmlArguments(const std::wstring& path, CScriptData::ScriptDef& def)
 {
-	// Read file into buffer for rapidxml
-	std::ifstream f(path, std::ios::binary | std::ios::ate);
-	if (!f.is_open()) return false;
-
-	std::streamsize size = f.tellg();
-	f.seekg(0, std::ios::beg);
-	if (size <= 0) return false;
-
-	std::vector<char> buf(static_cast<size_t>(size) + 1, 0);
-	f.read(buf.data(), size);
-	f.close();
-
-	std::string narrow(buf.data(), static_cast<size_t>(size));
-	std::wstring wide(narrow.begin(), narrow.end());
-	std::vector<wchar_t> wbuf(wide.begin(), wide.end());
-	wbuf.push_back(0);
+	// Read file via VFSHelper so .pck files are transparently unpacked
+	std::vector<wchar_t> wbuf;
+	if (!VFSHelper_ReadFile(path.c_str(), wbuf))
+		return false;
+	if (wbuf.empty()) return false;
 
 	// Helper to get attribute value
 	auto attr = [](rapidxml::xml_node<wchar_t>* node, const wchar_t* name) -> std::wstring
@@ -963,9 +952,9 @@ bool scanScriptFiles(const std::wstring& workingDir, const std::wstring& output)
 		}
 	}
 
-	// ── Step 2: scan .xml files where no .xs exists ───────────────────────────
+	// ── Step 2: scan .xml and .pck files where no .xs exists ────────────────
+	auto scanXmlOrPck = [&](const std::wstring& pattern, size_t extLen)
 	{
-		std::wstring pattern = dir + L"*.xml";
 		_wfinddata_t fd;
 		intptr_t h = _wfindfirst(pattern.c_str(), &fd);
 		if (h != -1)
@@ -973,25 +962,26 @@ bool scanScriptFiles(const std::wstring& workingDir, const std::wstring& output)
 			do
 			{
 				std::wstring fname(fd.name);
-				// Strip .xml extension
-				std::wstring baseName = fname.substr(0, fname.size() - 4);
-				// Skip if we already have a .xs version
+				std::wstring baseName = fname.substr(0, fname.size() - extLen);
+				// Skip if we already have a .xs version, or already registered this base name
 				if (xsNames.find(baseName) != xsNames.end()) continue;
 
 				CScriptData::ScriptDef def;
 				def.name = baseName;
-				// .xml-only: no return type available
 
 				if (_parseXmlArguments(dir + fname, def))
 				{
 					g_scriptData->addScript(def);
+					xsNames.insert(baseName); // prevent .xml and .pck both registering same script
 					found++;
 				}
 			}
 			while (_wfindnext(h, &fd) == 0);
 			_findclose(h);
 		}
-	}
+	};
+	scanXmlOrPck(dir + L"*.xml", 4);
+	scanXmlOrPck(dir + L"*.pck", 4);
 
 	std::cout << "\tRegistered " << found << " script definition(s)" << std::endl;
 
@@ -1040,9 +1030,9 @@ bool scanScriptFiles(const std::vector<std::wstring>& dirs, const std::wstring& 
 			}
 		}
 
-		// ── Step 2: .xml files where no .xs exists ───────────────────────────
+		// ── Step 2: .xml and .pck files where no .xs exists ─────────────────
+		auto scanXmlOrPck = [&](const std::wstring& pattern, size_t extLen)
 		{
-			std::wstring pattern = dir + L"*.xml";
 			_wfinddata_t fd;
 			intptr_t h = _wfindfirst(pattern.c_str(), &fd);
 			if (h != -1)
@@ -1050,7 +1040,7 @@ bool scanScriptFiles(const std::vector<std::wstring>& dirs, const std::wstring& 
 				do
 				{
 					std::wstring fname(fd.name);
-					std::wstring baseName = fname.substr(0, fname.size() - 4);
+					std::wstring baseName = fname.substr(0, fname.size() - extLen);
 					if (xsNames.find(baseName) != xsNames.end()) continue;
 
 					CScriptData::ScriptDef def;
@@ -1058,13 +1048,16 @@ bool scanScriptFiles(const std::vector<std::wstring>& dirs, const std::wstring& 
 					if (_parseXmlArguments(dir + fname, def))
 					{
 						g_scriptData->addScript(def);
+						xsNames.insert(baseName); // prevent .xml and .pck both registering same script
 						totalFound++;
 					}
 				}
 				while (_wfindnext(h, &fd) == 0);
 				_findclose(h);
 			}
-		}
+		};
+		scanXmlOrPck(dir + L"*.xml", 4);
+		scanXmlOrPck(dir + L"*.pck", 4);
 	}
 
 	std::cout << "\tRegistered " << totalFound << " script definition(s)" << std::endl;
