@@ -66,5 +66,5 @@ bool exportUDL(const std::string& udlFile, const std::string& autoFile);
 // filters: list of section names to display (raw names e.g. "GFUNC", or aliases
 // e.g. "functions"). Empty = display all sections.
 // Unknown names produce a warning and are skipped.
-bool viewData(const std::wstring& dataFile, const std::vector<std::wstring>& filters = {});
-bool viewData(const std::string& dataFile, const std::vector<std::string>& filters = {});
+bool viewData(const std::wstring& dataFile, const std::vector<std::wstring>& filters = {}, bool verbose = false);
+bool viewData(const std::string& dataFile, const std::vector<std::string>& filters = {}, bool verbose = false);

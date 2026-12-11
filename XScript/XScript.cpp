@@ -123,6 +123,8 @@ int main(int argc, char *argv[])
         std::cout << "\t\t   OFUNC, SFUNC, SPECIALKEY, OTFUNC, RACES, PROPERTIES, CUSTOM, MACRO, SCRIPTS" << std::endl;
         std::cout << "\t\t   Aliases: functions, datatypes, constants, constgroups, pardefs," << std::endl;
         std::cout << "\t\t            properties, macros, scripts, wares, races, gamedata" << std::endl;
+        std::cout << "\t" << exe << " --viewdata <data.dat> --data:scripts --verbose" << std::endl;
+        std::cout << "\t\t - Scripts list shows names only; --verbose adds return types and arguments" << std::endl;
         return 0;
     }
 
@@ -149,7 +151,7 @@ int main(int argc, char *argv[])
         std::string gameDir;    // --gamedir: X3 game installation directory
         std::string gameMod;    // --gamemod: mod to load into the VFS
         bool scanScripts = false; // --scan_scripts: enable script file scanning in builddata
-        bool verbose = false;    // --verbose: print detailed progress during builddata
+        bool verbose = false;    // --verbose: detailed output (builddata progress, viewdata script details)
         CommandType type = CommandType::None;
         CommandType setType = CommandType::None;
         std::vector<std::string> defines;
@@ -395,7 +397,7 @@ int main(int argc, char *argv[])
                 std::cout << "Syntax Error: --viewdata requires a data file path, e.g. --viewdata data.dat" << std::endl;
                 return 1;
             }
-            if (!viewData(file, dataFilters))
+            if (!viewData(file, dataFilters, verbose))
             {
                 std::cout << "FAILED" << std::endl;
                 return 1;

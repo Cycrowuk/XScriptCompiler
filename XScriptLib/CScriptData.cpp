@@ -2166,7 +2166,7 @@ bool CScriptData::loadData(const std::wstring& filename)
 // ── viewData ──────────────────────────────────────────────────────────────────
 // Loads a binary data file and prints its contents in human-readable form.
 // Called by --viewdata <file.dat>.
-bool CScriptData::viewData(const std::wstring& filename, const std::vector<std::string>& sections) const
+bool CScriptData::viewData(const std::wstring& filename, const std::vector<std::string>& sections, bool verbose) const
 {
 	// We need a temporary mutable instance to load the binary data into.
 	CScriptData tmp;
@@ -2386,6 +2386,10 @@ bool CScriptData::viewData(const std::wstring& filename, const std::vector<std::
 
 			// Script name
 			std::wcout << L"  " << sd->name << L"\n";
+
+			// Without --verbose, list names only
+			if (!verbose)
+				continue;
 
 			// Return type(s)
 			if (sd->returnTypes.empty())

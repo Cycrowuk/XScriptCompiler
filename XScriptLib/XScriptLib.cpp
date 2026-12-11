@@ -1157,17 +1157,17 @@ static bool _resolveDataFilter(const std::string& token, std::vector<std::string
     return false; // unrecognised
 }
 
-bool viewData(const std::wstring& dataFile, const std::vector<std::wstring>& filters)
+bool viewData(const std::wstring& dataFile, const std::vector<std::wstring>& filters, bool verbose)
 {
     // Convert wide filters to narrow for _resolveDataFilter
     std::vector<std::string> narrowFilters;
     for (const auto& f : filters)
         narrowFilters.push_back(XScript::Utils::ws2s(f));
 
-    return viewData(XScript::Utils::ws2s(dataFile), narrowFilters);
+    return viewData(XScript::Utils::ws2s(dataFile), narrowFilters, verbose);
 }
 
-bool viewData(const std::string& dataFile, const std::vector<std::string>& filters)
+bool viewData(const std::string& dataFile, const std::vector<std::string>& filters, bool verbose)
 {
     // Resolve filter tokens → canonical section name set
     std::vector<std::string> sections;
@@ -1189,5 +1189,5 @@ bool viewData(const std::string& dataFile, const std::vector<std::string>& filte
     }
 
     XScript::CScriptData tmp;
-    return tmp.viewData(XScript::Utils::s2ws(dataFile), unique);
+    return tmp.viewData(XScript::Utils::s2ws(dataFile), unique, verbose);
 }

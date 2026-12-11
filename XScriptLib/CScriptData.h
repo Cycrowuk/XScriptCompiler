@@ -409,7 +409,7 @@ namespace XScript
 		bool saveData(const std::wstring& filename);
 		bool loadBinaryData(const std::wstring& filename);
 		bool loadData(const std::wstring& filename);
-		bool viewData(const std::wstring& filename, const std::vector<std::string>& sections = {}) const;
+		bool viewData(const std::wstring& filename, const std::vector<std::string>& sections = {}, bool verbose = false) const;
 		void resetData();
 
 	private:
