@@ -98,7 +98,7 @@ int main(int argc, char *argv[])
         std::cout << "\t" << exe << " --load_data <datafile> --decompile <my.script.xml> --out <out.XScript>" << std::endl;
         std::cout << "\t\t - Decompiles a game script file into an XScript file" << std::endl;
         std::cout << "\t" << exe << " --load_data <datafile> --decompile <my.script.xml> --out <out.XScript> --usenamespace" << std::endl;
-        std::cout << "\t\t - Decompiles using namespace syntax (e.g. Utils::random instead of random)" << std::endl;
+        std::cout << "\t\t - Decompiles using namespace syntax (e.g. Utils::random instead of random, race::Argon instead of Argon)" << std::endl;
         std::cout << "\t" << exe << " --builddata <game.xml> --out <data.dat>" << std::endl;
         std::cout << "\t\t - Builds a game data file from an xml reference" << std::endl;
         std::cout << "\t" << exe << " --builddata <game.xml> --out <data.dat> --gamedir <path>" << std::endl;

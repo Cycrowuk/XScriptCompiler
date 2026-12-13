@@ -992,7 +992,12 @@ std::wstring ScriptRead::_parseArgument(DataTypes type, const std::wstring& valu
 		return _pData->getConstantCode(std::stoi(value));
 
 	case DataTypes::Race:
-		return _pData->getRaceCode(std::stoi(value));
+	{
+		std::wstring raceCode = _pData->getRaceCode(std::stoi(value));
+		if (raceCode.empty())
+			return value; // unknown race id — keep the raw number rather than emit nothing
+		return _useNamespace ? L"race::" + raceCode : raceCode;
+	}
 	case DataTypes::Null:
 		return L"null";
 	case DataTypes::ParDef:

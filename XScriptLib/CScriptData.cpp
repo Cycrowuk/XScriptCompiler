@@ -443,6 +443,20 @@ const ConstantData* CScriptData::findConstant(const std::wstring& ns, const std:
 		if (itr != findItr->second.end())
 			return &itr->second;
 	}
+
+	// Built-in "race" namespace: race::Argon resolves to the Argon race constant.
+	// Checked after the data-defined namespaces so a data file can still override it.
+	if (ns.size() == 4 && towlower(ns[0]) == L'r' && towlower(ns[1]) == L'a' &&
+		towlower(ns[2]) == L'c' && towlower(ns[3]) == L'e')
+	{
+		auto raceItr = _races.find(constant);
+		if (raceItr != _races.end())
+		{
+			auto constItr = _constData.find(constant);
+			if (constItr != _constData.end())
+				return &constItr->second;
+		}
+	}
 	return NULL;
 }
 
