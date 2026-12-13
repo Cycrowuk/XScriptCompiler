@@ -457,7 +457,76 @@ const ConstantData* CScriptData::findConstant(const std::wstring& ns, const std:
 				return &constItr->second;
 		}
 	}
+
+	// Custom-entry namespaces (TC::Small, Role::Fighter, FlRet::FLRET_LANDED ...).
+	// The namespace/member of each entry comes from resolveCustomNamespace(): the data file's
+	// namespace / namespaceAlias attributes, else the part of the code before the first '.',
+	// else the custom group name. The bare codes keep working as before.
+	{
+		if (_customNsDirty)
+			_buildCustomNamespaces();
+
+		auto nsItr = _customNsCache.find(ns);
+		if (nsItr != _customNsCache.end())
+		{
+			auto memberItr = nsItr->second.find(constant);
+			if (memberItr != nsItr->second.end())
+			{
+				auto constItr = _constData.find(memberItr->second);
+				if (constItr != _constData.end() && constItr->second.type() == DataTypes::Custom)
+					return &constItr->second;
+			}
+		}
+	}
 	return NULL;
+}
+
+void CScriptData::resolveCustomNamespace(const CustomData& group, const CustomDataEntry& entry, std::wstring& ns, std::wstring& member)
+{
+	std::wstring derivedNs = group.name, derivedMember = entry.code;
+	size_t dot = entry.code.find(L'.');
+	if (dot != std::wstring::npos && dot > 0 && dot + 1 < entry.code.size())
+	{
+		derivedNs = entry.code.substr(0, dot);
+		derivedMember = entry.code.substr(dot + 1);
+	}
+
+	ns = !group.ns.empty() ? group.ns : derivedNs;
+	member = !entry.nsAlias.empty() ? entry.nsAlias : derivedMember;
+}
+
+void CScriptData::_buildCustomNamespaces() const
+{
+	_customNsCache.clear();
+
+	// Two passes so groups with an explicit namespace win over derived ones.
+	for (int pass = 0; pass < 2; pass++)
+	{
+		for (const auto& group : _customData)
+		{
+			if ((pass == 0) != !group.second.ns.empty())
+				continue;
+
+			for (const auto& e : group.second.entries)
+			{
+				std::wstring ns, member;
+				resolveCustomNamespace(group.second, e.second, ns, member);
+				if (ns.empty() || member.empty())
+					continue;
+
+				auto& names = _customNsCache[ns];
+				names.emplace(member, e.second.code); // primary: alias, else code without "prefix."
+				if (!e.second.nsAlias.empty())
+					names.emplace(e.second.code, e.second.code); // ns::code
+				size_t dot = e.second.code.find(L'.');
+				if (dot != std::wstring::npos && dot > 0 && dot + 1 < e.second.code.size())
+					names.emplace(e.second.code.substr(dot + 1), e.second.code); // ns::code-without-prefix
+				if (!group.second.ns.empty())
+					names.emplace(e.second.code, e.second.code);
+			}
+		}
+	}
+	_customNsDirty = false;
 }
 
 unsigned int CScriptData::findSpecialKeyword(const std::wstring& keyword) const
@@ -690,6 +759,8 @@ void CScriptData::resetData()
 	_constants.clear();
 	_constantGroups.clear();
 	_customData.clear();
+	_customNsCache.clear();
+	_customNsDirty = true;
 	_races.clear();
 	_raceData.clear();
 	_constantNamespaces.clear();
@@ -1224,7 +1295,7 @@ bool CScriptData::saveData(const std::wstring& filename)
 			return false;
 	}
 
-	if (!_writeHeader(outfile, "CUSTOM", 1, static_cast<unsigned int>(_customData.size())))
+	if (!_writeHeader(outfile, "CUSTOM", 2, static_cast<unsigned int>(_customData.size())))
 		return false;
 
 	for (auto itr = _customData.begin(); itr != _customData.end(); itr++)
@@ -1240,9 +1311,17 @@ bool CScriptData::saveData(const std::wstring& filename)
 		if (outfile.bad())
 			return false;
 
+		// v2: group namespace (size first, string after the description)
+		unsigned short groupNsSize = static_cast<unsigned short>(itr->second.ns.size());
+		outfile.write(reinterpret_cast<char*>(&groupNsSize), sizeof(groupNsSize));
+		if (outfile.bad())
+			return false;
+
 		if (!WriteWideString(outfile, itr->second.name))
 			return false;
 		if (!WriteWideString(outfile, itr->second.desc))
+			return false;
+		if (!WriteWideString(outfile, itr->second.ns))
 			return false;
 
 		for (auto eItr = itr->second.entries.begin(); eItr != itr->second.entries.end(); eItr++)
@@ -1256,11 +1335,19 @@ bool CScriptData::saveData(const std::wstring& filename)
 			if (outfile.bad())
 				return false;
 
+			// v2: entry namespaceAlias size
+			unsigned short aliasSize = static_cast<unsigned short>(eItr->second.nsAlias.size());
+			outfile.write(reinterpret_cast<char*>(&aliasSize), sizeof(aliasSize));
+			if (outfile.bad())
+				return false;
+
 			if (!WriteWideString(outfile, eItr->second.code))
 				return false;
 			if (!WriteWideString(outfile, eItr->second.desc))
 				return false;
 			if (!WriteWideString(outfile, eItr->second.strID))
+				return false;
+			if (!WriteWideString(outfile, eItr->second.nsAlias))
 				return false;
 		}
 	}
@@ -1777,6 +1864,16 @@ bool CScriptData::loadBinaryData(const std::wstring& filename)
 				_customData[dt] = CustomData();
 				_customData[dt].datatype = dt;
 				_customData[dt].isStringData = data.isString;
+				_customNsDirty = true;
+
+				// v2+ sections carry the namespace fields; v1 files simply have none
+				unsigned short groupNsSize = 0;
+				if (header.version >= 2)
+				{
+					infile.read(reinterpret_cast<char*>(&groupNsSize), sizeof(groupNsSize));
+					if (infile.bad())
+						return false;
+				}
 
 				std::wstring read = ReadWideString(infile, data.nameSize);
 				if (read.empty() && data.nameSize > 0)
@@ -1786,6 +1883,13 @@ bool CScriptData::loadBinaryData(const std::wstring& filename)
 				if (read.empty() && data.descSize > 0)
 					return false;
 				_customData[dt].desc = read;
+				if (header.version >= 2)
+				{
+					read = ReadWideString(infile, groupNsSize);
+					if (read.empty() && groupNsSize > 0)
+						return false;
+					_customData[dt].ns = read;
+				}
 
 				for (unsigned int i = 0; i < data.entries; i++)
 				{
@@ -1793,6 +1897,14 @@ bool CScriptData::loadBinaryData(const std::wstring& filename)
 					infile.read(reinterpret_cast<char*>(&data), sizeof(data));
 					if (infile.bad())
 						return false;
+
+					unsigned short aliasSize = 0;
+					if (header.version >= 2)
+					{
+						infile.read(reinterpret_cast<char*>(&aliasSize), sizeof(aliasSize));
+						if (infile.bad())
+							return false;
+					}
 
 					CustomDataEntry entry;
 					entry.code = ReadWideString(infile, data.codeSize);
@@ -1805,6 +1917,12 @@ bool CScriptData::loadBinaryData(const std::wstring& filename)
 					if (entry.strID.empty() && data.idSize > 0)
 						return false;
 					entry.intID = data.id;
+					if (header.version >= 2)
+					{
+						entry.nsAlias = ReadWideString(infile, aliasSize);
+						if (entry.nsAlias.empty() && aliasSize > 0)
+							return false;
+					}
 
 					_customData[dt].entries[entry.code] = entry;
 					unsigned int keyID = 0;
@@ -2352,10 +2470,49 @@ bool CScriptData::viewData(const std::wstring& filename, const std::vector<std::
 			std::wcout << L"  " << it->first << L" (getter=" << it->second.getter() << L", setter=" << it->second.setter() << L")\n";
 	}
 
-	// ── CUSTOM (no data stored separately; placeholder) ──
+	// ── CUSTOM (custom datatype groups and their entries) ──
 	if (want("CUSTOM"))
 	{
-		sep("CUSTOM (no dedicated storage)");
+		sep("CUSTOM DATATYPES (" + std::to_string(tmp._customData.size()) + ")");
+
+		auto clean = [](const std::wstring& str) -> std::wstring {
+			std::wstring out;
+			for (wchar_t c : str)
+				if (c >= 0x20 && c != 0x7F)
+					out += c;
+			return out;
+		};
+
+		std::vector<const CustomData*> groups;
+		for (const auto& kv : tmp._customData)
+			groups.push_back(&kv.second);
+		std::sort(groups.begin(), groups.end(), [](const CustomData* a, const CustomData* b) {
+			return a->name < b->name;
+		});
+
+		for (const CustomData* g : groups)
+		{
+			std::wcout << L"  " << clean(g->name) << L"  (" << clean(tmp.getDataTypeName(g->datatype)) << L", "
+			           << (g->isStringData ? L"string" : L"int") << L" ids, " << g->entries.size() << L" entries)\n";
+
+			if (!verbose)
+				continue;
+
+			for (const auto& kv : g->entries)
+			{
+				const CustomDataEntry& e = kv.second;
+
+				// Namespaced form (data-file namespace/namespaceAlias, else code prefix, else group name)
+				std::wstring nsName, member;
+				resolveCustomNamespace(*g, e, nsName, member);
+
+				std::wcout << L"      " << clean(e.code) << L"  =>  " << clean(nsName) << L"::" << clean(member)
+				           << L"  id=" << (g->isStringData ? clean(e.strID) : std::to_wstring(e.intID));
+				if (!e.desc.empty())
+					std::wcout << L"  - " << clean(e.desc);
+				std::wcout << L"\n";
+			}
+		}
 	}
 
 	// ── MACRO ──

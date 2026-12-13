@@ -1030,17 +1030,43 @@ std::wstring ScriptRead::_parseArgument(DataTypes type, const std::wstring& valu
 	auto customData = _pData->getCustomDatatype(type);
 	if (customData)
 	{
+		// With --usenamespace, emit TC::Small / FlRet::FLRET_LANDED instead of the bare code.
+		// Namespace/member come from the data file (namespace / namespaceAlias), else the code prefix, else the group name.
+		// Only used when the namespaced form resolves back to the very same entry.
+		auto qualify = [&](const std::wstring& code) -> std::wstring
+		{
+			if (!_useNamespace)
+				return code;
+
+			auto entryItr = customData->entries.find(code);
+			if (entryItr == customData->entries.end())
+				return code;
+
+			std::wstring nsName, member;
+			CScriptData::resolveCustomNamespace(*customData, entryItr->second, nsName, member);
+			if (nsName.empty() || member.empty())
+				return code;
+
+			const ConstantData* viaNs = _pData->findConstant(nsName, member);
+			const ConstantData* direct = _pData->findConstant(code);
+			if (!viaNs || !direct || viaNs->type() != direct->type() ||
+				viaNs->id() != direct->id() || viaNs->subtype() != direct->subtype())
+				return code;
+
+			return nsName + L"::" + member;
+		};
+
 		if (customData->isStringData)
 		{
 			auto findItr = customData->strLookup.find(value);
 			if (findItr != customData->strLookup.end())
-				return findItr->second;
+				return qualify(findItr->second);
 		}
 		else
 		{
 			auto findItr = customData->intLookup.find(std::stoi(value));
 			if (findItr != customData->intLookup.end())
-				return findItr->second;
+				return qualify(findItr->second);
 		}
 	}
 

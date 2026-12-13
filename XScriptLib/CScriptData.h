@@ -72,6 +72,7 @@ namespace XScript
 		std::wstring desc;
 		std::wstring strID;
 		int intID = 0;
+		std::wstring nsAlias; // optional: extra member name inside the group's namespace (ns::alias)
 	};
 
 	struct CustomData
@@ -79,6 +80,7 @@ namespace XScript
 		std::wstring name;
 		std::wstring desc;
 		bool isStringData = false;
+		std::wstring ns;      // optional: namespace for every entry in this group (ns::code, ns::alias)
 		DataTypes datatype = DataTypes::Unknown;
 		std::map<std::wstring, CustomDataEntry> entries;
 		std::vector<std::wstring> strKeys;
@@ -328,6 +330,10 @@ namespace XScript
 		std::map<unsigned int, DataTypeData> _dataTypesData;
 
 		std::map<DataTypes, CustomData> _customData;
+		// namespace -> (member -> entry code), built lazily from _customData
+		mutable std::map<std::wstring, std::map<std::wstring, std::wstring>> _customNsCache;
+		mutable bool _customNsDirty = true;
+		void _buildCustomNamespaces() const;
 
 		GameData	_gameData;
 
@@ -384,6 +390,10 @@ namespace XScript
 		std::wstring getConstantCode(unsigned int constID) const;
 		std::wstring getRaceCode(unsigned int raceID) const;
 		const CustomData* getCustomDatatype(DataTypes dt) const;
+		/** Works out the primary ns::member an entry is reachable as. The namespace is the group's
+		    namespace attribute (else the code's "prefix." part, else the group name); the member is the
+		    entry's namespaceAlias (else the code). ns::code is always accepted too. */
+		static void resolveCustomNamespace(const CustomData& group, const CustomDataEntry& entry, std::wstring& ns, std::wstring& member);
 		const ObjectCommand* getCommand(DataTypes dt, unsigned int cmd) const;
 		const ParDefData* getParDefData(ParDef id) const;
 		const Function* getFunction(unsigned int id) const;

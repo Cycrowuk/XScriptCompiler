@@ -4051,7 +4051,7 @@
 				<Argument pardef="STATIONSHIP" description="The second object"/>
 			</Arguments>
 		</Function>
-		<Function id="739" name="createShip" description="Creates a new ship">
+		<Function id="739" name="createShip" namespace="create" namespaceAlias="ship" description="Creates a new ship">
 			<Arguments>
 				<ReturnValue type="return">
 					<ReturnValue>DATATYPE_SHIP</ReturnValue>
@@ -4133,7 +4133,7 @@
 				<Argument pardef="VALUE" description="The target to check"/>
 			</Arguments>
 		</Function>
-		<Function id="747" name="createStation" description="Creates a new station">
+		<Function id="747" name="createStation" namespace="create" namespaceAlias="station" description="Creates a new station">
 			<Arguments>
 				<ReturnValue type="return">
 					<ReturnValue>DATATYPE_STATION</ReturnValue>
@@ -4146,7 +4146,7 @@
 				<Argument pardef="NUMBER" description="Z"/>
 			</Arguments>
 		</Function>
-		<Function id="748" name="createGate" description="Creates a new game">
+		<Function id="748" name="createGate" namespace="create" namespaceAlias="gate" description="Creates a new game">
 			<Arguments>
 				<ReturnValue type="return">
 					<ReturnValue>DATATYPE_OBJECT</ReturnValue>
@@ -4162,7 +4162,7 @@
 				<Argument pardef="NUMBER" description="Destination ID"/>
 			</Arguments>
 		</Function>
-		<Function id="749" name="createAsteroid" description="Creates a new Asteroid">
+		<Function id="749" name="createAsteroid" namespace="create" namespaceAlias="asteroid" description="Creates a new Asteroid">
 			<Arguments>
 				<ReturnValue type="return">
 					<ReturnValue>DATATYPE_OBJECT</ReturnValue>
@@ -4200,7 +4200,7 @@
 				<Argument pardef="WARE" description="The resource to add"/>
 			</Arguments>
 		</Function>
-		<Function id="753" name="createNebula" description="Create a nebula">
+		<Function id="753" name="createNebula" namespace="create" namespaceAlias="nebula" description="Create a nebula">
 			<Arguments>
 				<ReturnValue type="return">
 					<ReturnValue>DATATYPE_OBJECT</ReturnValue>
@@ -4212,7 +4212,7 @@
 				<Argument pardef="NUMBER" description="Z"/>
 			</Arguments>
 		</Function>
-		<Function id="754" name="createSun" description="Creates a Sun">
+		<Function id="754" name="createSun" namespace="create" namespaceAlias="sun" description="Creates a Sun">
 			<Arguments>
 				<ReturnValue type="return">
 					<ReturnValue>DATATYPE_OBJECT</ReturnValue>
@@ -4227,7 +4227,7 @@
 				<Argument pardef="NUMBER" description="Subtype"/>
 			</Arguments>
 		</Function>
-		<Function id="755" name="createPlanet" description="Creates a Planet">
+		<Function id="755" name="createPlanet" namespace="create" namespaceAlias="planet" description="Creates a Planet">
 			<Arguments>
 				<ReturnValue type="return">
 					<ReturnValue>DATATYPE_OBJECT</ReturnValue>
@@ -4239,7 +4239,7 @@
 				<Argument pardef="NUMBER" description="Z"/>
 			</Arguments>
 		</Function>
-		<Function id="756" name="createSpecial" description="Creates a special object">
+		<Function id="756" name="createSpecial" namespace="create" namespaceAlias="special" description="Creates a special object">
 			<Arguments>
 				<ReturnValue type="return">
 					<ReturnValue>DATATYPE_OBJECT</ReturnValue>
@@ -4355,7 +4355,7 @@
 				<Argument pardef="NUMBER" description="Z"/>
 			</Arguments>
 		</Function>
-		<Function id="776" name="createFlyingWare" description="Creates a floating crate">
+		<Function id="776" name="createFlyingWare" namespace="create" namespaceAlias="flyingWare" description="Creates a floating crate">
 			<Arguments>
 				<ReturnValue type="return">
 					<ReturnValue>DATATYPE_OBJECT</ReturnValue>
@@ -4586,7 +4586,7 @@
 				<Argument pardef="ARRAY" description="Position Array"/>
 			</Arguments>
 		</Function>
-		<Function id="799" name="createDebris" description="Creates a debris field for mining">
+		<Function id="799" name="createDebris" namespace="create" namespaceAlias="debris" description="Creates a debris field for mining">
 			<Arguments>
 				<ReturnValue type="return">
 					<ReturnValue>DATATYPE_OBJECT</ReturnValue>
@@ -4600,7 +4600,7 @@
 				<Argument pardef="NUMBER" description="Z"/>
 			</Arguments>
 		</Function>
-		<Function id="800" name="getSectorByCoord" description="Gets a sector by its X/Y grid coordinates. Returns null if the sector has no owner (uninhabited/unknown).">
+		<Function id="800" name="getSectorByCoord" namespace="sector" namespaceAlias="get" description="Gets a sector by its X/Y grid coordinates. Returns null if the sector has no owner (uninhabited/unknown).">
 			<Arguments>
 				<ReturnValue type="if">
 					<ReturnValue>DATATYPE_SECTOR</ReturnValue>
@@ -6881,7 +6881,7 @@
 			</Arguments>
 			<Example>$choice = customOptionMenu("Choose", "Select an action", $options)</Example>
 		</Function>
-		<Function id="1231" name="createPassengerInShip" description="Creates a passenger NPC inside the specified ship, with a name, race, and morale value. Returns the passenger object.">
+		<Function id="1231" name="createPassengerInShip" namespace="create" namespaceAlias="passenger" description="Creates a passenger NPC inside the specified ship, with a name, race, and morale value. Returns the passenger object.">
 			<Arguments>
 				<RefObject>
 					<RefObjectType>DATATYPE_SHIP</RefObjectType>
@@ -7278,7 +7278,7 @@
 			</Arguments>
 			<Example>if $ship->isInMineralScannerRange($asteroid) { ... }</Example>
 		</Function>
-		<Function id="1348" name="wingCreate" description="Creates a new wing with the specified name, owner race, and flags. Returns the wing handle.">
+		<Function id="1348" name="wingCreate" namespace="create" namespaceAlias="wing" description="Creates a new wing with the specified name, owner race, and flags. Returns the wing handle.">
 			<Arguments>
 				<ReturnValue type="if">
 					<ReturnValue>65559</ReturnValue>
@@ -7942,7 +7942,7 @@
 			</Arguments>
 			<Example>$vars = $ship->getLocalVarsStartingWith("my.var.")</Example>
 		</Function>
-		<Function id="1415" name="createArray" description="Creates a new array pre-populated with up to 5 values.">
+		<Function id="1415" name="createArray" namespace="array" namespaceAlias="create" description="Creates a new array pre-populated with up to 5 values.">
 			<Arguments allownull="true">
 				<ReturnValue type="return">
 					<ReturnValue>DATATYPE_ARRAY</ReturnValue>
@@ -7989,7 +7989,7 @@
 			</Arguments>
 			<Example>$marine->marineTrain()</Example>
 		</Function>
-		<Function id="1420" name="marineCreate" description="Creates a new marine NPC on the ship with specified fighting, mechanics, hacking, and engineering skill levels.">
+		<Function id="1420" name="marineCreate" namespace="create" namespaceAlias="marine" description="Creates a new marine NPC on the ship with specified fighting, mechanics, hacking, and engineering skill levels.">
 			<Arguments>
 				<RefObject>
 					<RefObjectType>DATATYPE_SHIP</RefObjectType>
@@ -9764,7 +9764,7 @@
 			</Arguments>
 			<Example>removeScriptOptions("options.my.script")</Example>
 		</Function>
-		<Function id="1600" name="scriptExists" description="Returns true if a script with the specified name exists in the game's script directory.">
+		<Function id="1600" name="scriptExists" namespace="script" namespaceAlias="exists" description="Returns true if a script with the specified name exists in the game's script directory.">
 			<Arguments>
 				<ReturnValue type="if">
 					<ReturnValue>DATATYPE_INT</ReturnValue>
@@ -10118,7 +10118,7 @@
 			</Arguments>
 			<Example>$influence = diplomacyGetInfluence(RACE.Argon, RACE.Boron)</Example>
 		</Function>
-		<Function id="1637" name="diplomacyCreateAgent" namespace="diplomacy" namespaceAlias="createAgent" description="Creates a new diplomacy agent at the specified station for the given race. Returns the agent object.">
+		<Function id="1637" name="diplomacyCreateAgent" namespace="create" namespaceAlias="agent" description="Creates a new diplomacy agent at the specified station for the given race. Returns the agent object.">
 			<Arguments>
 				<RefObject>
 					<RefObjectType>DATATYPE_STATION</RefObjectType>
@@ -24106,19 +24106,19 @@
 				</ReturnValue>
 			</Arguments>
 		</Function>
-		<Function id="3134" name="clientIsLFLEnabled" description="Returns true if the Long-range FLy-to feature is currently enabled.">
+		<Function id="3134" name="clientIsLFLEnabled" namespace="client" namespaceAlias="isLFL" description="Returns true if the Long-range FLy-to feature is currently enabled.">
 			<Arguments>
 				<ReturnValue type="if">
 					<ReturnValue>DATATYPE_INT</ReturnValue>
 				</ReturnValue>
 			</Arguments>
 		</Function>
-		<Function id="3135" name="clientSetLFLEnabled" description="Enables or disables the Long-range FLy-to feature.">
+		<Function id="3135" name="clientSetLFLEnabled" namespace="client" namespaceAlias="setLFL" description="Enables or disables the Long-range FLy-to feature.">
 			<Arguments>
 				<Argument pardef="VARBOOLEAN" description="True to enable the LFL feature, false to disable"/>
 			</Arguments>
 		</Function>
-		<Function id="3136" name="clientGetLFLTarget" description="Gets the current Long-range FLy-to target object.">
+		<Function id="3136" name="clientGetLFLTarget" namespace="client" namespaceAlias="lflTarget" description="Gets the current Long-range FLy-to target object.">
 			<Arguments>
 				<ReturnValue type="if">
 					<ReturnValue>29</ReturnValue>
@@ -24236,14 +24236,14 @@
 				<Argument pardef="RACE" description="Race to check"/>
 			</Arguments>
 		</Function>
-		<Function id="3149" name="clientGetStartDay" description="Gets the in-game start day number configured for this game session.">
+		<Function id="3149" name="clientGetStartDay" namespace="client" namespaceAlias="startDay" description="Gets the in-game start day number configured for this game session.">
 			<Arguments>
 				<ReturnValue type="return">
 					<ReturnValue>DATATYPE_INT</ReturnValue>
 				</ReturnValue>
 			</Arguments>
 		</Function>
-		<Function id="3150" name="clientSetStartDay" description="Sets the in-game start day number for this game session.">
+		<Function id="3150" name="clientSetStartDay" namespace="client" namespaceAlias="setStartDay" description="Sets the in-game start day number for this game session.">
 			<Arguments>
 				<Argument pardef="NUMBER" description="Start day number to set"/>
 			</Arguments>
@@ -25433,14 +25433,14 @@
 				<Argument pardef="VARBOOLEAN" description="True to prevent ejection, false to allow"/>
 			</Arguments>
 		</Function>
-		<Function id="3292" name="clientGetModNameDisplay" description="Gets the currently displayed mod name string shown in the HUD/title.">
+		<Function id="3292" name="clientGetModNameDisplay" namespace="client" namespaceAlias="modName" description="Gets the currently displayed mod name string shown in the HUD/title.">
 			<Arguments>
 				<ReturnValue type="if">
 					<ReturnValue>DATATYPE_STRING</ReturnValue>
 				</ReturnValue>
 			</Arguments>
 		</Function>
-		<Function id="3293" name="clientSetModNameDisplay" description="Sets the mod name string to display in the HUD/title bar.">
+		<Function id="3293" name="clientSetModNameDisplay"  namespace="client" namespaceAlias="setModName" description="Sets the mod name string to display in the HUD/title bar.">
 			<Arguments>
 				<Argument pardef="11" description="Mod name string to display"/>
 			</Arguments>
@@ -26103,13 +26103,13 @@
 			<Entry code="OBJ_MISSILE" id="2085"/>
 			<Entry code="OBJ_SHIP_SPEAKER" id="1700"/>
 		</CustomEntry>
-		<CustomEntry name="TC" description="Transport Class" datatype="DATATYPE_TC">
-			<Entry code="TC.Tiny" id="0"/>
-			<Entry code="TC.Small" id="1"/>
-			<Entry code="TC.Medium" id="2"/>
-			<Entry code="TC.Large" id="3"/>
-			<Entry code="TC.ExtraLarge" id="4"/>
-			<Entry code="TC.Station" id="5"/>
+		<CustomEntry name="TC" namespace="tc" description="Transport Class" datatype="DATATYPE_TC">
+			<Entry code="TC.Tiny" namespaceAlias="tiny" id="0"/>
+			<Entry code="TC.Small" namespaceAlias="small" id="1"/>
+			<Entry code="TC.Medium" namespaceAlias="medium" id="2"/>
+			<Entry code="TC.Large" namespaceAlias="large" id="3"/>
+			<Entry code="TC.ExtraLarge" namespaceAlias="xl" id="4"/>
+			<Entry code="TC.Station" namespaceAlias="station" id="5"/>
 		</CustomEntry>
 		<CustomEntry name="Relation" description="Relations" datatype="DATATYPE_RELATION">
 			<Entry code="Relation.Foe" id="-1"/>

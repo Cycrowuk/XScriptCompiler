@@ -978,6 +978,8 @@ void ScriptDataReader::_readCustomEntries(rapidxml::xml_node<wchar_t>* root_node
 					dt = attr->value();
 				else if (name == L"isstring")
 					data.isStringData = _parseBoolean(attr->value());
+				else if (name == L"namespace")
+					data.ns = attr->value();
 			}
 			if(!dt.empty())
 				data.datatype = _convertDataType(dt, Utils::CombineStrings(L"CustomEntry: ", data.name));
@@ -999,6 +1001,8 @@ void ScriptDataReader::_readCustomEntry(rapidxml::xml_node<wchar_t>* root_node, 
 				entry.code = attr->value();
 			else if (name == L"description")
 				entry.desc = attr->value();
+			else if (name == L"namespaceAlias")
+				entry.nsAlias = attr->value();
 			else if (name == L"id")
 			{
 				if (customData->isStringData)
@@ -1040,6 +1044,7 @@ void ScriptDataReader::_readCustomEntry(rapidxml::xml_node<wchar_t>* root_node, 
 		customData->keyMap[entry.code] = keyID;
 		_pData->_constData[entry.code] = ConstantData(DataTypes::Custom, entry.code, keyID, customData->datatype);
 		_pData->_constData[entry.code].setStrData(entry.strID);
+		_pData->_customNsDirty = true;
 	}
 }
 
