@@ -367,6 +367,12 @@ namespace XScript {
 		ParseVariable* _generateTempVariable(const BaseParse* source);
 		std::wstring _makeTempVarName(); // returns $VarGenWhile.N inside a while, else $VarGen.N
 
+		// "#pragma warning disable/enable [names|numbers]" — line ranges where a warning type is suppressed
+		struct WarningRange { std::wstring file; int type; size_t start; size_t end; };
+		std::vector<WarningRange> _warningRanges;
+		bool _handlePragma(size_t linePos, const std::wstring& line, bool apply); // true if the line is a #pragma warning
+		bool _isWarningSuppressed(const std::wstring& file, size_t linePos, ParseWarnings type) const;
+
 		Warnings &_addWarning(ParseWarnings type, const BaseParse *parse);
 		ParseFail* _addError(ParseErrors error, const BaseParse* parse);
 		void _errorArgumentDatatype(const ParseArguments *arguments, unsigned int i, DataTypes wanted);

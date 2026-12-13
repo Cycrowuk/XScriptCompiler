@@ -9,6 +9,7 @@
 
 #include <sstream>
 #include <functional>
+#include <set>
 #include <algorithm>
 #include "ParseFunction.h"
 #include "ParseBrackets.h"
@@ -4481,6 +4482,11 @@ bool CScriptParser::parseLine(size_t linePos, const std::wstring& line)
 
 	// with '#' so we can correctly track nested #ifdef / #endif depth.
 	bool inSkippedBlock = !_ifDefStack.empty() && !_ifDefStack.back().active;
+
+	// "#pragma warning disable/enable ..." — handled here, before tokenising.
+	// Inside a skipped #ifdef block the line is ignored.
+	if (!_isInComment && _handlePragma(linePos, line, !inSkippedBlock))
+		return true;
 	if (inSkippedBlock)
 	{
 		// Check if this line is a preprocessor directive
@@ -4923,6 +4929,7 @@ void CScriptParser::resetForRealPass()
 		delete* itr;
 	_errors.clear();
 	_warnings.clear();
+	_warningRanges.clear();
 	for (auto itr = _currentDataList.begin(); itr != _currentDataList.end(); itr++)
 		delete* itr;
 	for (auto itr = _createdData.begin(); itr != _createdData.end(); itr++)
@@ -9385,6 +9392,146 @@ ParseFail* CScriptParser::_addError(ParseErrors error, const BaseParse* parse)
 	return fail;
 }
 
+bool CScriptParser::_isWarningSuppressed(const std::wstring& file, size_t linePos, ParseWarnings type) const
+{
+	for (const auto& r : _warningRanges)
+	{
+		if (r.type == static_cast<int>(type) && r.file == file && linePos >= r.start && linePos <= r.end)
+			return true;
+	}
+	return false;
+}
+
+// Handles:  #pragma warning disable [all | Name | number ...]
+//           #pragma warning enable  [all | Name | number ...]   ("restore" is accepted too)
+// No list means every warning. Names are the ParseWarnings names, e.g. InvalidDataType,
+// or the number shown in the warning output ("Compile Warning [#0]").
+bool CScriptParser::_handlePragma(size_t linePos, const std::wstring& line, bool apply)
+{
+	size_t first = line.find_first_not_of(L" \t");
+	if (first == std::wstring::npos || line[first] != L'#')
+		return false;
+
+	std::wstring rest = line.substr(first + 1);
+	size_t comment = rest.find(L"//");
+	if (comment != std::wstring::npos)
+		rest = rest.substr(0, comment);
+
+	std::vector<std::wstring> words;
+	{
+		std::wstring cur;
+		for (wchar_t ch : rest)
+		{
+			if (ch == L' ' || ch == L'\t' || ch == L'\r' || ch == L'\n' || ch == L',')
+			{
+				if (!cur.empty()) { words.push_back(cur); cur.clear(); }
+			}
+			else
+				cur += ch;
+		}
+		if (!cur.empty())
+			words.push_back(cur);
+	}
+
+	auto lower = [](std::wstring s) { for (auto& ch : s) ch = static_cast<wchar_t>(towlower(ch)); return s; };
+	if (words.size() < 2 || lower(words[0]) != L"pragma" || lower(words[1]) != L"warning")
+		return false;
+
+	if (!apply)
+		return true; // inside a skipped #ifdef block
+
+	const int typeCount = static_cast<int>(ParseWarnings::UnusedVariable) + 1;
+	static const wchar_t* names[] = {
+		L"invaliddatatype", L"invalidreturntype", L"invalidobjectdatatype", L"invalidarrayvalue",
+		L"invalidconstantgroup", L"nullvariable", L"invalidexpressionoperator",
+		L"recursivefunctioncall", L"unknownscript", L"unusedvariable" };
+
+	std::wstring file = _currentFile.empty() ? std::wstring() : _currentFile.back();
+	auto report = [&](const std::wstring& msg)
+	{
+		std::wcout << L"Warning: [" << file << L":" << linePos << L"] " << msg << std::endl;
+	};
+
+	if (words.size() < 3)
+	{
+		report(L"#pragma warning needs 'disable' or 'enable'");
+		return true;
+	}
+
+	std::wstring action = lower(words[2]);
+	bool disable = (action == L"disable");
+	if (!disable && action != L"enable" && action != L"restore")
+	{
+		report(L"#pragma warning: unknown action '" + words[2] + L"', expected disable or enable");
+		return true;
+	}
+
+	std::set<int> types;
+	if (words.size() == 3)
+	{
+		for (int i = 0; i < typeCount; i++)
+			types.insert(i);
+	}
+	for (size_t i = 3; i < words.size(); i++)
+	{
+		std::wstring w = lower(words[i]);
+		if (!w.empty() && w[0] == L'#')
+			w = w.substr(1);
+
+		if (w == L"all")
+		{
+			for (int t = 0; t < typeCount; t++)
+				types.insert(t);
+			continue;
+		}
+
+		bool found = false;
+		for (int t = 0; t < typeCount; t++)
+		{
+			if (w == names[t])
+			{
+				types.insert(t);
+				found = true;
+				break;
+			}
+		}
+		if (!found && !w.empty() && w.find_first_not_of(L"0123456789") == std::wstring::npos)
+		{
+			int n = std::stoi(w);
+			if (n >= 0 && n < typeCount)
+			{
+				types.insert(n);
+				found = true;
+			}
+		}
+		if (!found)
+			report(L"#pragma warning: unknown warning '" + words[i] + L"' ignored");
+	}
+
+	for (int t : types)
+	{
+		WarningRange* open = nullptr;
+		for (auto& r : _warningRanges)
+		{
+			if (r.type == t && r.file == file && r.end == static_cast<size_t>(-1))
+			{
+				open = &r;
+				break;
+			}
+		}
+
+		if (disable)
+		{
+			if (!open)
+				_warningRanges.push_back({ file, t, linePos, static_cast<size_t>(-1) });
+		}
+		else if (open)
+			open->end = linePos;
+	}
+
+	return true;
+}
+
 Warnings& CScriptParser::_addWarning(ParseWarnings type, const BaseParse* parse)
 {
 	// During pre-pass, suppress all warnings — they will be re-evaluated
@@ -9394,6 +9541,13 @@ Warnings& CScriptParser::_addWarning(ParseWarnings type, const BaseParse* parse)
 		return dummy;
 
 	const BaseParse* reportNode = _resolveMacroReportNode(parse);
+
+	// Suppressed by "#pragma warning disable" for this file/line?
+	if (_isWarningSuppressed(reportNode->file(), reportNode->linePos(), type))
+	{
+		dummy.data.clear();
+		return dummy;
+	}
 
 	// Check for duplicate warning — same type, same variable name, same line
 	for (auto& existing : _warnings)
