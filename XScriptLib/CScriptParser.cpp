@@ -8,6 +8,8 @@
 #include "ParseSymbol.h"
 
 #include <sstream>
+#include <functional>
+#include <algorithm>
 #include "ParseFunction.h"
 #include "ParseBrackets.h"
 #include "ParseCondition.h"
@@ -5090,7 +5092,148 @@ bool CScriptParser::finalise()
 	if (error)
 		return false;
 
+	_checkUnusedVariables();
+
 	return _currentScript->finalise();
+}
+
+// Warns about variables that are assigned somewhere but never read anywhere else.
+// Runs over the final command list, so macros, inlined code and generated
+// statements are already expanded. Compiler-generated temporaries and the
+// variables used to implement user functions are ignored.
+void CScriptParser::_checkUnusedVariables()
+{
+	struct VarUse
+	{
+		const BaseParse* firstWrite = nullptr;
+		bool read = false;
+	};
+	std::map<std::wstring, VarUse> uses;
+
+	std::function<void(const BaseParse*, int)> markReads = [&](const BaseParse* p, int depth)
+	{
+		if (!p || depth > 32)
+			return;
+
+		switch (p->type())
+		{
+		case ParseType::Variable:
+			uses[dynamic_cast<const ParseVariable*>(p)->name()].read = true;
+			break;
+		case ParseType::Function:
+		{
+			const ParseFunction* f = dynamic_cast<const ParseFunction*>(p);
+			markReads(f->object(), depth + 1);
+			markReads(f->arguments(), depth + 1);
+			markReads(f->returnVariable(), depth + 1); // its value is consumed by the caller
+			break;
+		}
+		case ParseType::Array:
+		{
+			const ParseArray* a = dynamic_cast<const ParseArray*>(p);
+			markReads(a->value(), depth + 1);
+			markReads(a->value2(), depth + 1);
+			markReads(a->variable(), depth + 1);
+			markReads(a->assignment(), depth + 1);
+			markReads(a->assign(), depth + 1);
+			markReads(a->preRun(), depth + 1);
+			markReads(a->function(), depth + 1);
+			break;
+		}
+		case ParseType::Property:
+		{
+			const ParseProperty* pr = dynamic_cast<const ParseProperty*>(p);
+			markReads(pr->object(), depth + 1);
+			markReads(pr->getter(), depth + 1);
+			markReads(pr->setter(), depth + 1);
+			markReads(pr->getterFunction(), depth + 1);
+			markReads(pr->setterFunction(), depth + 1);
+			break;
+		}
+		case ParseType::Brackets:
+			for (const BaseParse* c : dynamic_cast<const ParseBrackets*>(p)->constList())
+				markReads(c, depth + 1);
+			break;
+		case ParseType::Expression:
+			for (const BaseParse* c : dynamic_cast<const ParseExpression*>(p)->list())
+				markReads(c, depth + 1);
+			break;
+		case ParseType::Arguments:
+			for (const BaseParse* c : dynamic_cast<const ParseArguments*>(p)->constList())
+				markReads(c, depth + 1);
+			break;
+		default:
+			break;
+		}
+	};
+
+	auto markWrite = [&](const BaseParse* p)
+	{
+		if (p && p->type() == ParseType::Function)
+		{
+			const ParseFunction* f = dynamic_cast<const ParseFunction*>(p);
+			markReads(f->object(), 0);
+			markReads(f->arguments(), 0);
+			p = f->returnVariable();
+		}
+
+		if (p && p->type() == ParseType::Variable)
+		{
+			VarUse& use = uses[dynamic_cast<const ParseVariable*>(p)->name()];
+			if (!use.firstWrite)
+				use.firstWrite = p;
+		}
+		else
+			markReads(p, 0); // array / property targets etc. — be conservative
+	};
+
+	for (const auto& f : _currentScript->functions())
+	{
+		const auto& args = f.arguments();
+		for (size_t i = 0; i < args.size(); i++)
+		{
+			if (f.retvarID >= 0 && i == static_cast<size_t>(f.retvarID))
+				markWrite(args[i]);
+			else
+				markReads(args[i], 0);
+		}
+
+		if (f.function)
+		{
+			markReads(f.function->object(), 0);
+			markReads(f.function->arguments(), 0);
+		}
+	}
+
+	std::vector<std::pair<std::wstring, const BaseParse*>> unused;
+	for (const auto& kv : uses)
+	{
+		if (!kv.second.firstWrite || kv.second.read)
+			continue;
+
+		// skip compiler-generated names ($VarGen.N, $VarGenWhile.N, $fn.x.return, $param_fn.x)
+		std::wstring name = kv.first;
+		if (!name.empty() && name[0] == L'$')
+			name = name.substr(1);
+		if (name.compare(0, 6, L"VarGen") == 0 || name.compare(0, 3, L"fn.") == 0 || name.find(L"_fn.") != std::wstring::npos)
+			continue;
+
+		unused.push_back({ kv.first, kv.second.firstWrite });
+	}
+
+	std::sort(unused.begin(), unused.end(), [](const auto& a, const auto& b)
+	{
+		if (a.second->linePos() != b.second->linePos())
+			return a.second->linePos() < b.second->linePos();
+		return a.second->startingPos() < b.second->startingPos();
+	});
+
+	for (const auto& u : unused)
+	{
+		Warnings& warn = _addWarning(ParseWarnings::UnusedVariable, u.second);
+		if (warn.data.empty())
+			warn.data.push_back(_displayVarName(u.second->data()));
+	}
 }
 
 bool CScriptParser::_runProperty(ParseProperty* prop, InlineState inlineState, bool doAssignment)

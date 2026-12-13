@@ -156,6 +156,9 @@ void displayWarning(const Warnings& warning)
 	case ParseWarnings::RecursiveFunctionCall:
 		std::cout << "- Recursive call to function '" << converter.to_bytes(warning.data[0]) << "'";
 		break;
+	case ParseWarnings::UnusedVariable:
+		std::cout << "- Variable '" << converter.to_bytes(warning.data[0]) << "' is assigned but never used";
+		break;
 	case ParseWarnings::UnknownScript:
 		std::cout << "- Script '" << converter.to_bytes(warning.data[0]) << "' is not registered (no script definitions loaded or script not found)";
 		break;

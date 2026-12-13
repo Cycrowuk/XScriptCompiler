@@ -78,6 +78,7 @@ namespace XScript {
 		InvalidExpressionOperator,
 		RecursiveFunctionCall,
 		UnknownScript,
+		UnusedVariable,
 	};
 
 	struct Warnings
@@ -337,6 +338,7 @@ namespace XScript {
 		bool _doGlobalFunction(const Function* func, ParseFunction* functionData, InlineState inlineState);
 		bool _runDataList(const std::vector<const BaseParse*>& list, bool topLevel);
 		void _checkWarnings(const std::vector<const BaseParse*>& list);
+		void _checkUnusedVariables(); // warns about variables that are assigned but never read
 		bool _runExpressionList(const ParseExpression* expression, bool topLevel, const ParseExpression* previous, bool isInCondition);
 		bool _runParse(const BaseParse* parse, const BaseParse* previous, const ParseCondition* condition, bool topLevel, InlineState inlineState);
 		bool _parseMacro(std::vector<const BaseParse*>& list);
