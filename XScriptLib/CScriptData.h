@@ -139,6 +139,7 @@ namespace XScript
 		struct ScriptArgDef
 		{
 			ParDef pardef;
+			std::vector<ParDef> altPardefs; // extra accepted types from "Integer|String $x" (pardef is the first)
 			std::wstring name; // parameter name (from .xs); may be empty for .xml-sourced
 			std::wstring desc; // description (from .xml SetArgument); may be empty
 		};

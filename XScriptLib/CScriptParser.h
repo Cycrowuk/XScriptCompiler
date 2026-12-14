@@ -252,6 +252,10 @@ namespace XScript {
 	public:
 		static BaseParse* CopyParse(const BaseParse* parse);
 
+		// "function main(Integer|String $x)": MSCI only supports one type per argument, so the
+		// compiled script uses VALUE (default) or, when set, the first listed type.
+		static void setMultiTypeUsesFirst(bool useFirst);
+
 	public:
 		CScriptParser(const CScriptData *data);
 		~CScriptParser();
@@ -371,6 +375,8 @@ namespace XScript {
 		struct WarningRange { std::wstring file; int type; size_t start; size_t end; };
 		std::vector<WarningRange> _warningRanges;
 		bool _handlePragma(size_t linePos, const std::wstring& line, bool apply); // true if the line is a #pragma warning
+		static bool s_multiTypeUsesFirst;
+		std::unordered_set<DataTypes> _scriptArgTypes(ParDef primary, const std::vector<ParDef>& alternatives) const;
 		bool _isWarningSuppressed(const std::wstring& file, size_t linePos, ParseWarnings type) const;
 
 		Warnings &_addWarning(ParseWarnings type, const BaseParse *parse);

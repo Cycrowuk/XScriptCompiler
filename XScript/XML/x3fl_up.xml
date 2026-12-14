@@ -12811,7 +12811,7 @@
 			</Arguments>
 			<Example>if raceIsCorporation(RACE.Player) { ... }</Example>
 		</Function>
-		<Function id="1894" name="getSectorCustomObjects" description="Gets an array of custom (scripted) objects in the sector, or 0 if none exist.">
+		<Function id="1894" name="getSectorCustomObjects" namespace="sector" namespaceAlias="customObjects" description="Gets an array of custom (scripted) objects in the sector, or 0 if none exist.">
 			<Arguments>
 				<RefObject>
 					<RefObjectType>DATATYPE_SECTOR</RefObjectType>

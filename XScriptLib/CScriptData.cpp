@@ -1406,7 +1406,7 @@ bool CScriptData::saveData(const std::wstring& filename)
 	// Always written even when empty so the reader can find the header.
 	{
 		unsigned int scriptCount = static_cast<unsigned int>(_scripts.size());
-		if (!_writeHeader(outfile, "SCRIPTS", 1, scriptCount))
+		if (!_writeHeader(outfile, "SCRIPTS", 2, scriptCount))
 			return false;
 
 		for (const auto& kvp : _scripts)
@@ -1441,6 +1441,15 @@ bool CScriptData::saveData(const std::wstring& filename)
 				unsigned short argDescLen = static_cast<unsigned short>(arg.desc.size());
 				outfile.write(reinterpret_cast<const char*>(&argDescLen), sizeof(argDescLen));
 				if (!WriteWideString(outfile, arg.desc)) return false;
+
+				// v2: additional accepted pardefs ("Integer|String $x")
+				unsigned short altCount = static_cast<unsigned short>(arg.altPardefs.size());
+				outfile.write(reinterpret_cast<const char*>(&altCount), sizeof(altCount));
+				for (ParDef alt : arg.altPardefs)
+				{
+					unsigned int altVal = static_cast<unsigned int>(alt);
+					outfile.write(reinterpret_cast<const char*>(&altVal), sizeof(altVal));
+				}
 			}
 			if (outfile.bad()) return false;
 		}
@@ -2059,6 +2068,20 @@ bool CScriptData::loadBinaryData(const std::wstring& filename)
 					if (infile.bad()) return false;
 					arg.desc = ReadWideString(infile, argDescSize);
 
+					if (header.version >= 2)
+					{
+						unsigned short altCount;
+						infile.read(reinterpret_cast<char*>(&altCount), sizeof(altCount));
+						if (infile.bad()) return false;
+						for (unsigned short k = 0; k < altCount; k++)
+						{
+							unsigned int altVal;
+							infile.read(reinterpret_cast<char*>(&altVal), sizeof(altVal));
+							if (infile.bad()) return false;
+							arg.altPardefs.push_back(static_cast<ParDef>(altVal));
+						}
+					}
+
 					s.args.push_back(arg);
 				}
 
@@ -2592,6 +2615,11 @@ bool CScriptData::viewData(const std::wstring& filename, const std::vector<std::
 					std::wstring typeName = L"?";
 					const ParDefData* pd = tmp.getParDefData(arg.pardef);
 					if (pd) typeName = pd->code.empty() ? pd->name : pd->code;
+					for (ParDef alt : arg.altPardefs)
+					{
+						const ParDefData* altPd = tmp.getParDefData(alt);
+						if (altPd) typeName += L"|" + (altPd->code.empty() ? altPd->name : altPd->code);
+					}
 
 					std::wcout << L"      arg[" << i << L"] : " << sanitiseW(typeName);
 					if (!arg.name.empty()) std::wcout << L"  " << sanitiseW(arg.name);

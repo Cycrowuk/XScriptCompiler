@@ -5900,8 +5900,10 @@ bool CScriptParser::_doGlobalFunction(const Function* func, ParseFunction* funct
 			if (sIdx >= 0 && sIdx < static_cast<int>(scriptDef->args.size()))
 			{
 				const CScriptData::ScriptArgDef& sArg = scriptDef->args[sIdx];
-				const ParDefData* sPd = _data->getParDefData(sArg.pardef);
-				if (sPd && !sPd->datatypes.empty() &&
+				ParDefData scriptArgTypes;
+				scriptArgTypes.datatypes = _scriptArgTypes(sArg.pardef, sArg.altPardefs);
+				const ParDefData* sPd = &scriptArgTypes;
+				if (!sPd->datatypes.empty() &&
 					sPd->datatypes.find(DataTypes::Unknown) == sPd->datatypes.end())
 				{
 					if (arg->type() == ParseType::Variable)
@@ -6119,8 +6121,10 @@ bool CScriptParser::_doGlobalFunction(const Function* func, ParseFunction* funct
 				continue;
 
 			const CScriptData::ScriptArgDef& sArg = scriptDef->args[sIdx];
-			const ParDefData* sPd = _data->getParDefData(sArg.pardef);
-			if (!sPd || sPd->datatypes.empty() ||
+			ParDefData scriptArgTypes;
+				scriptArgTypes.datatypes = _scriptArgTypes(sArg.pardef, sArg.altPardefs);
+			const ParDefData* sPd = &scriptArgTypes;
+			if (sPd->datatypes.empty() ||
 				sPd->datatypes.find(DataTypes::Unknown) != sPd->datatypes.end())
 				continue;
 
@@ -8718,6 +8722,49 @@ bool CScriptParser::_parseFunctionDefinition(const std::vector<const BaseParse*>
 		}
 		pi++;
 
+		// Optional extra types:  Integer|String $var
+		std::wstring firstTypeName = paramTypeName;
+		std::vector<ParDef> altPardefs;
+		while (pi + 1 < params.size() && params[pi]->type() == ParseType::Operator && params[pi]->data() == L"|")
+		{
+			const BaseParse* typeNode = params[pi + 1];
+			ParDef altPd = ParDef::Unknown;
+			std::wstring altName;
+
+			if (typeNode->type() == ParseType::Constant)
+			{
+				const ParseConstant* ac = dynamic_cast<const ParseConstant*>(typeNode);
+				if (ac->dataType() == DataTypes::ParDef)
+				{
+					altPd = static_cast<ParDef>(ac->id());
+					altName = ac->data();
+				}
+				else if (ac->dataType() == DataTypes::DataType)
+				{
+					const ParDefData* d = _data->findParDefForDataType(static_cast<DataTypes>(ac->id()));
+					if (d) { altPd = d->id; altName = d->code; }
+				}
+			}
+			else if (typeNode->type() == ParseType::Keyword)
+			{
+				altName = dynamic_cast<const ParseKeyword*>(typeNode)->keyword();
+				const ParDefData* d = _data->findParDefData(altName);
+				if (d) altPd = d->id;
+			}
+
+			if (altPd == ParDef::Unknown)
+			{
+				ParseFail* fail = new ParseFail(typeNode, ParseErrors::InvalidFunctionParameterType);
+				fail->addData(typeNode->data());
+				_errors.push_back(fail);
+				return false;
+			}
+
+			altPardefs.push_back(altPd);
+			paramTypeName += L"|" + altName;
+			pi += 2;
+		}
+
 		// Expect: $variable
 		if (pi >= params.size() || params[pi]->type() != ParseType::Variable)
 		{
@@ -8737,17 +8784,43 @@ bool CScriptParser::_parseFunctionDefinition(const std::vector<const BaseParse*>
 		}
 		seenParamNames.insert(paramVar->name());
 
-		// Register as a script argument
-		_currentScript->addArgument(paramVar->name(), L"", pardef, paramTypeName);
+		// Register as a script argument. MSCI only supports one type per argument, so with
+		// several types the compiled script uses VALUE (or the first type with --multitype first).
+		ParDef outPardef = pardef;
+		std::wstring outTypeName = firstTypeName;
+		if (!altPardefs.empty() && !s_multiTypeUsesFirst)
+		{
+			const ParDefData* valuePd = _data->findParDefData(L"VALUE");
+			outPardef = valuePd ? valuePd->id : static_cast<ParDef>(9);
+			outTypeName = L"VALUE";
+		}
+		_currentScript->addArgument(paramVar->name(), L"", outPardef, outTypeName);
 
 		// Register the variable in the parser's own tracking map so it's
 		// considered initialised and type-hinted — prevents spurious
-		// "variable has not been initialised" warnings for parameters
-		const ParDefData* pd = _data->getParDefData(pardef);
-		if (pd && !pd->datatypes.empty())
-			(*_pVariables)[paramVar->name()] = pd->datatypes;
-		else
-			(*_pVariables)[paramVar->name()] = { DataTypes::Unknown }; // known but untyped
+		// "variable has not been initialised" warnings for parameters.
+		// With several types the variable accepts the union of all of them, and any
+		// untyped member makes the whole variable untyped.
+		{
+			std::unordered_set<DataTypes> paramTypes;
+			bool untyped = false;
+			auto addTypes = [&](ParDef p)
+			{
+				const ParDefData* d = _data->getParDefData(p);
+				if (!d || d->datatypes.empty())
+					untyped = true;
+				else
+					paramTypes.insert(d->datatypes.begin(), d->datatypes.end());
+			};
+			addTypes(pardef);
+			for (ParDef alt : altPardefs)
+				addTypes(alt);
+
+			if (untyped || paramTypes.empty())
+				(*_pVariables)[paramVar->name()] = { DataTypes::Unknown }; // known but untyped
+			else
+				(*_pVariables)[paramVar->name()] = paramTypes;
+		}
 	}
 
 	// Optional opening brace on the same line
@@ -9390,6 +9463,35 @@ ParseFail* CScriptParser::_addError(ParseErrors error, const BaseParse* parse)
 	fail->addData(parse->data());
 
 	return fail;
+}
+
+bool CScriptParser::s_multiTypeUsesFirst = false;
+
+void CScriptParser::setMultiTypeUsesFirst(bool useFirst)
+{
+	s_multiTypeUsesFirst = useFirst;
+}
+
+// The accepted datatypes of a script argument: the union over all of its pardefs.
+// Any untyped pardef makes the argument accept anything (empty datatypes).
+std::unordered_set<DataTypes> CScriptParser::_scriptArgTypes(ParDef primary, const std::vector<ParDef>& alternatives) const
+{
+	std::unordered_set<DataTypes> result;
+	bool untyped = false;
+	auto add = [&](ParDef p)
+	{
+		const ParDefData* d = _data->getParDefData(p);
+		if (!d || d->datatypes.empty())
+			untyped = true;
+		else
+			result.insert(d->datatypes.begin(), d->datatypes.end());
+	};
+	add(primary);
+	for (ParDef alt : alternatives)
+		add(alt);
+	if (untyped)
+		result.clear();
+	return result;
 }
 
 bool CScriptParser::_isWarningSuppressed(const std::wstring& file, size_t linePos, ParseWarnings type) const

@@ -33,6 +33,12 @@ CScriptData* g_scriptData;
 // ── Logging callback ──────────────────────────────────────────────────────────
 static LogCallback g_logCallback;
 
+// "function main(Integer|String $x)": false (default) writes VALUE, true writes the first type
+void setMultiTypeUsesFirst(bool useFirst)
+{
+	XScript::CScriptParser::setMultiTypeUsesFirst(useFirst);
+}
+
 void setLogCallback(LogCallback cb)
 {
 	g_logCallback = cb;
@@ -798,21 +804,37 @@ static bool _parseXsHeader(const std::wstring& path, CScriptData::ScriptDef& def
 			}
 			else
 			{
-				// Split into "ParDefType $name"
-				size_t sp = token.find(L' ');
+				// Split into "ParDefType[|ParDefType...] $name" — the name is the last
+				// whitespace-separated word, everything before it is the type list
+				size_t sp = token.find_last_of(L" \t");
 				if (sp == std::wstring::npos) continue;
-				std::wstring pardefCode = token.substr(0, sp);
-				std::wstring varName    = token.substr(sp + 1);
-				varName.erase(0, varName.find_first_not_of(L" \t"));
+				std::wstring typeList = token.substr(0, sp);
+				std::wstring varName  = token.substr(sp + 1);
 
-				const ParDefData* pd = g_scriptData->findParDefData(pardefCode);
-				if (pd)
+				bool first = true, ok = true;
+				std::wstringstream ts(typeList);
+				std::wstring typeCode;
+				while (std::getline(ts, typeCode, L'|'))
 				{
-					arg.pardef = pd->id;
-					arg.name   = varName;
+					size_t a = typeCode.find_first_not_of(L" \t");
+					size_t e = typeCode.find_last_not_of(L" \t");
+					if (a == std::wstring::npos) { ok = false; break; }
+					typeCode = typeCode.substr(a, e - a + 1);
+
+					const ParDefData* pd = g_scriptData->findParDefData(typeCode);
+					if (!pd) { ok = false; break; } // unknown pardef — skip this arg
+
+					if (first)
+					{
+						arg.pardef = pd->id;
+						first = false;
+					}
+					else
+						arg.altPardefs.push_back(pd->id);
 				}
-				else
-					continue; // unknown pardef — skip this arg
+				if (!ok || first)
+					continue;
+				arg.name = varName;
 			}
 
 			def.args.push_back(arg);

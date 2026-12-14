@@ -15,6 +15,10 @@ using LogCallback = std::function<void(const std::wstring&)>;
 // Pass a null/empty function to disable logging.
 void setLogCallback(LogCallback cb);
 
+// Scripts whose main() arguments list several types ("Integer|String $x") can only be written with one:
+// false (default) = VALUE, true = the first listed type.
+void setMultiTypeUsesFirst(bool useFirst);
+
 // Internal helper — fires the current log callback with a message.
 // Available to other translation units (e.g. ScriptDataReader) that
 // want to emit verbose output without holding their own callback copy.

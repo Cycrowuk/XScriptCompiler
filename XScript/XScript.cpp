@@ -99,6 +99,9 @@ int main(int argc, char *argv[])
         std::cout << "\t\t - Decompiles a game script file into an XScript file" << std::endl;
         std::cout << "\t" << exe << " --load_data <datafile> --decompile <my.script.xml> --out <out.XScript> --usenamespace" << std::endl;
         std::cout << "\t\t - Decompiles using namespace syntax (e.g. Utils::random instead of random, race::Argon instead of Argon)" << std::endl;
+        std::cout << "\t" << exe << " --load_data <datafile> --compile <script.XScript> --out <my.script.xml> --multitype first" << std::endl;
+        std::cout << "\t\t - For 'function main(Integer|String $x)': MSCI allows one type per argument, so the script is written" << std::endl;
+        std::cout << "\t\t   with VALUE (default, --multitype value) or with the first listed type (--multitype first)" << std::endl;
         std::cout << "\t" << exe << " --builddata <game.xml> --out <data.dat>" << std::endl;
         std::cout << "\t\t - Builds a game data file from an xml reference" << std::endl;
         std::cout << "\t" << exe << " --builddata <game.xml> --out <data.dat> --gamedir <path>" << std::endl;
@@ -156,6 +159,7 @@ int main(int argc, char *argv[])
         CommandType setType = CommandType::None;
         std::vector<std::string> defines;
         bool useNamespace = false;
+        bool multiTypeFirst = false; // --multitype first|value: how "Integer|String $x" arguments are written
 
         for (auto itr = commands.begin(); itr != commands.end(); itr++)
         {
@@ -189,6 +193,15 @@ int main(int argc, char *argv[])
             else if (itr->first == "usenamespace")
             {
                 useNamespace = true;
+            }
+            else if (itr->first == "multitype")
+            {
+                if (itr->second == "first")
+                    multiTypeFirst = true;
+                else if (itr->second == "value" || itr->second.empty())
+                    multiTypeFirst = false;
+                else
+                    std::cout << "Warning: --multitype expects 'first' or 'value', got '" << itr->second << "' - using value" << std::endl;
             }
             else if (itr->first == "decompile")
             {
@@ -232,6 +245,7 @@ int main(int argc, char *argv[])
             std::cout << "Syntax Error: missing command type" << std::endl;
             return 1;
         }
+        setMultiTypeUsesFirst(multiTypeFirst);
         if (outputNeeded && output.empty())
         {
             std::cout << "Syntax Error, missing output file, use --out <filename>" << std::endl;
