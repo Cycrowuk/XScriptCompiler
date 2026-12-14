@@ -12811,7 +12811,7 @@
 			</Arguments>
 			<Example>if raceIsCorporation(RACE.Player) { ... }</Example>
 		</Function>
-		<Function id="1894" name="getSectorCustomObjects" description="Gets an array of custom (scripted) objects in the sector, or 0 if none exist.">
+		<Function id="1894" name="getSectorCustomObjects" namespace="sector" namespaceAlias="customObjects" description="Gets an array of custom (scripted) objects in the sector, or 0 if none exist.">
 			<Arguments>
 				<RefObject>
 					<RefObjectType>DATATYPE_SECTOR</RefObjectType>
@@ -18524,7 +18524,7 @@
 		<Function id="2461" name="godGetProposedType" namespace="god" namespaceAlias="getProposedType" description="Gets the proposed station type ware for the GOD engine at the specified sector, race, and station type.">
 			<Arguments>
 				<ReturnValue type="return">
-					<ReturnValue>DATATYPE_WARE</ReturnValue>
+					<ReturnValue>DATATYPE_ARRAY</ReturnValue>
 				</ReturnValue>
 				<Argument pardef="VARSECTOR" description="Sector to check"/>
 				<Argument pardef="RACE" description="Race to check"/>

@@ -5108,6 +5108,12 @@ bool CScriptParser::finalise()
 // Runs over the final command list, so macros, inlined code and generated
 // statements are already expanded. Compiler-generated temporaries and the
 // variables used to implement user functions are ignored.
+//
+// Only the flat per-command argument lists are inspected (the same data
+// CScript::save() writes): a variable in the return-variable slot is a write,
+// a variable in any other slot is a read. ScriptFunction::function is NOT
+// touched — those parse nodes can already be gone after macro / user function
+// expansion.
 void CScriptParser::_checkUnusedVariables()
 {
 	struct VarUse
@@ -5199,16 +5205,19 @@ void CScriptParser::_checkUnusedVariables()
 		const auto& args = f.arguments();
 		for (size_t i = 0; i < args.size(); i++)
 		{
-			if (f.retvarID >= 0 && i == static_cast<size_t>(f.retvarID))
-				markWrite(args[i]);
-			else
-				markReads(args[i], 0);
-		}
+			const BaseParse* arg = args[i];
+			if (!arg || arg->type() != ParseType::Variable)
+				continue;
 
-		if (f.function)
-		{
-			markReads(f.function->object(), 0);
-			markReads(f.function->arguments(), 0);
+			const ParseVariable* var = static_cast<const ParseVariable*>(arg);
+			VarUse& use = uses[var->name()];
+			if (f.retvarID >= 0 && i == static_cast<size_t>(f.retvarID))
+			{
+				if (!use.firstWrite)
+					use.firstWrite = arg;
+			}
+			else
+				use.read = true;
 		}
 	}
 
@@ -8774,6 +8783,25 @@ bool CScriptParser::_parseFunctionDefinition(const std::vector<const BaseParse*>
 		const ParseVariable* paramVar = dynamic_cast<const ParseVariable*>(params[pi]);
 		pi++;
 
+		// Optional description:  Type $var "description" — always a string.
+		// main() passes it on to the compiled script; other functions only use it as documentation.
+		std::wstring paramDesc;
+		if (pi < params.size() && params[pi]->type() == ParseType::String)
+		{
+			paramDesc = dynamic_cast<const ParseString*>(params[pi])->stringData();
+			pi++;
+		}
+		if (pi < params.size())
+		{
+			bool isComma = params[pi]->type() == ParseType::Symbol &&
+				dynamic_cast<const ParseSymbol*>(params[pi])->symbol() == SymbolType::Comma;
+			if (!isComma)
+			{
+				_addError(ParseErrors::InvalidFunctionParameterDescription, params[pi]);
+				return false;
+			}
+		}
+
 		// Check for duplicate parameter names — each must be unique
 		if (seenParamNames.find(paramVar->name()) != seenParamNames.end())
 		{
@@ -8794,7 +8822,7 @@ bool CScriptParser::_parseFunctionDefinition(const std::vector<const BaseParse*>
 			outPardef = valuePd ? valuePd->id : static_cast<ParDef>(9);
 			outTypeName = L"VALUE";
 		}
-		_currentScript->addArgument(paramVar->name(), L"", outPardef, outTypeName);
+		_currentScript->addArgument(paramVar->name(), paramDesc, outPardef, outTypeName);
 
 		// Register the variable in the parser's own tracking map so it's
 		// considered initialised and type-hinted — prevents spurious
@@ -8971,6 +8999,25 @@ bool CScriptParser::_parseUserFunctionDefinition(const std::vector<const BasePar
 		const ParseVariable* paramVar = dynamic_cast<const ParseVariable*>(params[pi]);
 		pi++;
 
+		// Optional description:  Type $var "description" — always a string.
+		// main() passes it on to the compiled script; other functions only use it as documentation.
+		std::wstring paramDesc;
+		if (pi < params.size() && params[pi]->type() == ParseType::String)
+		{
+			paramDesc = dynamic_cast<const ParseString*>(params[pi])->stringData();
+			pi++;
+		}
+		if (pi < params.size())
+		{
+			bool isComma = params[pi]->type() == ParseType::Symbol &&
+				dynamic_cast<const ParseSymbol*>(params[pi])->symbol() == SymbolType::Comma;
+			if (!isComma)
+			{
+				_addError(ParseErrors::InvalidFunctionParameterDescription, params[pi]);
+				return false;
+			}
+		}
+
 		if (seenParamNames.find(_displayVarName(paramVar->name())) != seenParamNames.end())
 		{
 			ParseFail* fail = new ParseFail(paramVar, ParseErrors::DuplicateFunctionParameterName);
@@ -8986,6 +9033,7 @@ bool CScriptParser::_parseUserFunctionDefinition(const std::vector<const BasePar
 		(*_pVariables)[paramVar->name()] = paramVar->currentDataTypes();
 
 		UserFunctionParam p;
+		p.description = paramDesc;
 		p.pardef = pardef;
 		p.pardefCode = paramTypeName;
 		p.name = _displayVarName(paramVar->name()); // use original name — pre-scan may have mangled it
@@ -9243,6 +9291,35 @@ bool CScriptParser::_expandUserFunctionCall(ParseFunction* function, const UserF
 		size_t emittedCount = def.params.size() + 1 + (function->returnVariable() ? 1 : 0);
 		const_cast<ParseCondition*>(cond)->setBlockCount(static_cast<unsigned int>(emittedCount), "gosub-expansion");
 		forcedBlock = true;
+	}
+
+	// Argument values that are themselves calls (e.g. Foo($obj->getThing()))
+	// must be run first so they get their temp return variable and are emitted
+	// ahead of the assignment that consumes them. Without this the argument is
+	// a call node with no return variable and saving the script crashes.
+	{
+		std::function<bool(const BaseParse*)> runNested = [&](const BaseParse* node) -> bool
+		{
+			if (!node)
+				return true;
+			switch (node->type())
+			{
+			case ParseType::Function:
+			case ParseType::Array:
+			case ParseType::Property:
+				return _runParse(node, nullptr, nullptr, false, InlineState::Inline);
+			case ParseType::Expression:
+				for (const BaseParse* item : dynamic_cast<const ParseExpression*>(node)->list())
+					if (!runNested(item))
+						return false;
+				return true;
+			default:
+				return true;
+			}
+		};
+		for (size_t i = 0; i < def.params.size(); i++)
+			if (!runNested(function->arguments()->get(static_cast<unsigned int>(i))))
+				return false;
 	}
 
 	// Emit argument assignments: $paramName_fn.funcName = argValue;

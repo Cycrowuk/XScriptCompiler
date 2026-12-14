@@ -179,6 +179,7 @@ namespace XScript {
 			ParDef pardef;
 			std::wstring pardefCode;   // e.g. "VARSECTOR"
 			std::wstring name;         // original, unmangled name, e.g. "$sector"
+			std::wstring description;  // optional "description" string after the variable (documentation only)
 		};
 		struct UserFunctionDef
 		{

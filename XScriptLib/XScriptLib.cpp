@@ -441,6 +441,9 @@ int displayError(XScript::CScriptParser& parser, const std::wstring& line)
 		case ParseErrors::InvalidFunctionParameterType:
 			std::cout << "- Invalid parameter type '" << converter.to_bytes((*itr)->data(0)) << "' in function definition";
 			break;
+		case ParseErrors::InvalidFunctionParameterDescription:
+			std::cout << "- Function parameter description must be a string, e.g. Integer $id \"The id\"";
+			break;
 		case ParseErrors::MissingFunctionParameterVariable:
 			std::cout << "- Missing parameter variable after type '" << converter.to_bytes((*itr)->data(0)) << "'";
 			break;
@@ -775,16 +778,43 @@ static bool _parseXsHeader(const std::wstring& path, CScriptData::ScriptDef& def
 		if (def.returnTypes.empty())
 			def.returnTypes.insert(DataTypes::Unknown);
 
-		// line is already positioned just after the opening '('
-		// Find closing ')'
-		size_t parenEnd = line.find(L')');
-		if (parenEnd == std::wstring::npos) continue;
-		std::wstring params = line.substr(0, parenEnd);
+		// line is already positioned just after the opening '('.
+		// Split the parameter list on top-level commas up to the closing ')', ignoring
+		// anything inside "description" strings (which may contain commas or brackets).
+		std::vector<std::wstring> rawParams;
+		{
+			std::wstring cur;
+			bool closed = false;
+			for (size_t i = 0; i < line.size() && !closed; i++)
+			{
+				wchar_t ch = line[i];
+				if (ch == L'"')
+				{
+					cur += ch;
+					for (i++; i < line.size() && line[i] != L'"'; i++)
+					{
+						if (line[i] == L'\\' && i + 1 < line.size())
+							cur += line[i++];
+						cur += line[i];
+					}
+					cur += L'"';
+				}
+				else if (ch == L')')
+					closed = true;
+				else if (ch == L',')
+				{
+					rawParams.push_back(cur);
+					cur.clear();
+				}
+				else
+					cur += ch;
+			}
+			if (!closed) continue;
+			rawParams.push_back(cur);
+		}
 
-		// Parse comma-separated parameters: "ParDef $name" or just "$name"
-		std::wstringstream ss(params);
-		std::wstring token;
-		while (std::getline(ss, token, L','))
+		// Each parameter: "[Type[|Type...]] $name [\"description\"]"
+		for (std::wstring token : rawParams)
 		{
 			// Trim
 			size_t s = token.find_first_not_of(L" \t");
@@ -793,8 +823,29 @@ static bool _parseXsHeader(const std::wstring& path, CScriptData::ScriptDef& def
 			token = token.substr(s, e - s + 1);
 			if (token.empty()) continue;
 
+			// Peel off an optional trailing "description"
+			std::wstring desc;
+			if (token.back() == L'"')
+			{
+				size_t q = token.find(L'"');
+				if (q != std::wstring::npos && q < token.size() - 1)
+				{
+					std::wstring quoted = token.substr(q + 1, token.size() - q - 2);
+					for (size_t i = 0; i < quoted.size(); i++)
+					{
+						if (quoted[i] == L'\\' && i + 1 < quoted.size()) i++;
+						desc += quoted[i];
+					}
+					token = token.substr(0, q);
+					size_t te = token.find_last_not_of(L" \t");
+					token = (te == std::wstring::npos) ? L"" : token.substr(0, te + 1);
+				}
+			}
+			if (token.empty()) continue;
+
 			CScriptData::ScriptArgDef arg;
 			arg.pardef = ParDef::Unknown;
+			arg.desc = desc;
 
 			// Check if first character is '$' — no pardef type, default to VALUE (id=9)
 			if (token[0] == L'$')

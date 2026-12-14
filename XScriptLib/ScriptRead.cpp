@@ -363,19 +363,22 @@ bool ScriptRead::write(const std::wstring& outfile)
 			if (!first) out << L", ";
 			first = false;
 			out << data->code << L" $" << _variables[i];
+
+			// Argument description goes after the variable as a string: Type $var "description"
+			if (!itr->desc.empty())
+			{
+				std::wstring desc = itr->desc;
+				for (auto& ch : desc)
+				{
+					if (ch == L'"') ch = L'\'';
+					else if (ch == L'\r' || ch == L'\n' || ch == L'\t') ch = L' ';
+				}
+				out << L" \"" << desc << L"\"";
+			}
 		}
 	}
 	out << L")" << std::endl;
 	out << L"{" << std::endl;
-
-	{
-		unsigned int i = 0;
-		for (auto itr = _arguments.begin(); itr != _arguments.end(); itr++, i++)
-		{
-			if (!itr->desc.empty())
-				out << L"   // $" << _variables[i] << L": " << itr->desc << std::endl;
-		}
-	}
 
 	writeCommands(0, mainEndIdx, 1);
 

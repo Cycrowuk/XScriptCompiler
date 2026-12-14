@@ -125,6 +125,7 @@ namespace XScript
 		ReturnValueNotAllowed,			// "return($x)" used inside main/a sub where it isn't valid
 		DuplicateUserFunctionName,		// A "function name(...)" definition's name collides with an existing label/sub/function
 		UserFunctionNameConflict,		// Function name collides with an existing script command or constant
+		InvalidFunctionParameterDescription,	// Parameter description after "Type $var" must be a string
 	};
 	enum class Conditions
 	{
