@@ -4,6 +4,7 @@
 #include <locale>
 #include <codecvt>
 #include <sstream>
+#include <stdexcept>
 
 using namespace XScript::Utils;
 
@@ -118,4 +119,28 @@ std::wstring XScript::Utils::CombineStrings(const std::wstring& str1, const std:
 	std::wstringstream strm;
 	strm << str1 << str2 << str3 << str4 << str5 << str6;
 	return strm.str();
+}
+
+int XScript::Utils::toInt(const std::wstring& str)
+{
+	try
+	{
+		return std::stoi(str);
+	}
+	catch (const std::exception&)
+	{
+		throw std::runtime_error("Invalid or out of range number '" + ws2s(str) + "'");
+	}
+}
+
+int XScript::Utils::toInt(const std::string& str)
+{
+	try
+	{
+		return std::stoi(str);
+	}
+	catch (const std::exception&)
+	{
+		throw std::runtime_error("Invalid or out of range number '" + str + "'");
+	}
 }

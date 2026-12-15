@@ -13,6 +13,9 @@ namespace XScript
 		std::vector<std::string> splitString(const std::string& str, const std::string& token);
 		std::vector<std::wstring> splitString(const std::wstring& str, const std::wstring& token);
 
+		// Safe std::stoi: throws std::runtime_error naming the offending text instead of a bare "invalid stoi argument"
+		int toInt(const std::wstring& str);
+		int toInt(const std::string& str);
 		std::string ws2s(const std::wstring& wstr);
 		std::wstring s2ws(const std::string& str);
 

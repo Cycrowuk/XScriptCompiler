@@ -4242,7 +4242,19 @@ BaseParse* CScriptParser::checkStatus(ParseStatus oldStatus, ParseStatus newStat
 			parse->setData(str); // data() must return the symbol, not the source line
 			break;
 		case ParseStatus::Integer:
-			parse = new ParseInteger(line, std::stoi(str));
+			{
+				int intValue = 0;
+				bool intOk = true;
+				try { intValue = std::stoi(str); }
+				catch (const std::exception&) { intOk = false; }
+				parse = new ParseInteger(line, intValue);
+				if (!intOk)
+				{
+					// literal does not fit in a 32 bit integer: report it against the line
+					parse->setData(str);
+					_addError(ParseErrors::InvalidInteger, parse);
+				}
+			}
 			break;
 		case ParseStatus::String:
 			parse = new ParseString(line, str);
@@ -9691,7 +9703,9 @@ bool CScriptParser::_handlePragma(size_t linePos, const std::wstring& line, bool
 		}
 		if (!found && !w.empty() && w.find_first_not_of(L"0123456789") == std::wstring::npos)
 		{
-			int n = std::stoi(w);
+			int n = -1;
+			try { n = std::stoi(w); }
+			catch (const std::exception&) { n = -1; }
 			if (n >= 0 && n < typeCount)
 			{
 				types.insert(n);

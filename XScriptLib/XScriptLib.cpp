@@ -136,7 +136,7 @@ void displayWarning(const Warnings& warning)
 	switch (warning.warning)
 	{
 	case ParseWarnings::InvalidDataType:
-		std::cout << "- Argument datatype mismatch, argument " << std::stoi(warning.data[1]) << " (" << converter.to_bytes(warning.data[0]) << ") Expected: " << converter.to_bytes(warning.data[3]);
+		std::cout << "- Argument datatype mismatch, argument " << XScript::Utils::toInt(warning.data[1]) << " (" << converter.to_bytes(warning.data[0]) << ") Expected: " << converter.to_bytes(warning.data[3]);
 		if (!warning.data[2].empty())
 			std::cout << ", Got: " << converter.to_bytes(warning.data[2]);
 		break;
@@ -157,7 +157,7 @@ void displayWarning(const Warnings& warning)
 		std::cout << "- Operator '" << converter.to_bytes(warning.data[0]) << "' is incompitble with non-numeric values";
 		break;
 	case ParseWarnings::InvalidConstantGroup:
-		std::cout << "- Invalid Constant '" << converter.to_bytes(warning.data[0]) << "' for argument " << std::stoi(warning.data[1]) << ", Expected Group: " << converter.to_bytes(warning.data[2]);
+		std::cout << "- Invalid Constant '" << converter.to_bytes(warning.data[0]) << "' for argument " << XScript::Utils::toInt(warning.data[1]) << ", Expected Group: " << converter.to_bytes(warning.data[2]);
 		break;
 	case ParseWarnings::RecursiveFunctionCall:
 		std::cout << "- Recursive call to function '" << converter.to_bytes(warning.data[0]) << "'";
@@ -251,15 +251,15 @@ int displayError(XScript::CScriptParser& parser, const std::wstring& line)
 			std::cout << "- Invalid keyword '" << converter.to_bytes((*itr)->data(0)) << "' cant start with integer";
 			break;
 		case ParseErrors::InvalidArgumentType:
-			std::cout << "- Invalid argument type, argument " << std::stoi((*itr)->data(1)) << " (" << converter.to_bytes((*itr)->data(0)) << ") Valid=" << converter.to_bytes((*itr)->data(2));
+			std::cout << "- Invalid argument type, argument " << XScript::Utils::toInt((*itr)->data(1)) << " (" << converter.to_bytes((*itr)->data(0)) << ") Valid=" << converter.to_bytes((*itr)->data(2));
 			break;
 		case ParseErrors::InvalidVariableName:
 			std::cout << "- Invalid variable name '" << converter.to_bytes((*itr)->data(0)) << "' cant start with an integer";
 			break;
 		case ParseErrors::InvalidArgumentDataType:
-			std::cout << "- Invalid argument datatype, argument " << std::stoi((*itr)->data(1)) << " (" << converter.to_bytes((*itr)->data(0)) << ") Expected: " << convertDataType(static_cast<DataTypes>(std::stoi((*itr)->data(3))));
-			if (std::stoi((*itr)->data(2)) >= 0 && std::stoi((*itr)->data(2)) != static_cast<int>(DataTypes::Unknown))
-				std::cout << ", Got: " << convertDataType(static_cast<DataTypes>(std::stoi((*itr)->data(2))));
+			std::cout << "- Invalid argument datatype, argument " << XScript::Utils::toInt((*itr)->data(1)) << " (" << converter.to_bytes((*itr)->data(0)) << ") Expected: " << convertDataType(static_cast<DataTypes>(XScript::Utils::toInt((*itr)->data(3))));
+			if (XScript::Utils::toInt((*itr)->data(2)) >= 0 && XScript::Utils::toInt((*itr)->data(2)) != static_cast<int>(DataTypes::Unknown))
+				std::cout << ", Got: " << convertDataType(static_cast<DataTypes>(XScript::Utils::toInt((*itr)->data(2))));
 			break;
 		case ParseErrors::InvalidArray:
 			std::cout << "- Invalid array, it must contain an assignment (either before or after)";
@@ -440,6 +440,9 @@ int displayError(XScript::CScriptParser& parser, const std::wstring& line)
 			break;
 		case ParseErrors::InvalidFunctionParameterType:
 			std::cout << "- Invalid parameter type '" << converter.to_bytes((*itr)->data(0)) << "' in function definition";
+			break;
+		case ParseErrors::InvalidInteger:
+			std::cout << "- Invalid integer '" << converter.to_bytes((*itr)->data(0)) << "', value is out of range";
 			break;
 		case ParseErrors::InvalidFunctionParameterDescription:
 			std::cout << "- Function parameter description must be a string, e.g. Integer $id \"The id\"";
@@ -974,7 +977,7 @@ static bool _parseXmlArguments(const std::wstring& path, CScriptData::ScriptDef&
 			// First child: pardef id
 			auto* pdNode = argNode->first_node(L"sval");
 			if (!pdNode || attr(pdNode, L"type") != L"int") continue;
-			int pardefId = std::stoi(attr(pdNode, L"val"));
+			int pardefId = XScript::Utils::toInt(attr(pdNode, L"val"));
 
 			// Second child: description string
 			std::wstring desc;

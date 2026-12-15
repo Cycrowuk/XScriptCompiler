@@ -197,9 +197,9 @@ void ScriptDataReader::_readGameData(rapidxml::xml_node<wchar_t>* root_node)
 				{
 					std::wstring name = attr->name();
 					if (name == L"min")
-						_pData->_gameData.engineMin = std::stoi(attr->value());
+						_pData->_gameData.engineMin = XScript::Utils::toInt(attr->value());
 					if (name == L"max")
-						_pData->_gameData.engineMax = std::stoi(attr->value());
+						_pData->_gameData.engineMax = XScript::Utils::toInt(attr->value());
 
 				}
 			}
@@ -214,7 +214,7 @@ void ScriptDataReader::_readGameData(rapidxml::xml_node<wchar_t>* root_node)
 			else if (name == L"directory")
 				_pData->_gameData.dir = attr->value();
 			else if (name == L"language")
-				_pData->_gameData.language = std::stoi(attr->value());
+				_pData->_gameData.language = XScript::Utils::toInt(attr->value());
 		}
 
 		for (rapidxml::xml_node<wchar_t>* childNode = node->first_node(L"TextPrefix"); childNode; childNode = childNode->next_sibling(L"TextPrefix"))
@@ -223,7 +223,7 @@ void ScriptDataReader::_readGameData(rapidxml::xml_node<wchar_t>* root_node)
 			{
 				std::wstring name = attr->name();
 				if (name == L"value")
-					_pData->_gameData.textPrefixes.push_back(static_cast<unsigned int>(std::stoi(attr->value())));
+					_pData->_gameData.textPrefixes.push_back(static_cast<unsigned int>(XScript::Utils::toInt(attr->value())));
 			}
 		}
 	}
@@ -245,7 +245,7 @@ void ScriptDataReader::_readDataTypes(rapidxml::xml_node<wchar_t>* root_node)
 
 				try {
 					if (name == L"id")
-						data.id = static_cast<DataTypes>(std::stoi(value));
+						data.id = static_cast<DataTypes>(XScript::Utils::toInt(value));
 					else if (name == L"keyword")
 						data.code = value;
 					else if (name == L"description")
@@ -308,7 +308,7 @@ void ScriptDataReader::_readParDefs(rapidxml::xml_node<wchar_t>* root_node)
 				std::wstring value = attr->value();
 				std::wstring name = attr->name();
 				if (name == L"id")
-					data.id = static_cast<ParDef>(std::stoi(value));
+					data.id = static_cast<ParDef>(XScript::Utils::toInt(value));
 				else if (name == L"keyword")
 					data.code = value;
 				else if (name == L"description")
@@ -505,7 +505,7 @@ void ScriptDataReader::_readFunctions(rapidxml::xml_node<wchar_t>* root_node)
 				throw std::exception(Utils::ws2s(L"XML Read Error, Function, missing id entry").c_str());
 			else
 			{
-				unsigned int iID = static_cast<unsigned int>(std::stoi(id));
+				unsigned int iID = static_cast<unsigned int>(XScript::Utils::toInt(id));
 				if (iID >= _pData->_functionData.size())
 					_pData->_functionData.resize(iID + 1);
 
@@ -597,7 +597,7 @@ void ScriptDataReader::_readFunctions(rapidxml::xml_node<wchar_t>* root_node)
 						else if (name == L"allownullobject")
 							_pData->_functionData[iID].allowNullObject = _parseBoolean(attr->value());
 						else if (name == L"undefinedcount")
-							_pData->_functionData[iID].undefinedCount = std::stoi(attr->value());
+							_pData->_functionData[iID].undefinedCount = XScript::Utils::toInt(attr->value());
 					}
 
 					int arg = 0;
@@ -781,12 +781,12 @@ void ScriptDataReader::_readCommands(rapidxml::xml_node<wchar_t>* root_node, int
 
 					try
 					{
-						unsigned int iStart = std::stoi(start);
-						unsigned int iEnd = std::stoi(end);
-						unsigned int iCode = std::stoi(code);
-						unsigned int iText = std::stoi(text);
-						unsigned int iShort = std::stoi(sShort);
-						unsigned int iDesc = std::stoi(desc);
+						unsigned int iStart = XScript::Utils::toInt(start);
+						unsigned int iEnd = XScript::Utils::toInt(end);
+						unsigned int iCode = XScript::Utils::toInt(code);
+						unsigned int iText = XScript::Utils::toInt(text);
+						unsigned int iShort = XScript::Utils::toInt(sShort);
+						unsigned int iDesc = XScript::Utils::toInt(desc);
 
 						for (unsigned int i = iStart; i <= iEnd; i++)
 						{
@@ -829,9 +829,9 @@ void ScriptDataReader::_readWareTypes(rapidxml::xml_node<wchar_t>* root_node, in
 				if (name == L"name")
 					text = attr->value();
 				else if (name == L"id")
-					id = std::stoi(attr->value());
+					id = XScript::Utils::toInt(attr->value());
 				else if (name == L"textpos")
-					textpos = std::stoi(attr->value());
+					textpos = XScript::Utils::toInt(attr->value());
 				else if (name == L"file")
 					file = attr->value();					
 			}
@@ -896,7 +896,7 @@ void ScriptDataReader::_readRaces(rapidxml::xml_node<wchar_t>* root_node)
 
 			_checkConstant(code, L"Races");
 
-			unsigned int iID = std::stoi(id);
+			unsigned int iID = XScript::Utils::toInt(id);
 			_pData->_raceData[iID] = RaceData();
 			_pData->_raceData[iID].code = code;
 			_pData->_raceData[iID].desc = desc;
@@ -928,7 +928,7 @@ void ScriptDataReader::_readProperties(rapidxml::xml_node<wchar_t>* root_node)
 				{
 					try 
 					{
-						getter = std::stoi(attr->value());
+						getter = XScript::Utils::toInt(attr->value());
 					}
 					catch (std::exception)
 					{
@@ -939,7 +939,7 @@ void ScriptDataReader::_readProperties(rapidxml::xml_node<wchar_t>* root_node)
 				{
 					try
 					{
-						setter = std::stoi(attr->value());
+						setter = XScript::Utils::toInt(attr->value());
 					}
 					catch (std::exception)
 					{
@@ -1012,7 +1012,7 @@ void ScriptDataReader::_readCustomEntry(rapidxml::xml_node<wchar_t>* root_node, 
 				}
 				else
 				{
-					entry.intID = std::stoi(attr->value());
+					entry.intID = XScript::Utils::toInt(attr->value());
 					entry.strID = attr->value();
 				}
 			}
@@ -1067,7 +1067,7 @@ DataTypes ScriptDataReader::_convertDataType(const std::wstring& type, const std
 
 	if (isDigit)
 	{
-		int num = std::stoi(type);
+		int num = XScript::Utils::toInt(type);
 		if (num)
 		{
 			if (_pData->_dataTypesData.find(num) == _pData->_dataTypesData.end())
@@ -1108,7 +1108,7 @@ ParDef ScriptDataReader::_convertParDef(const std::wstring& type)
 
 	if (isDigit)
 	{
-		int num = std::stoi(type);
+		int num = XScript::Utils::toInt(type);
 		if (num)
 			return static_cast<ParDef>(num);
 	}
@@ -1178,7 +1178,7 @@ bool ScriptDataReader::_extractTypesFile(const std::wstring& file, std::vector<s
 				firstLine = false;
 				try
 				{
-					unsigned int count = std::stoi(split[1]);
+					unsigned int count = XScript::Utils::toInt(split[1]);
 					if (count)
 					{
 						list.resize(count);
@@ -1203,7 +1203,7 @@ bool ScriptDataReader::_extractTypesFile(const std::wstring& file, std::vector<s
 					{
 						if (split.size() > textpos)
 						{
-							unsigned int textid = std::stoi(split[textpos]);
+							unsigned int textid = XScript::Utils::toInt(split[textpos]);
 							if (count >= textList.size())
 								textList.resize(count + 1);
 							textList[count] = textid;
@@ -1303,13 +1303,13 @@ void ScriptDataReader::_readMacros(rapidxml::xml_node<wchar_t>* root_node)
 						funcArg.argPos = -1;
 						rapidxml::xml_attribute<wchar_t>* idAttr = fa->first_attribute(L"id");
 						if (idAttr)
-							funcArg.funcId = static_cast<unsigned int>(std::stoi(std::wstring(idAttr->value())));
+							funcArg.funcId = static_cast<unsigned int>(XScript::Utils::toInt(std::wstring(idAttr->value())));
 						rapidxml::xml_node<wchar_t>* passedNode = fa->first_node(L"PassedArgument");
 						if (passedNode)
 						{
 							rapidxml::xml_attribute<wchar_t>* posAttr = passedNode->first_attribute(L"pos");
 							if (posAttr)
-								funcArg.argPos = std::stoi(std::wstring(posAttr->value()));
+								funcArg.argPos = XScript::Utils::toInt(std::wstring(posAttr->value()));
 						}
 						line.funcArgs.push_back(funcArg);
 					}
@@ -1340,13 +1340,13 @@ void ScriptDataReader::_readMacros(rapidxml::xml_node<wchar_t>* root_node)
 								funcArg.argPos = -1;
 								rapidxml::xml_attribute<wchar_t>* idAttr = fa->first_attribute(L"id");
 								if (idAttr)
-									funcArg.funcId = static_cast<unsigned int>(std::stoi(std::wstring(idAttr->value())));
+									funcArg.funcId = static_cast<unsigned int>(XScript::Utils::toInt(std::wstring(idAttr->value())));
 								rapidxml::xml_node<wchar_t>* passedNode = fa->first_node(L"PassedArgument");
 								if (passedNode)
 								{
 									rapidxml::xml_attribute<wchar_t>* posAttr = passedNode->first_attribute(L"pos");
 									if (posAttr)
-										funcArg.argPos = std::stoi(std::wstring(posAttr->value()));
+										funcArg.argPos = XScript::Utils::toInt(std::wstring(posAttr->value()));
 								}
 								bline.funcArgs.push_back(funcArg);
 							}

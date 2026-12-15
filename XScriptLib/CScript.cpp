@@ -1,4 +1,5 @@
 #include "pch.h"
+#include "Utils.h"
 #include "linux_wfile.h"
 #include "CScript.h"
 #include "XScriptLib.h"
@@ -1246,7 +1247,7 @@ std::wstring CScript::_generateSourceTextLine(
 
         if (numEnd > numStart)
         {
-            int idx = std::stoi(tmpl.substr(numStart, numEnd - numStart));
+            int idx = XScript::Utils::toInt(tmpl.substr(numStart, numEnd - numStart));
             segments.push_back({ true, L"", idx });
             pos = numEnd;
         }

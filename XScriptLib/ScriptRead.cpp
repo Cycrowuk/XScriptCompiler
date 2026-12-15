@@ -85,7 +85,7 @@ bool ScriptRead::read(const std::wstring& filename)
 		if (name == L"type" && val == L"array")
 			isArray = true;
 		else if (name == L"size")
-			arraySize = std::stoi(val);
+			arraySize = XScript::Utils::toInt(val);
 	}
 
 	if(!isArray || arraySize != 10)
@@ -493,7 +493,7 @@ bool ScriptRead::_readVersion(rapidxml::xml_node<wchar_t>* node)
 	if (type != L"int")
 		throw std::exception("Invalid value type for script version");
 
-	_version = std::stoi(value);
+	_version = XScript::Utils::toInt(value);
 	return true;
 }
 bool ScriptRead::_readEngine(rapidxml::xml_node<wchar_t>* node)
@@ -504,7 +504,7 @@ bool ScriptRead::_readEngine(rapidxml::xml_node<wchar_t>* node)
 	if (type != L"int")
 		throw std::exception("Invalid value type for script engine");
 
-	_engine = std::stoi(value);
+	_engine = XScript::Utils::toInt(value);
 	return true;
 }
 
@@ -515,7 +515,7 @@ bool ScriptRead::_readVariables(rapidxml::xml_node<wchar_t>* node)
 
 	if (type == L"array")
 	{
-		_variables.reserve(std::stoi(value));
+		_variables.reserve(XScript::Utils::toInt(value));
 		for (rapidxml::xml_node<wchar_t>* n = node->first_node(); n; n = n->next_sibling())
 		{
 			if (std::wstring(n->name()) == L"sval")
@@ -539,7 +539,7 @@ bool ScriptRead::_readCode(rapidxml::xml_node<wchar_t>* node)
 
 	if (type == L"array")
 	{
-		unsigned int commands = std::stoi(value);
+		unsigned int commands = XScript::Utils::toInt(value);
 		for (rapidxml::xml_node<wchar_t>* n = node->first_node(); n; n = n->next_sibling())
 		{
 			if (std::wstring(n->name()) == L"sval")
@@ -628,7 +628,7 @@ bool ScriptRead::_readCommand(rapidxml::xml_node<wchar_t>* node)
 		std::vector<std::wstring> infixExpression;
 		int extraArgs = 0;
 
-		unsigned int items = std::stoi(value);
+		unsigned int items = XScript::Utils::toInt(value);
 		for (rapidxml::xml_node<wchar_t>* n = node->first_node(); n; n = n->next_sibling())
 		{
 			std::wstring type, value;
@@ -638,7 +638,7 @@ bool ScriptRead::_readCommand(rapidxml::xml_node<wchar_t>* node)
 			{
 				if (type == L"int")
 				{
-					commandID = std::stoi(value);
+					commandID = XScript::Utils::toInt(value);
 					if (commandID == _pData->expressionCommand())
 					{
 						_commands.push_back({});
@@ -676,13 +676,13 @@ bool ScriptRead::_readCommand(rapidxml::xml_node<wchar_t>* node)
 			{
 				if (readingInfixExpression && readingPosfixExpression)
 				{
-					expressionSize = std::stoi(value);
+					expressionSize = XScript::Utils::toInt(value);
 					readingInfixExpression = false;
 				}
 				else if (readingPosfixExpression)
 				{
 					expressionSize--;
-					int oper = std::stoi(value);
+					int oper = XScript::Utils::toInt(value);
 					if (oper < 0)
 					{
 						unsigned int pos = static_cast<unsigned int>(-1 - oper);
@@ -694,7 +694,7 @@ bool ScriptRead::_readCommand(rapidxml::xml_node<wchar_t>* node)
 				else if (readingInfixExpression)
 				{
 					if (argType < 0)
-						argType = std::stoi(value);
+						argType = XScript::Utils::toInt(value);
 					else
 					{
 						infixExpression.push_back(_parseArgument(static_cast<DataTypes>(argType), value));
@@ -715,7 +715,7 @@ bool ScriptRead::_readCommand(rapidxml::xml_node<wchar_t>* node)
 					}
 					else if (currentArg == 1)
 					{
-						expressionSize = std::stoi(value);
+						expressionSize = XScript::Utils::toInt(value);
 						readingInfixExpression = true;
 						currentArg = -1;
 					}
@@ -732,9 +732,9 @@ bool ScriptRead::_readCommand(rapidxml::xml_node<wchar_t>* node)
 							throw std::exception(Utils::ws2s(Utils::CombineStrings(L"Invalid sval '", type, L"' for command")).c_str());
 
 						if (!extraArgs)
-							extraArgs = std::stoi(value);
+							extraArgs = XScript::Utils::toInt(value);
 						else
-							argType = std::stoi(value);
+							argType = XScript::Utils::toInt(value);
 						continue;
 					}
 					throw std::exception(Utils::ws2s(Utils::CombineStrings(L"Invalid argument entries for command '", currentFunction->data->name, L"'")).c_str());
@@ -746,7 +746,7 @@ bool ScriptRead::_readCommand(rapidxml::xml_node<wchar_t>* node)
 				// check pardef value
 				if (strArg.substr(0, 3) == L"Arg")
 				{
-					unsigned int a = std::stoi(strArg.substr(3, strArg.length() - 3));
+					unsigned int a = XScript::Utils::toInt(strArg.substr(3, strArg.length() - 3));
 					ParDef pd = currentFunction->data->arguments[a].pardef;
 					if (pd == ParDef::CallName)
 					{
@@ -787,7 +787,7 @@ bool ScriptRead::_readCommand(rapidxml::xml_node<wchar_t>* node)
 					throw std::exception(Utils::ws2s(Utils::CombineStrings(L"Invalid sval '", type, L"' for command")).c_str());
 
 				if (strArg.substr(0, 3) == L"Arg")
-					argType = std::stoi(value);
+					argType = XScript::Utils::toInt(value);
 				else if (strArg == L"RetVar")
 				{
 					currentFunction->retvar = _parseReturnValue(value);
@@ -795,7 +795,7 @@ bool ScriptRead::_readCommand(rapidxml::xml_node<wchar_t>* node)
 					++currentArg;
 				}
 				else if(strArg == L"RefObj")
-					argType = std::stoi(value);
+					argType = XScript::Utils::toInt(value);
 			}
 			else if (argType >= 0)
 			{
@@ -814,7 +814,7 @@ bool ScriptRead::_readCommand(rapidxml::xml_node<wchar_t>* node)
 				std::wstring strArg = currentFunction->data->order[currentArg];
 				if (strArg.substr(0, 3) == L"Arg")
 				{
-					unsigned int a = std::stoi(strArg.substr(3, strArg.length() - 3));
+					unsigned int a = XScript::Utils::toInt(strArg.substr(3, strArg.length() - 3));
 					if (currentFunction->arguments.size() <= a)
 						currentFunction->arguments.resize(a + 1);
 
@@ -824,7 +824,7 @@ bool ScriptRead::_readCommand(rapidxml::xml_node<wchar_t>* node)
 					bool isBoolParDef = (pd == ParDef::Boolean || pd == ParDef::VarBoolean
 						|| static_cast<int>(pd) == 63 || static_cast<int>(pd) == 64);
 					if (isBoolParDef)
-						currentFunction->arguments[a] = (std::stoi(value) != 0) ? L"TRUE" : L"FALSE";
+						currentFunction->arguments[a] = (XScript::Utils::toInt(value) != 0) ? L"TRUE" : L"FALSE";
 					else
 						currentFunction->arguments[a] = _parseArgument(static_cast<DataTypes>(argType), value);
 				}
@@ -846,7 +846,7 @@ bool ScriptRead::_readArguments(rapidxml::xml_node<wchar_t>* node)
 
 	if (type == L"array")
 	{
-		unsigned int items = std::stoi(value);
+		unsigned int items = XScript::Utils::toInt(value);
 		for (rapidxml::xml_node<wchar_t>* n = node->first_node(); n; n = n->next_sibling())
 		{
 			if (!_readArgument(n))
@@ -864,7 +864,7 @@ bool ScriptRead::_readArgument(rapidxml::xml_node<wchar_t>* node)
 
 	if (type == L"array")
 	{
-		unsigned int items = std::stoi(value);
+		unsigned int items = XScript::Utils::toInt(value);
 		if (items == 2)
 		{
 			_arguments.push_back({ ParDef::Unknown, L"" });
@@ -878,7 +878,7 @@ bool ScriptRead::_readArgument(rapidxml::xml_node<wchar_t>* node)
 				if (i == 0)
 				{
 					if (type == L"int")
-						_arguments.back().type = static_cast<ParDef>(std::stoi(value));
+						_arguments.back().type = static_cast<ParDef>(XScript::Utils::toInt(value));
 				}
 				else if (i == 1)
 				{
@@ -917,7 +917,7 @@ bool ScriptRead::_readHiddenItem(rapidxml::xml_node<wchar_t>* node)
 
 	if (type == L"array")
 	{
-		unsigned int items = std::stoi(value);
+		unsigned int items = XScript::Utils::toInt(value);
 		if (items >= 2)
 		{
 			rapidxml::xml_node<wchar_t>* n1 = node->first_node();
@@ -929,11 +929,11 @@ bool ScriptRead::_readHiddenItem(rapidxml::xml_node<wchar_t>* node)
 				_readSval(n1, type, value);
 				if (type == L"int")
 				{
-					unsigned int pos = std::stoi(value);
+					unsigned int pos = XScript::Utils::toInt(value);
 					_readSval(n2, type, value);
 					if (type == L"int")
 					{
-						unsigned int cmd = std::stoi(value);
+						unsigned int cmd = XScript::Utils::toInt(value);
 						if (cmd == 1)
 						{
 							if (items >= 3)
@@ -978,7 +978,7 @@ std::wstring ScriptRead::_parseArgument(DataTypes type, const std::wstring& valu
 	switch (type)
 	{
 	case DataTypes::Variable:
-		strm << "$" << _variables[std::stoi(value)];
+		strm << "$" << _variables[XScript::Utils::toInt(value)];
 		return strm.str();
 
 	case DataTypes::String:
@@ -986,17 +986,17 @@ std::wstring ScriptRead::_parseArgument(DataTypes type, const std::wstring& valu
 		return strm.str();
 
 	case DataTypes::DataType:
-		return _pData->getDataTypeCode(static_cast<DataTypes>(std::stoi(value)));
+		return _pData->getDataTypeCode(static_cast<DataTypes>(XScript::Utils::toInt(value)));
 
 	case DataTypes::Ware:
-		return _pData->getWareTypeCode(std::stoi(value));
+		return _pData->getWareTypeCode(XScript::Utils::toInt(value));
 
 	case DataTypes::Constant:
-		return _pData->getConstantCode(std::stoi(value));
+		return _pData->getConstantCode(XScript::Utils::toInt(value));
 
 	case DataTypes::Race:
 	{
-		std::wstring raceCode = _pData->getRaceCode(std::stoi(value));
+		std::wstring raceCode = _pData->getRaceCode(XScript::Utils::toInt(value));
 		if (raceCode.empty())
 			return value; // unknown race id — keep the raw number rather than emit nothing
 		return _useNamespace ? L"race::" + raceCode : raceCode;
@@ -1005,7 +1005,7 @@ std::wstring ScriptRead::_parseArgument(DataTypes type, const std::wstring& valu
 		return L"null";
 	case DataTypes::ParDef:
 	{
-		const ParDefData* data = _pData->getParDefData(static_cast<ParDef>(std::stoi(value)));
+		const ParDefData* data = _pData->getParDefData(static_cast<ParDef>(XScript::Utils::toInt(value)));
 		if (data)
 			return data->code;
 	}
@@ -1014,7 +1014,7 @@ std::wstring ScriptRead::_parseArgument(DataTypes type, const std::wstring& valu
 	auto commandList = _pData->findCommandsList(type);
 	if (commandList)
 	{
-		auto findItr = commandList->data.find(std::stoi(value));
+		auto findItr = commandList->data.find(XScript::Utils::toInt(value));
 		if (findItr != commandList->data.end())
 			return findItr->second.id;
 
@@ -1067,7 +1067,7 @@ std::wstring ScriptRead::_parseArgument(DataTypes type, const std::wstring& valu
 		}
 		else
 		{
-			auto findItr = customData->intLookup.find(std::stoi(value));
+			auto findItr = customData->intLookup.find(XScript::Utils::toInt(value));
 			if (findItr != customData->intLookup.end())
 				return qualify(findItr->second);
 		}
@@ -1078,7 +1078,7 @@ std::wstring ScriptRead::_parseArgument(DataTypes type, const std::wstring& valu
 
 std::wstring ScriptRead::_parseReturnValue(const std::wstring& value)
 {
-	int pos = std::stoi(value);
+	int pos = XScript::Utils::toInt(value);
 	if (pos >= 0)
 	{
 		std::wstringstream strm;
@@ -1099,7 +1099,7 @@ std::wstring ScriptRead::_parseCondition(const std::wstring& value, bool& isBloc
 	isBlock = false;
 	isElse = false;
 
-	int pos = std::stoi(value);
+	int pos = XScript::Utils::toInt(value);
 	if (pos < 0)
 	{
 		switch (pos & _SCRIPT_VARIDX_MASK_OP)
@@ -1146,6 +1146,6 @@ bool ScriptRead::_readCommandType(rapidxml::xml_node<wchar_t>* node)
 	if (type != L"int")
 		return false;
 
-	_command = std::stoi(value);
+	_command = XScript::Utils::toInt(value);
 	return true;
 }

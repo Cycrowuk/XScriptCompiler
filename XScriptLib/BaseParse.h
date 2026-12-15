@@ -126,6 +126,7 @@ namespace XScript
 		DuplicateUserFunctionName,		// A "function name(...)" definition's name collides with an existing label/sub/function
 		UserFunctionNameConflict,		// Function name collides with an existing script command or constant
 		InvalidFunctionParameterDescription,	// Parameter description after "Type $var" must be a string
+		InvalidInteger,						// Integer literal is too large for a 32 bit value
 	};
 	enum class Conditions
 	{
