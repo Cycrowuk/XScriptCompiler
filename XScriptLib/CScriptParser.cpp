@@ -5413,6 +5413,19 @@ bool CScriptParser::_runArrayFunction(ParseArray* arr, InlineState inlineState, 
 }
 bool CScriptParser::_runFunction(ParseFunction* function, InlineState inlineState)
 {
+	// Remember variables the script type-checks itself with isDataType($var, ...)
+	if (!function->object() && function->arguments() && function->arguments()->count() > 0)
+	{
+		std::wstring fname = function->function();
+		for (auto& ch : fname) ch = static_cast<wchar_t>(towlower(ch));
+		if (fname == L"isdatatype")
+		{
+			const BaseParse* first = function->arguments()->get(0);
+			if (first && first->type() == ParseType::Variable)
+				_typeTestedVars.insert(dynamic_cast<const ParseVariable*>(first)->name());
+		}
+	}
+
 	if (function->object())
 	{
 		std::unordered_set<DataTypes> dt = _getActualDataTypes(function->object());
@@ -6004,7 +6017,7 @@ bool CScriptParser::_doGlobalFunction(const Function* func, ParseFunction* funct
 				Warnings& warn = _addWarning(ParseWarnings::NullVariable, arg);
 				warn.data.push_back(_displayVarName(arg->data()));
 			}
-			else if (!d->datatypes.empty() && !_isValidDataType(dts, d->datatypes))
+			else if (!d->datatypes.empty() && !_isValidDataType(dts, d->datatypes) && !_typeTestedVars.count(vari->name()))
 			{
 				Warnings& warn = _addWarning(ParseWarnings::InvalidDataType, arg);
 				warn.data.push_back(_displayVarName(arg->data()));

@@ -197,6 +197,9 @@ namespace XScript {
 		// original, user-written name (e.g. "$sector") — used so warnings and
 		// errors are reported using the name the user actually typed.
 		std::unordered_map<std::wstring, std::wstring> _mangledToOriginal;
+		// Variables whose type the script tests with isDataType(); their tracked
+		// type is only a guess, so argument datatype warnings are skipped for them.
+		std::unordered_set<std::wstring> _typeTestedVars;
 
 		// When inside macro expansion, points to a synthetic node representing the
 		// original macro call site (for error/warning location), and the list of
