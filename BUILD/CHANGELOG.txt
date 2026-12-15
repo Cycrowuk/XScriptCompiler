@@ -1,3 +1,23 @@
+v1.1.0
+	Multi-type main arguments (NUMBER|STRING $x), written as VALUE or the first listed type (--multitype first|value)
+	Parameter descriptions on main arguments (VARTYPE $var "description")
+	Built-in race:: namespace (race::Argon)
+	Custom command namespaces: namespace on <CustomEntry> group, namespaceAlias on each <Entry>
+	Warning for variables that are assigned but never read
+	#pragma warning disable|enable|restore, by name, number or all
+	--viewdata --data:SECTION to print selected sections only (repeatable), with section aliases
+	--viewdata --verbose adds return types and arguments to the scripts list; scripts list is sorted
+	foreach (and other macros) accept function and method calls as arguments, evaluated once
+	User function calls can be used as arguments (DeleteArray($sector->getSectorCustomObjects()))
+	Fixed: crash when saving a script that passes a user function call as an argument
+	Fixed: false "Argument datatype mismatch" warning for DATATYPE_* constants passed to datatype arguments
+	Fixed: false invalid datatype warning on variables checked with isDataType(...)
+	Fixed: main arguments written twice in the output xml
+	Fixed: an if (...) { directly followed by foreach lost its if, and the next closing brace closed the wrong block
+	Fixed: a finished braceless "if (x) command;" in one sub could become a block when foreach was used in a later sub
+	Fixed: uninitialised member in ParseFunction and use of freed memory while parsing function calls, which made results vary between builds
+	Known: "if (x) foreach(...) { }" without braces around the foreach is not supported, use braces
+
 v1.0
 	Full XScript language compiler for X3 Farnham's Legacy
 	Compiles .xs source files to X3 XML script format
