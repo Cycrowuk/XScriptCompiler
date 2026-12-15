@@ -44,7 +44,7 @@
 <!-- ═══════════════════════════════════════════════════════ -->
 
 <div class="xs-hero">
-  <div class="xs-version">Version 1.0</div>
+  <div class="xs-version">Version 1.1.0</div>
   <h1>XScript Compiler</h1>
   <p>A modern scripting language and compiler for X3 Farnham's Legacy — write cleaner scripts, catch errors before they reach the game.</p>
   <a href="#download" class="xs-dl-btn">⬇ Download</a>
@@ -128,6 +128,18 @@
     <p><code>--scan_scripts</code> scans your <code>.xs</code> files and registers user-defined function argument and return types in the data file for use by the VS Code extension.</p>
   </div>
   <div class="xs-feat">
+    <strong>Multi-type arguments <span class="xs-badge new">1.1</span></strong>
+    <p><code>function main(NUMBER|STRING $x)</code> — a script argument can accept several types. Choose how it is written with <code>--multitype</code>.</p>
+  </div>
+  <div class="xs-feat">
+    <strong>Argument descriptions <span class="xs-badge new">1.1</span></strong>
+    <p><code>NUMBER $count "How many to build"</code> — document each <code>main</code> argument; the text is stored in the compiled script.</p>
+  </div>
+  <div class="xs-feat">
+    <strong>Warning control <span class="xs-badge new">1.1</span></strong>
+    <p>New unused-variable warning, plus <code>#pragma warning disable | enable | restore</code> to silence it where you choose.</p>
+  </div>
+  <div class="xs-feat">
     <strong>Multi-game support</strong>
     <p>Pre-made definition XML files for X3 Terran Conflict, X3 Albion Prelude, X3 Farnham's Legacy, and X3 FL Unofficial Patch.</p>
   </div>
@@ -147,14 +159,14 @@
 <table class="xs-tbl">
   <thead><tr><th>File</th><th>Description</th></tr></thead>
   <tbody>
-    <tr><td><code>XScriptCompiler-1.0.zip</code></td><td>Compiler executable, data builder, and decompiler</td></tr>
+    <tr><td><code>XScriptCompiler-1.1.0.zip</code></td><td>Compiler executable, data builder, and decompiler</td></tr>
     <tr><td><code>x3fl.xml</code></td><td>XScript definition file for X3 Farnham's Legacy — function database, constants, datatypes, namespaces, and macros</td></tr>
     <tr><td><code>default_data.dat</code></td><td>Pre-built binary data file. Use <code>--gamedir</code> to regenerate directly from your game installation.</td></tr>
-    <tr><td><code>xscript-x3fl-2.0.0.vsix</code></td><td>VS Code extension v2.0.0 — syntax highlighting, IntelliSense, and compiler integration</td></tr>
+    <tr><td><code>xscript-x3fl-2.1.0.vsix</code></td><td>VS Code extension v2.1.0 — syntax highlighting, IntelliSense, and compiler integration (MIT licensed)</td></tr>
   </tbody>
 </table>
 
-<p><a href="https://www.xpluginmanager.co.uk/download/xscript-compiler/" class="xs-dl-btn">⬇ Download XScript 1.0</a></p>
+<p><a href="https://www.xpluginmanager.co.uk/download/xscript-compiler/" class="xs-dl-btn">⬇ Download XScript 1.1.0</a></p>
 
 
 <!-- ═══════════════════════════════════════════════════════ -->
@@ -272,7 +284,19 @@ XScriptCompiler.exe --builddata x3fl.xml --out default_data.dat --gamedir "C:\Ga
     </tr>
     <tr>
       <td><code>--viewdata &lt;file&gt;</code></td>
-      <td>Print the contents of a compiled <code>.dat</code> file in human-readable form — useful for inspecting what functions, constants, and types are loaded.</td>
+      <td>Print the contents of a compiled <code>.dat</code> file in human-readable form — useful for inspecting what functions, constants, and types are loaded. Also lists the registered scripts, sorted, with per-script detail.</td>
+    </tr>
+    <tr>
+      <td><code>--data:SECTION</code> <span class="xs-badge new">1.1</span></td>
+      <td>With <code>--viewdata</code>, show only one section of the data file instead of everything. Common section aliases are accepted.</td>
+    </tr>
+    <tr>
+      <td><code>--verbose</code> <span class="xs-badge new">1.1</span></td>
+      <td>With <code>--viewdata</code>, print the full detail of each entry.</td>
+    </tr>
+    <tr>
+      <td><code>--multitype first|value</code> <span class="xs-badge new">1.1</span></td>
+      <td>Controls how a multi-type <code>main</code> argument such as <code>NUMBER|STRING $x</code> is written to the output XML: as the generic <code>VALUE</code> type, or as the first type listed.</td>
     </tr>
   </tbody>
 </table>
@@ -373,6 +397,31 @@ XScriptCompiler.exe --builddata x3fl.xml --out default_data.dat --gamedir "C:\Ga
   </tbody>
 </table>
 
+<h3>Script Arguments <span class="xs-badge new">1.1</span></h3>
+
+<p>Each <code>main</code> argument can accept more than one type, and can carry a description that is stored with the compiled script:</p>
+
+<div class="xs-codeblock">
+<span class="c-kw">function</span> <span class="c-fn">main</span>(<span class="c-const">NUMBER</span>|<span class="c-const">STRING</span> <span class="c-var">$target</span>, <span class="c-const">NUMBER</span> <span class="c-var">$count</span> <span class="c-str">"How many to build"</span>)<br>
+{<br>
+&nbsp;&nbsp;&nbsp;&nbsp;<span class="c-kw">return</span>(<span class="c-const">null</span>);<br>
+}
+</div>
+
+<p>A multi-type argument is written to the XML as <code>VALUE</code> or as the first listed type, depending on <code>--multitype</code>.</p>
+
+<h3>Warnings and #pragma <span class="xs-badge new">1.1</span></h3>
+
+<p>The compiler now warns about variables that are assigned but never used. Variables that are tested with <code>isDataType</code> no longer trigger false type-mismatch warnings. Use <code>#pragma warning</code> to control warnings for a region of code:</p>
+
+<div class="xs-codeblock">
+<span class="c-pp">#pragma warning disable</span><br>
+<span class="c-var">$scratch</span> = <span class="c-num">0</span>;&nbsp;&nbsp;<span class="c-comment">// no warnings reported here</span><br>
+<span class="c-pp">#pragma warning enable</span><br>
+<br>
+<span class="c-pp">#pragma warning restore</span>&nbsp;&nbsp;<span class="c-comment">// back to the previous state</span>
+</div>
+
 <h3>Variables and Assignment</h3>
 
 <div class="xs-codeblock">
@@ -451,7 +500,7 @@ XScriptCompiler.exe --builddata x3fl.xml --out default_data.dat --gamedir "C:\Ga
 <div class="xs-codeblock">
 <span class="c-var">$flag</span> = <span class="c-const">RaceFlag::NPC</span>;<br>
 <span class="c-var">$page</span> = <span class="c-const">TextPage::MiscVoice</span>;<br>
-<span class="c-var">$race</span> = <span class="c-const">Xenon</span>;<br>
+<span class="c-var">$race</span> = <span class="c-const">Xenon</span>;&nbsp;&nbsp;<span class="c-comment">// race constants are also available via the race:: namespace</span><br>
 <span class="c-var">$ship</span> = <span class="c-const">PLAYERSHIP</span>;&nbsp;&nbsp;<span class="c-var">$null</span> = <span class="c-const">NULL</span>;
 </div>
 
@@ -593,6 +642,12 @@ XScriptCompiler.exe --load_data data.dat --compile script.xs --out script.xml --
 }
 </div>
 
+<p>Macro arguments can be function or method calls, e.g. <code>foreach($ship, $sector-&gt;getShips())</code>.</p>
+
+<div class="xs-warn">
+  <strong>Known limitation:</strong> a braceless <code>if</code> placed directly in front of a block macro (<code>if ($x) foreach(...) { }</code>) only covers the first expanded line. Use braces: <code>if ($x) { foreach(...) { } }</code>.
+</div>
+
 <p>Additional macros can be defined in <code>x3fl.xml</code> under <code>&lt;Macros&gt;</code>.</p>
 
 
@@ -631,6 +686,8 @@ XScriptCompiler.exe --load_data data.dat --compile script.xs --out script.xml --
 <span class="c-var">$cmd</span> = <span class="c-const">SHIPCOMMAND_1000</span>;&nbsp;&nbsp;<span class="c-comment">// mod-added command with ID 1000</span>
 </div>
 
+<p>Custom entries in the definition XML can be grouped under a namespace: set <code>namespace</code> on the <code>&lt;CustomEntry&gt;</code> group and, optionally, <code>namespaceAlias</code> on each <code>&lt;Entry&gt;</code>. The entries are then available as <code>Namespace::Name</code>.</p>
+
 <h3>Rebuilding the Data File</h3>
 
 <p>If you have the game installed, use <code>--gamedir</code> to load data directly from the game archives. To include your mod's archives, add <code>--gamemod</code>:</p>
@@ -647,16 +704,16 @@ XScriptCompiler.exe --builddata x3fl.xml --out default_data.dat
 
 <h3>Other X3 Titles</h3>
 
-<p>Definition XML files for X3 Terran Conflict, X3 Albion Prelude, and X3 Farnham's Legacy Unofficial Patch are included alongside <code>x3fl.xml</code>. Pass the appropriate file to <code>--builddata</code> and point <code>--gamedir</code> at that game's installation.</p>
+<p>Definition XML files for X3 Terran Conflict, X3 Albion Prelude, X3 Farnham's Legacy, and X3 Farnham's Legacy Unofficial Patch are included alongside <code>x3fl.xml</code>. Pass the appropriate file to <code>--builddata</code> and point <code>--gamedir</code> at that game's installation.</p>
 
 
 <!-- ═══════════════════════════════════════════════════════ -->
 <!--  VS CODE INTEGRATION                                    -->
 <!-- ═══════════════════════════════════════════════════════ -->
 
-<h2>VS Code Integration <span class="xs-badge new">v2.0.0</span></h2>
+<h2>VS Code Integration <span class="xs-badge new">v2.1.0</span></h2>
 
-<p>A Visual Studio Code extension (<code>xscript-x3fl-2.0.0.vsix</code>) provides full editor support for <code>.xs</code> files.</p>
+<p>A Visual Studio Code extension (<code>xscript-x3fl-2.1.0.vsix</code>) provides full editor support for <code>.xs</code> files. The extension is released under the MIT licence — free to use and modify.</p>
 
 <div class="xs-features">
   <div class="xs-feat">
@@ -699,7 +756,7 @@ XScriptCompiler.exe --builddata x3fl.xml --out default_data.dat
   <li>Open Visual Studio Code</li>
   <li>Press <kbd>Ctrl+Shift+X</kbd> to open the Extensions panel</li>
   <li>Click the <strong>…</strong> menu (top right) and choose <strong>Install from VSIX…</strong></li>
-  <li>Select <code>xscript-x3fl-2.0.0.vsix</code> and reload when prompted</li>
+  <li>Select <code>xscript-x3fl-2.1.0.vsix</code> and reload when prompted</li>
 </ol>
 
 <h3>Configuring the Extension</h3>
@@ -724,7 +781,20 @@ XScriptCompiler.exe --builddata x3fl.xml --out default_data.dat
 
 <h2>Version History</h2>
 
-<h3>1.0 — Current</h3>
+<h3>1.1.0 — Current</h3>
+<ul>
+  <li><strong>Multi-type arguments</strong> — <code>NUMBER|STRING $x</code> in <code>main</code>, written as <code>VALUE</code> or the first type via <code>--multitype first|value</code></li>
+  <li><strong>Argument descriptions</strong> — <code>VARTYPE $var "description"</code></li>
+  <li><strong><code>--viewdata</code> improvements</strong> — <code>--data:SECTION</code> filtering and aliases, <code>--verbose</code>, sorted script list with per-script detail</li>
+  <li><strong><code>.pck</code> support</strong> refinements and the <strong><code>race::</code></strong> namespace</li>
+  <li><strong>Custom-entry namespaces</strong> — <code>namespace</code> on <code>&lt;CustomEntry&gt;</code>, <code>namespaceAlias</code> on <code>&lt;Entry&gt;</code></li>
+  <li><strong>Warnings</strong> — unused-variable warning and <code>#pragma warning disable | enable | restore</code></li>
+  <li><strong>Macros</strong> — <code>foreach</code> over method calls; function calls as macro arguments</li>
+  <li><strong>Fixes</strong> — braceless <code>if</code> followed by a statement no longer turned into a block; statements in front of a <code>foreach</code> inside an <code>if</code> are no longer dropped; crash when saving XML with a user function; false <code>DATATYPE_ARRAY</code>/<code>TABLE</code> mismatch and <code>isDataType</code> warnings; duplicate <code>&lt;argument&gt;</code> entries; use-after-free when parsing functions</li>
+  <li><strong>VS Code extension v2.1.0</strong> — <code>race::</code> namespace support; MIT licence</li>
+</ul>
+
+<h3>1.0</h3>
 <ul>
   <li><strong>Full v1.0 release</strong> — no longer beta; complete XScript language compiler for X3 Farnham's Legacy</li>
   <li><strong>PCK support</strong> — compile and decompile PCK-encoded script files directly</li>
