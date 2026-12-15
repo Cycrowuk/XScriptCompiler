@@ -49,6 +49,13 @@ namespace XScript
 		void addItem(const BaseParse* p)    { _items.push_back(p); }
 		void clearItems()                   { _items.clear(); }
 
+		// Statements that were in front of the macro keyword on the same statement list
+		// (for example "if ($x) {" directly before foreach). They have not been run yet and
+		// are processed together with the first expanded line of the macro.
+		const std::vector<const BaseParse*>&   prefix()        const { return _prefix; }
+		void setPrefix(const std::vector<const BaseParse*>& p)   { _prefix = p; }
+		void clearPrefix()                  { _prefix.clear(); }
+
 	private:
 		const MacroData*               _macro;
 		std::vector<std::wstring>      _args;
@@ -58,5 +65,6 @@ namespace XScript
 		bool                           _bodyComplete;
 		int                            _depth;
 		std::vector<const BaseParse*>  _items; // parsed body — filled by _parseDataList
+		std::vector<const BaseParse*>  _prefix; // statements in front of the macro keyword
 	};
 }

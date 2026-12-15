@@ -400,6 +400,11 @@ bool CScript::addEndBlock(bool forceBlock)
 
 void CScript::forceLastConditionBlock()
 {
+    // A braceless if (skip-if) that already has a body emitted after it is finished. It must
+    // never be turned into a block here, otherwise it swallows everything up to the next
+    // closing brace (for example "if ($pause) wait(500);" in a previous sub, found when a
+    // foreach is expanded in a later one).
+    bool bodyEmitted = false;
     int cnt = 0;
     for (auto itr = _functions.rbegin(); itr != _functions.rend(); itr++)
     {
@@ -423,6 +428,9 @@ void CScript::forceLastConditionBlock()
                     bool isStartCond = (cond->condition() == Conditions::Start);
                     if (!isStartCond && cond && cond->condition() != Conditions::None && !cond->isBlock())
                     {
+                        // finished braceless if: leave it alone and stop looking
+                        if (bodyEmitted && (cond->condition() == Conditions::If || cond->condition() == Conditions::IfNot))
+                            return;
                         const_cast<ParseCondition*>(cond)->setBlock(true);
                         return;
                     }
@@ -451,12 +459,16 @@ void CScript::forceLastConditionBlock()
                                         cond->condition() == Conditions::ElseIfNot);
                     if (isBlockCond && !cond->isBlock())
                     {
+                        if (bodyEmitted && (cond->condition() == Conditions::If || cond->condition() == Conditions::IfNot))
+                            return;
                         const_cast<ParseCondition*>(cond)->setBlock(true);
                         return;
                     }
                 }
             }
         }
+        if (!itr->isPost)
+            bodyEmitted = true;
         ++cnt;
     }
 }

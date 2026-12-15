@@ -331,6 +331,15 @@ bool CScriptParser::_expandMacro(const MacroData* macro, const std::vector<std::
 	// For nested expansion (_macroParseStack non-empty + isBlock), route as before
 	// into the outer macro's items — the nesting logic is unchanged.
 
+	// Statements that stood in front of the macro keyword are run together with the first
+	// expanded line, so they come out in front of the macro and keep their own block.
+	if (macroNode && !nestedDeferred && !macroNode->prefix().empty())
+	{
+		const auto& pre = macroNode->prefix();
+		_currentDataList.insert(_currentDataList.begin(), pre.begin(), pre.end());
+		const_cast<ParseMacro*>(macroNode)->clearPrefix();
+	}
+
 	// Items deferred from StartBlock/BlockCommands/EndBlock for top-level expansion.
 	std::vector<const BaseParse*> _deferredBlockItems;
 
@@ -3320,7 +3329,7 @@ bool CScriptParser::parseFunctions(const std::vector<const BaseParse*>& original
 						}
 						parseList.insert(parseList.begin(), newFunc);
 						delete keyword;
-						previous = parse;
+						previous = newFunc; // parse was just deleted
 						continue;
 					}
 				}
@@ -3365,7 +3374,7 @@ bool CScriptParser::parseFunctions(const std::vector<const BaseParse*>& original
 					error = true;
 				}
 
-				previous = parse;
+				previous = func; // parse (the namespace node) was just deleted
 				continue;
 			}
 			parseList.insert(parseList.begin(), parse);
@@ -6484,6 +6493,10 @@ bool CScriptParser::_parseMacro(std::vector<const BaseParse*>& list)
 
 			// Remove keyword + brackets from list; collect everything after them
 			std::vector<const BaseParse*> remainder(list.begin() + i + 2, list.end());
+			// Everything in front of the macro (for example "sub Foo() { if ($x) {") is a
+			// statement that has not been run yet. It must not be lost, keep it so it can be
+			// processed in front of the expansion.
+			std::vector<const BaseParse*> prefix(list.begin(), list.begin() + i);
 			list.erase(list.begin() + i, list.end());
 			delete keyword;
 			delete brackets;
@@ -6503,6 +6516,12 @@ bool CScriptParser::_parseMacro(std::vector<const BaseParse*>& list)
 				macroSourceLine, macro,
 				std::move(macroArgs), std::move(macroArgNodes),
 				macroLinePos);
+
+			// A top level macro keeps the statements in front of it. They are put back in
+			// front of the first expanded line (see _expandMacro). Before this they were
+			// silently dropped, so "if ($a) {" directly followed by foreach lost its if.
+			if (_macroParseStack.empty() && !prefix.empty())
+				macroNode->setPrefix(prefix);
 
 			_macroParseStack.push_back(macroNode);
 
@@ -8817,7 +8836,8 @@ bool CScriptParser::_parseFunctionDefinition(const std::vector<const BaseParse*>
 			outPardef = valuePd ? valuePd->id : static_cast<ParDef>(9);
 			outTypeName = L"VALUE";
 		}
-		_currentScript->addArgument(paramVar->name(), paramDesc, outPardef, outTypeName);
+		if (!_prePassMode) // the pre-pass must not register the arguments a second time
+			_currentScript->addArgument(paramVar->name(), paramDesc, outPardef, outTypeName);
 
 		// Register the variable in the parser's own tracking map so it's
 		// considered initialised and type-hinted — prevents spurious

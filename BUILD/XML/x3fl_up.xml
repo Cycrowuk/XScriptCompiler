@@ -5791,6 +5791,7 @@
 			<Arguments>
 				<RefObject>
 					<RefObjectType>DATATYPE_SHIP</RefObjectType>
+					<RefObjectType>DATATYPE_STATION</RefObjectType>
 				</RefObject>
 			</Arguments>
 			<Example>$ship->disableRebuild()</Example>

@@ -12,7 +12,8 @@ ParseFunction::ParseFunction(const std::wstring& line, const std::wstring& funct
 	_args(NULL),
 	_object(NULL),
 	_retvar(NULL),
-	_condition(NULL)
+	_condition(NULL),
+	_postRun(false)
 {
 	DBOUT(L">> Creating ParseFunction: " << _line << " : " << function);
 }
