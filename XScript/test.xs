@@ -1,12 +1,16 @@
 // ============================================================
-//  XScript Compiler v0.9 Feature Test
+//  XScript Compiler v1.0 Feature Test
 //  Tests: preprocessor, user functions, subs, while loops,
 //         continue/break, foreach macro (single, nested,
-//         sequential), foreach with continue/break,
-//         script calls (v0.9), arrays, tables, labels/goto
+//         sequential, function/method call as array argument),
+//         foreach with continue/break, script calls, arrays,
+//         tables, labels/goto, race:: namespace, parameter
+//         descriptions, multi-type main arguments,
+//         #pragma warning, unused-variable warning,
+//         user function calls with call arguments
 // ============================================================
 
-#DESCRIPTION "XScript v0.9 Feature Test Script"
+#DESCRIPTION "XScript v1.0 Feature Test Script"
 #VERSION 1
 #COMMAND 0
 
@@ -37,6 +41,28 @@ function DATATYPE_INT hasSector(VARSECTOR $sector)
         return(FALSE);
     }
     return(TRUE);
+}
+
+// Function with parameter descriptions (documentation only for non-main
+// functions; shown by the VS Code extension on hover / signature help)
+function DATATYPE_INT addScaled(DATATYPE_INT $value "Value to scale", DATATYPE_INT $factor "Multiplier")
+{
+    return($value * $factor);
+}
+
+// Function that takes an array (used with a method call as the argument)
+function DeleteArray(ARRAY $array "Array whose items are destroyed")
+{
+    if ($array)
+    {
+        $n = array::size($array);
+        while ($n)
+        {
+            dec($n);
+            $item = $array[$n];
+            $item->destruct(TRUE);
+        }
+    }
 }
 
 // Function with no pardef (defaults to VALUE)
@@ -75,7 +101,11 @@ sub initCounters()
 }
 
 // ── main function (required, v0.8) ────────────────────────────
-function main(VARSECTOR $sector, SHIP $ship)
+// Parameters carry an optional description string that is written to the
+// output script. "NUMBER|STRING" accepts several types for compile-time
+// checks and is written out as a single type (VALUE, or the first type
+// when compiled with --multitype first).
+function main(VARSECTOR $sector "Sector to process", SHIP $ship "Ship to use", NUMBER|STRING $mode "Mode: number or name")
 {
     // ── #ifdef inside function body ───────────────────────────
     #ifdef FEATURE_ENABLED
@@ -88,6 +118,9 @@ function main(VARSECTOR $sector, SHIP $ship)
     $flag = TRUE;
     #endif
 
+    // ── Multi-type argument: both calls below are valid ───────
+    $modeCopy = $mode;
+
     // ── Basic variables and assignment ────────────────────────
     $count = 0;
     $name = "test ship";
@@ -97,6 +130,8 @@ function main(VARSECTOR $sector, SHIP $ship)
     $player = PLAYERSHIP;
     $owner  = ThisOwner;
     $raceFlag = Xenon;
+    $raceArgon = race::Argon;
+    $raceBoron = race::Boron;
     $page = TextPage::MiscVoice;
 
     // ── User-defined function calls (v0.8) ────────────────────
@@ -112,6 +147,12 @@ function main(VARSECTOR $sector, SHIP $ship)
 
     // Call with sector argument
     $sectorExists = hasSector($sector);
+
+    // Call with described parameters
+    $scaled = addScaled($count, 3);
+
+    // Call whose argument is itself a method call (must be evaluated first)
+    DeleteArray($sector->getSectorCustomObjects());
 
     // Call inside if condition block
     if ($sectorExists)
@@ -404,6 +445,44 @@ function main(VARSECTOR $sector, SHIP $ship)
             $result = $result + 10;
         }
     }
+
+    // ── v1.0: Foreach — array comes from a function / method call ──
+    // The call is evaluated once into a generated variable.
+    foreach($wreck, $sector->getWrecks())
+    {
+        $count += 1;
+    }
+
+    // Nested: outer from a method call, inner from a variable
+    foreach($wreck, $sector->getWrecks())
+    {
+        foreach($currentItem, $itemList)
+        {
+            $result = $wreck + $currentItem;
+        }
+    }
+
+    // ── v1.0: #pragma warning ────────────────────────────────
+    // Calling a script whose argument accepts several types triggers an
+    // "Argument datatype mismatch" warning; disable it around the call.
+    $tmp = "text";
+    #pragma warning disable InvalidDataType
+    $result = $ship->call("plugin.test.script", $tmp, 5000);
+    #pragma warning restore InvalidDataType
+
+    // Several warnings at once, by name or number, and "all"
+    #pragma warning disable InvalidDataType UnusedVariable
+    $ignoredValue = 123;
+    #pragma warning enable InvalidDataType UnusedVariable
+
+    // ── v1.0: Unused-variable warning ────────────────────────
+    // $neverRead is assigned but never used: expect a warning here.
+    $neverRead = 99;
+
+    // Suppressed on purpose
+    #pragma warning disable UnusedVariable
+    $neverReadQuiet = 99;
+    #pragma warning enable UnusedVariable
 
     // ── v0.9: Foreach — deeply nested (3 levels) ─────────────
 	$levelList = array::alloc();
