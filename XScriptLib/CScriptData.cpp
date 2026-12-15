@@ -922,8 +922,8 @@ bool CScriptData::saveData(const std::wstring& filename)
 	{
 		ParDefData* d = &_pardefData[static_cast<size_t>(itr->second)];
 		ParDefFileData data;
-		data.id = static_cast<unsigned long>(d->id);
-		data.flags = static_cast<unsigned long>(d->flags);
+		data.id = static_cast<uint32_t>(d->id);
+		data.flags = static_cast<uint32_t>(d->flags);
 		data.descSize = static_cast<short>(d->desc.size());
 		data.idSize = static_cast<short>(d->code.size());
 		data.nameSize = static_cast<short>(d->name.size());
@@ -942,7 +942,7 @@ bool CScriptData::saveData(const std::wstring& filename)
 
 		for (auto dItr = d->datatypes.begin(); dItr != d->datatypes.end(); dItr++)
 		{
-			unsigned long write = static_cast<unsigned long>(*dItr);
+			uint32_t write = static_cast<uint32_t>(*dItr);
 			outfile.write(reinterpret_cast<char*>(&write), sizeof(write));
 			if (outfile.bad())
 				return false;
@@ -1012,8 +1012,8 @@ bool CScriptData::saveData(const std::wstring& filename)
 		for (auto cItr = itr->second.begin(); cItr != itr->second.end(); cItr++)
 		{
 			ConstantFileData data;
-			data.id = static_cast<unsigned long>(cItr->second.id());
-			data.subtype = static_cast<unsigned long>(cItr->second.subtype());
+			data.id = static_cast<uint32_t>(cItr->second.id());
+			data.subtype = static_cast<uint32_t>(cItr->second.subtype());
 			data.idSize = static_cast<unsigned short>(cItr->first.size());
 			data.groupSize = static_cast<unsigned short>(cItr->second.group() ? cItr->second.group()->name.size() : 0);
 			outfile.write(reinterpret_cast<char*>(&data), sizeof(data));
@@ -1038,8 +1038,8 @@ bool CScriptData::saveData(const std::wstring& filename)
 		if (findItr != _constData.end())
 		{
 			ConstantFileData data;
-			data.id = static_cast<unsigned long>(findItr->second.id());
-			data.subtype = static_cast<unsigned long>(findItr->second.subtype());
+			data.id = static_cast<uint32_t>(findItr->second.id());
+			data.subtype = static_cast<uint32_t>(findItr->second.subtype());
 			data.idSize = static_cast<unsigned short>(itr->second.size());
 			data.groupSize = static_cast<unsigned short>(findItr->second.group() ? findItr->second.group()->name.size() : 0);
 			outfile.write(reinterpret_cast<char*>(&data), sizeof(data));
@@ -1067,8 +1067,8 @@ bool CScriptData::saveData(const std::wstring& filename)
 					if (findItr2 != findItr->second.end())
 					{
 						ConstantFileData data;
-						data.id = static_cast<unsigned long>(findItr2->second.id());
-						data.subtype = static_cast<unsigned long>(findItr2->second.subtype());
+						data.id = static_cast<uint32_t>(findItr2->second.id());
+						data.subtype = static_cast<uint32_t>(findItr2->second.subtype());
 						data.idSize = static_cast<unsigned short>(str.size());
 						data.groupSize = static_cast<unsigned short>(findItr2->second.group() ? findItr2->second.group()->name.size() : 0);
 						outfile.write(reinterpret_cast<char*>(&data), sizeof(data));
@@ -1095,7 +1095,7 @@ bool CScriptData::saveData(const std::wstring& filename)
 	for (auto itr = _commands.begin(); itr != _commands.end(); itr++)
 	{
 		CommandFileData data;
-		data.datatype = static_cast<unsigned long>(itr->second.dt);
+		data.datatype = static_cast<uint32_t>(itr->second.dt);
 		data.entries = static_cast<unsigned short>(itr->second.list.size());
 		data.nameSize = static_cast<unsigned short>(itr->second.name.size());
 		data.descSize = static_cast<unsigned short>(itr->second.desc.size());
@@ -1114,7 +1114,7 @@ bool CScriptData::saveData(const std::wstring& filename)
 			if (findItr != itr->second.data.end())
 			{
 				ObjectCommandFileData data;
-				data.id = static_cast<unsigned long>(findItr->second.num);
+				data.id = static_cast<uint32_t>(findItr->second.num);
 				data.idSize = static_cast<unsigned short>(findItr->second.id.size());
 				data.nameSize = static_cast<unsigned short>(findItr->second.name.size());
 				data.descSize = static_cast<unsigned short>(findItr->second.description.size());
@@ -1158,14 +1158,17 @@ bool CScriptData::saveData(const std::wstring& filename)
 		{
 			for (unsigned int id : a.second)
 			{
-				unsigned long funcId = static_cast<unsigned long>(id);
+				uint32_t funcId = static_cast<uint32_t>(id);
 				unsigned short nameSize = static_cast<unsigned short>(a.first.size());
 				outfile.write(reinterpret_cast<char*>(&funcId), sizeof(funcId));
 				outfile.write(reinterpret_cast<char*>(&nameSize), sizeof(nameSize));
 				if (outfile.bad())
 					return false;
-				for (wchar_t c : a.first)
-					outfile.write(reinterpret_cast<char*>(&c), sizeof(wchar_t));
+				for (wchar_t wc : a.first)
+				{
+					uint16_t c = static_cast<uint16_t>(wc); // fixed 16 bit characters keep the file identical on every platform
+					outfile.write(reinterpret_cast<char*>(&c), sizeof(c));
+				}
 			}
 		}
 	}
@@ -1183,16 +1186,16 @@ bool CScriptData::saveData(const std::wstring& filename)
 		{
 			for (const auto& fn : ns.second)
 			{
-				unsigned long funcId = static_cast<unsigned long>(fn.second);
+				uint32_t funcId = static_cast<uint32_t>(fn.second);
 				unsigned short nsSize = static_cast<unsigned short>(ns.first.size());
 				unsigned short aliSize = static_cast<unsigned short>(fn.first.size());
 				outfile.write(reinterpret_cast<char*>(&funcId), sizeof(funcId));
 				outfile.write(reinterpret_cast<char*>(&nsSize), sizeof(nsSize));
 				if (outfile.bad()) return false;
-				for (wchar_t c : ns.first)  outfile.write(reinterpret_cast<char*>(&c), sizeof(wchar_t));
+				for (wchar_t wc : ns.first) { uint16_t c = static_cast<uint16_t>(wc); outfile.write(reinterpret_cast<char*>(&c), sizeof(c)); }
 				outfile.write(reinterpret_cast<char*>(&aliSize), sizeof(aliSize));
 				if (outfile.bad()) return false;
-				for (wchar_t c : fn.first)  outfile.write(reinterpret_cast<char*>(&c), sizeof(wchar_t));
+				for (wchar_t wc : fn.first) { uint16_t c = static_cast<uint16_t>(wc); outfile.write(reinterpret_cast<char*>(&c), sizeof(c)); }
 			}
 		}
 	}
@@ -1308,7 +1311,7 @@ bool CScriptData::saveData(const std::wstring& filename)
 	{
 		CustomFileData data;
 		data.entries = static_cast<unsigned short>(itr->second.entries.size());
-		data.datatype = static_cast<unsigned long>(itr->first);
+		data.datatype = static_cast<uint32_t>(itr->first);
 		data.nameSize = static_cast<unsigned short>(itr->second.name.size());
 		data.descSize = static_cast<unsigned short>(itr->second.desc.size());
 		data.isString = itr->second.isStringData;
@@ -1398,7 +1401,7 @@ bool CScriptData::saveData(const std::wstring& filename)
 					if (!WriteWideString(outfile, rline.text)) return false;
 				for (const auto& fa : rline.funcArgs)
 				{
-					unsigned long  fid = static_cast<unsigned long>(fa.funcId);
+					uint32_t  fid = static_cast<uint32_t>(fa.funcId);
 					short          argPos = static_cast<short>(fa.argPos);
 					outfile.write(reinterpret_cast<const char*>(&fid), sizeof(fid));
 					outfile.write(reinterpret_cast<const char*>(&argPos), sizeof(argPos));
@@ -1597,7 +1600,7 @@ bool CScriptData::loadBinaryData(const std::wstring& filename)
 
 				for (unsigned k = 0; k < data.datatypes; k++)
 				{
-					long dt;
+					int32_t dt;
 					infile.read(reinterpret_cast<char*>(&dt), sizeof(dt));
 					if (infile.fail())
 						return false;
@@ -1773,7 +1776,7 @@ bool CScriptData::loadBinaryData(const std::wstring& filename)
 			else if (header.header == "GALIAS")
 			{
 				// Read one alias entry: funcId (ulong) + nameSize (ushort) + name (wchars)
-				unsigned long funcId;
+				uint32_t funcId;
 				infile.read(reinterpret_cast<char*>(&funcId), sizeof(funcId));
 				if (infile.fail())
 					return false;
@@ -1785,8 +1788,8 @@ bool CScriptData::loadBinaryData(const std::wstring& filename)
 				aliasName.resize(nameSize);
 				for (unsigned short ci = 0; ci < nameSize; ci++)
 				{
-					wchar_t c;
-					infile.read(reinterpret_cast<char*>(&c), sizeof(wchar_t));
+					uint16_t c;
+					infile.read(reinterpret_cast<char*>(&c), sizeof(c));
 					if (infile.fail())
 						return false;
 					aliasName[ci] = c;
@@ -1797,19 +1800,19 @@ bool CScriptData::loadBinaryData(const std::wstring& filename)
 			else if (header.header == "NSFUNC")
 			{
 				// Read one namespace entry: funcId (ulong) + nsSize (ushort) + ns + aliSize (ushort) + alias
-				unsigned long funcId;
+				uint32_t funcId;
 				infile.read(reinterpret_cast<char*>(&funcId), sizeof(funcId));
 				if (infile.fail()) return false;
 				unsigned short nsSize;
 				infile.read(reinterpret_cast<char*>(&nsSize), sizeof(nsSize));
 				if (infile.fail()) return false;
 				std::wstring nsName(nsSize, L'\0');
-				for (unsigned short ci = 0; ci < nsSize; ci++) { wchar_t c; infile.read(reinterpret_cast<char*>(&c), sizeof(wchar_t)); if (infile.fail()) return false; nsName[ci] = c; }
+				for (unsigned short ci = 0; ci < nsSize; ci++) { uint16_t c; infile.read(reinterpret_cast<char*>(&c), sizeof(c)); if (infile.fail()) return false; nsName[ci] = c; }
 				unsigned short aliSize;
 				infile.read(reinterpret_cast<char*>(&aliSize), sizeof(aliSize));
 				if (infile.fail()) return false;
 				std::wstring aliasName(aliSize, L'\0');
-				for (unsigned short ci = 0; ci < aliSize; ci++) { wchar_t c; infile.read(reinterpret_cast<char*>(&c), sizeof(wchar_t)); if (infile.fail()) return false; aliasName[ci] = c; }
+				for (unsigned short ci = 0; ci < aliSize; ci++) { uint16_t c; infile.read(reinterpret_cast<char*>(&c), sizeof(c)); if (infile.fail()) return false; aliasName[ci] = c; }
 				if (!nsName.empty() && !aliasName.empty() && funcId < _functionData.size())
 					_namespaceFunctions[nsName][aliasName] = static_cast<unsigned int>(funcId);
 			}
@@ -2027,7 +2030,7 @@ bool CScriptData::loadBinaryData(const std::wstring& filename)
 					for (unsigned short fi = 0; fi < funcArgCount; fi++)
 					{
 						MacroRoutineLine::FuncArg fa;
-						unsigned long fid;
+						uint32_t fid;
 						short argPos;
 						infile.read(reinterpret_cast<char*>(&fid), sizeof(fid));
 						infile.read(reinterpret_cast<char*>(&argPos), sizeof(argPos));
@@ -2124,7 +2127,7 @@ bool CScriptData::_writeHeader(std::ofstream& out, const std::string& name, unsi
 #ifdef _WIN32
 	strcpy_s(header.header, name.c_str());
 #else
-	strcpy(mainheader.header, name.c_str());
+	strncpy(header.header, name.c_str(), sizeof(header.header) - 1);
 #endif
 	// set the count to the number of data entries that follows
 	header.count = count;
@@ -2153,7 +2156,7 @@ bool CScriptData::_writeFunction(std::ofstream& out, const std::wstring& name, u
 {
 	auto* funcData = &_functionData[id];
 	FunctionFileData data;
-	data.id = static_cast<unsigned long>(id);
+	data.id = static_cast<uint32_t>(id);
 	data.idSize = static_cast<unsigned short>(name.size());
 	data.descSize = static_cast<unsigned short>(funcData->description.size());
 	data.flags = (funcData->allowNull ? 1 : 0) | (funcData->allowNullObject ? 2 : 0);
@@ -2187,14 +2190,14 @@ bool CScriptData::_writeFunction(std::ofstream& out, const std::wstring& name, u
 	}
 	for (auto itr = funcData->refObjType.begin(); itr != funcData->refObjType.end(); itr++)
 	{
-		unsigned long val = static_cast<unsigned long>(*itr);
+		uint32_t val = static_cast<uint32_t>(*itr);
 		out.write(reinterpret_cast<char*>(&val), sizeof(val));
 		if (out.bad())
 			return false;
 	}
 	for (auto itr = funcData->returnValue.begin(); itr != funcData->returnValue.end(); itr++)
 	{
-		unsigned long val = static_cast<unsigned long>(*itr);   // must match refObjType write above
+		uint32_t val = static_cast<uint32_t>(*itr);   // must match refObjType write above
 		out.write(reinterpret_cast<char*>(&val), sizeof(val));
 		if (out.bad())
 			return false;
@@ -2203,7 +2206,7 @@ bool CScriptData::_writeFunction(std::ofstream& out, const std::wstring& name, u
 	for (auto itr = funcData->arguments.begin(); itr != funcData->arguments.end(); itr++)
 	{
 		FunctionArgFileData aData;
-		aData.id = static_cast<unsigned long>(itr->pardef);
+		aData.id = static_cast<uint32_t>(itr->pardef);
 		aData.descSize = static_cast<unsigned short>(itr->description.size());
 		aData.groupSize = static_cast<unsigned short>(itr->constGroup ? itr->constGroup->name.size() : 0);
 		aData.flags = itr->scriptCheck ? 1 : 0;
@@ -2285,7 +2288,7 @@ bool CScriptData::_readFunction(std::ifstream& in, std::map<const std::wstring, 
 
 	for (auto i = 0; i < data.refObj; i++)
 	{
-		unsigned long val;
+		uint32_t val;
 		in.read(reinterpret_cast<char*>(&val), sizeof(val));
 		if (in.fail())
 			return false;
@@ -2294,7 +2297,7 @@ bool CScriptData::_readFunction(std::ifstream& in, std::map<const std::wstring, 
 
 	for (auto i = 0; i < data.returnCount; i++)
 	{
-		unsigned long val;
+		uint32_t val;
 		in.read(reinterpret_cast<char*>(&val), sizeof(val));
 		if (in.fail())
 			return false;

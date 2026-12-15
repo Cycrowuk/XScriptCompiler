@@ -1,4 +1,5 @@
 #pragma once
+#include <cstdint>
 #include <unordered_map>
 #include <unordered_set>
 
@@ -176,7 +177,7 @@ namespace XScript
 		};
 		struct DataTypeFileData
 		{
-			unsigned long id;
+			uint32_t id;
 			unsigned char isObject;
 			unsigned short idSize;
 			unsigned short nameSize;
@@ -185,8 +186,8 @@ namespace XScript
 		};
 		struct ParDefFileData
 		{
-			unsigned long id;
-			unsigned long flags;
+			uint32_t id;
+			uint32_t flags;
 			unsigned short idSize;
 			unsigned short nameSize;
 			unsigned short descSize;
@@ -194,15 +195,15 @@ namespace XScript
 		};
 		struct WareTypeFileData
 		{
-			unsigned long id;
+			uint32_t id;
 			unsigned short idSize;
 			unsigned short nameSize;
 			unsigned short descSize;
 		};
 		struct ConstantFileData
 		{
-			unsigned long id;
-			unsigned long subtype;
+			uint32_t id;
+			uint32_t subtype;
 			unsigned short idSize;
 			unsigned short groupSize;
 		};
@@ -218,14 +219,14 @@ namespace XScript
 		};
 		struct CommandFileData
 		{
-			unsigned long datatype;
+			uint32_t datatype;
 			unsigned short entries;
 			unsigned short nameSize;
 			unsigned short descSize;
 		};
 		struct ObjectCommandFileData
 		{
-			unsigned long id;
+			uint32_t id;
 			unsigned short idSize;
 			unsigned short nameSize;
 			unsigned short descSize;
@@ -233,7 +234,7 @@ namespace XScript
 		};
 		struct FunctionFileData
 		{
-			unsigned long id;
+			uint32_t id;
 			unsigned short idSize;
 			unsigned short descSize;
 			unsigned short argCount;
@@ -249,7 +250,7 @@ namespace XScript
 		};
 		struct FunctionArgFileData
 		{
-			unsigned long id;
+			uint32_t id;
 			unsigned short descSize;
 			unsigned short groupSize;
 			unsigned short flags; // bit 0 = scriptCheck
@@ -272,7 +273,7 @@ namespace XScript
 		struct CustomFileData
 		{
 			unsigned short entries;
-			unsigned long datatype;
+			uint32_t datatype;
 			unsigned short nameSize;
 			unsigned short descSize;
 			unsigned short isString;

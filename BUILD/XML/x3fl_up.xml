@@ -17537,7 +17537,7 @@
 			</Arguments>
 			<Example>arrayAppendArray($myArray, $otherArray)</Example>
 		</Function>
-		<Function id="2366" name="arrayRandom" description="Returns a random element from the array.">
+		<Function id="2366" name="arrayRandom" namespace="array" namespaceAlias="random" description="Returns a random element from the array.">
 			<Arguments>
 				<ReturnValue type="return">
 				</ReturnValue>
