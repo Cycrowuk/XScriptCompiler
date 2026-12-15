@@ -1,5 +1,5 @@
 # XScript Compiler
-### Version 1.0
+### Version 1.1.0
 #### X3 Farnham's Legacy Script Compiler
 
 Website: https://www.xpluginmanager.co.uk/xscript/
@@ -27,6 +27,7 @@ XScriptCompiler.exe --builddata <x3fl.xml> --out <output.dat>
 XScriptCompiler.exe --builddata <x3fl.xml> --out <output.dat> --gamedir <x3fl_dir> --scan_scripts --working <scripts_dir>
 XScriptCompiler.exe --load_data <datafile> --decompile <input.xml> --out <output.xs>
 XScriptCompiler.exe --viewdata <datafile>
+XScriptCompiler.exe --viewdata <datafile> --data:SECTION [--data:SECTION ...] [--verbose]
 ```
 
 ### Compile a script
@@ -43,6 +44,7 @@ XScriptCompiler.exe --load_data default_data.dat --compile myscript.xs --out mys
 | `--compile <file>` | Path to the XScript source file (`.xs`) to compile |
 | `--out <file>` | Path for the compiled XML script output |
 | `--define:NAME` | Pre-define a symbol for use with `#ifdef`. Multiple `--define:` arguments are supported. |
+| `--multitype first\|value` | How a `main` argument that lists several types (`NUMBER\|STRING $x`) is written to the script: `value` (default) uses `VALUE`, `first` uses the first listed type. |
 
 If `--out` specifies a `.pck` path, the compiled XML is automatically compressed into PCK format after writing.
 
@@ -144,6 +146,8 @@ XScriptCompiler.exe --viewdata default_data.dat
 | Argument | Description |
 |----------|-------------|
 | `--viewdata <file>` | Path to the compiled binary data file to inspect |
+
+Use `--data:SECTION` (repeatable) to print only some sections. Raw names: `GAMEDATA`, `DATATYPE`, `PARDEF`, `WARES`, `CONSTGROUP`, `CONSTANTNS`, `CONSTANTS`, `OBJCMDS`, `GFUNC`, `GALIAS`, `NSFUNC`, `OFUNC`, `SFUNC`, `SPECIALKEY`, `OTFUNC`, `RACES`, `PROPERTIES`, `CUSTOM`, `MACRO`, `SCRIPTS`. Aliases: `functions`, `datatypes`, `constants`, `constgroups`, `pardefs`, `properties`, `macros`, `scripts`, `wares`, `races`, `gamedata`. The scripts list shows names only; add `--verbose` to include return types and arguments.
 
 Output sections: game metadata, all functions with command text and descriptions, constants, constant groups, races, datatypes, pardefs, ware types, object command lists, global function name→id map, namespace functions, and special keywords.
 
@@ -306,6 +310,7 @@ $count *= 2;   $count /= 2;
 $flag = RaceFlag::NPC;        // namespaced constant
 $page = TextPage::MiscVoice;
 $race = Xenon;                // top-level race constant
+$owner = race::Argon;         // built-in race namespace (case-insensitive)
 ```
 
 **Built-in constants:**
@@ -339,7 +344,15 @@ function DATATYPE_NULL main(VARSECTOR $sector, VARSHIP $ship)
 }
 ```
 
-The parameter list declares script arguments using pardef type names (`VARSECTOR`, `VARSHIP`, `NUMBER`, etc.). The optional return type after `function` can be a `DATATYPE_*` constant, `void` (equivalent to `DATATYPE_NULL`), or a pipe-separated combination (`DATATYPE_SHIP|DATATYPE_STATION`). If omitted, no return-type checking is performed.
+The parameter list declares script arguments using pardef type names (`VARSECTOR`, `VARSHIP`, `NUMBER`, etc.). An argument may allow several types with `|`, and may carry a description shown in the script editor:
+
+```xscript
+function main(NUMBER|STRING $a.version "Version", NUMBER $a.delay "Delay")
+```
+
+A multi-type argument can only be stored with one type, so it is written as `VALUE` by default, or as the first listed type with `--multitype first`.
+
+ The optional return type after `function` can be a `DATATYPE_*` constant, `void` (equivalent to `DATATYPE_NULL`), or a pipe-separated combination (`DATATYPE_SHIP|DATATYPE_STATION`). If omitted, no return-type checking is performed.
 
 ---
 
@@ -639,6 +652,18 @@ XScriptCompiler.exe --load_data data.dat --compile script.xs --out script.xml --
 
 Paths are resolved relative to the including file. Circular includes are detected and reported as an error.
 
+### Warnings and `#pragma warning`
+
+Besides type checks, the compiler warns about variables that are assigned but never read. Warnings can be switched off and on in the source:
+
+```xscript
+#pragma warning disable UnusedVariable   // by name, or by the number in the warning output
+#pragma warning disable                  // no list = all warnings
+#pragma warning enable                   // "restore" is accepted too
+```
+
+`disable`/`enable` accept `all`, one or more warning names, or numbers.
+
 ---
 
 ## Function Macros
@@ -650,7 +675,9 @@ foreach($item, $myArray)
 }
 ```
 
-Macros expand at compile time to native XScript. Additional macros may be defined in the game definition XML under `<Macros>`.
+Macro arguments may be function or method calls (`foreach($obj, $sector->getWrecks())`); the call is evaluated once into a generated variable.
+
+Macros expand at compile time to native XScript. Additional macros may be defined in the game definition XML under `<Macros>`. Mod-added custom commands can be grouped under a namespace with the `namespace` attribute on the `<CustomEntry>` group and `namespaceAlias` on each `<Entry>`.
 
 Macros may be used freely inside `function` and `sub` bodies, including nested inside other control structures. The compiler correctly isolates macro expansion from the enclosing block depth tracking so that nested `foreach` loops and `foreach` inside a `sub` produce correct output.
 
@@ -719,4 +746,7 @@ Place the `.dat` file in your workspace root and the extension loads function de
 - **`--scan_scripts` and `--working`** — register user-defined function signatures in the output `.dat` by scanning `.xs` files across multiple directories
 - **Multi-game data files** — pre-made definition XML files for X3 Terran Conflict, X3 Albion Prelude, X3 Farnham's Legacy, and X3 Farnham's Legacy Unofficial Patch
 - **Decompiler** — converts compiled X3 XML scripts back to XScript source; `--usenamespace` for namespaced output
+- **Multi-type and described `main` arguments** — `NUMBER|STRING $x "Description"`, `--multitype first|value`
+- **`race::` namespace, custom-entry namespaces, unused-variable warning and `#pragma warning`**
+- **`--viewdata --data:SECTION`** — print selected sections only; `--verbose` adds script details
 - **VS Code extension** — syntax highlighting, IntelliSense, signature help, hover docs, error squiggles, compile on save, compile-time define command
