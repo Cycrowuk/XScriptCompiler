@@ -6019,8 +6019,15 @@ bool CScriptParser::_doGlobalFunction(const Function* func, ParseFunction* funct
 			if (constant->dataType() == DataTypes::Unknown)
 				continue;
 
+			// A constant whose own type is accepted (e.g. DATATYPE_ARRAY is itself a
+			// "Data Type" value) must not be judged by the type it refers to
+			// (Array); only compare the referenced subtype otherwise.
+			const DataTypes ownType = constant->dataType();
+			const bool ownTypeAccepted = ownType != DataTypes::Constant && ownType != DataTypes::Unknown &&
+				ownType != DataTypes::Custom && _isValidDataType(ownType, d->datatypes);
+
 			// add warnings about datatype mismatch
-			if (constant->subType() != DataTypes::Unknown && !_isValidDataType(constant->subType(), d->datatypes))
+			if (!ownTypeAccepted && constant->subType() != DataTypes::Unknown && !_isValidDataType(constant->subType(), d->datatypes))
 			{
 				Warnings& warn = _addWarning(ParseWarnings::InvalidDataType, arg);
 				warn.data.push_back(arg->data());
