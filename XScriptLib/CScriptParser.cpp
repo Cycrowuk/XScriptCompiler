@@ -242,7 +242,7 @@ bool CScriptParser::includeFile(const std::wstring& filename)
 	return ok;
 }
 
-bool CScriptParser::_expandMacro(const MacroData* macro, const std::vector<std::wstring>& args, const std::vector<const BaseParse*>& argNodes, const std::vector<std::wstring>& body, size_t linePos, const std::wstring& sourceLine, const ParseMacro* macroNode, bool nestedDeferred)
+bool CScriptParser::_expandMacro(const MacroData* macro, const std::vector<std::wstring>& argsIn, const std::vector<const BaseParse*>& argNodes, const std::vector<std::wstring>& body, size_t linePos, const std::wstring& sourceLine, const ParseMacro* macroNode, bool nestedDeferred)
 {
 	// Helper: substitute %ARG0%, %ARG1% etc. with the actual argument strings.
 	// When %ARGn% is immediately followed by _ in the template (i.e. the arg is
@@ -256,6 +256,25 @@ bool CScriptParser::_expandMacro(const MacroData* macro, const std::vector<std::
 	const std::wstring depthStr = nestedDeferred
 		? std::to_wstring(_conditionStack.size())
 		: std::to_wstring(_macroParseStack.size());
+	// Arguments that are calls (e.g. foreach($w in getWrecks())) can't be pasted
+	// textually into the template: names such as %ARG1%_counter would be built
+	// from the call text, and the call would be re-evaluated on every use.
+	// Evaluate the call once into a generated variable and pass that instead.
+	std::vector<std::wstring> args = argsIn;
+	if (!_prePassMode)
+	{
+		for (size_t i = 0; i < args.size(); i++)
+		{
+			const std::wstring& a = args[i];
+			if (a.empty() || a[0] == L'"' || a.find(L'(') == std::wstring::npos)
+				continue;
+			std::wstring tmpName = L"$macro.arg" + depthStr + L"_" + std::to_wstring(linePos) + L"_" + std::to_wstring(i);
+			if (!parseLine(linePos, tmpName + L" = " + a + L";"))
+				return false;
+			args[i] = tmpName;
+		}
+	}
+
 	auto substitute = [&](const std::wstring& tmpl) -> std::wstring
 		{
 			std::wstring result = tmpl;
@@ -5123,83 +5142,6 @@ void CScriptParser::_checkUnusedVariables()
 	};
 	std::map<std::wstring, VarUse> uses;
 
-	std::function<void(const BaseParse*, int)> markReads = [&](const BaseParse* p, int depth)
-	{
-		if (!p || depth > 32)
-			return;
-
-		switch (p->type())
-		{
-		case ParseType::Variable:
-			uses[dynamic_cast<const ParseVariable*>(p)->name()].read = true;
-			break;
-		case ParseType::Function:
-		{
-			const ParseFunction* f = dynamic_cast<const ParseFunction*>(p);
-			markReads(f->object(), depth + 1);
-			markReads(f->arguments(), depth + 1);
-			markReads(f->returnVariable(), depth + 1); // its value is consumed by the caller
-			break;
-		}
-		case ParseType::Array:
-		{
-			const ParseArray* a = dynamic_cast<const ParseArray*>(p);
-			markReads(a->value(), depth + 1);
-			markReads(a->value2(), depth + 1);
-			markReads(a->variable(), depth + 1);
-			markReads(a->assignment(), depth + 1);
-			markReads(a->assign(), depth + 1);
-			markReads(a->preRun(), depth + 1);
-			markReads(a->function(), depth + 1);
-			break;
-		}
-		case ParseType::Property:
-		{
-			const ParseProperty* pr = dynamic_cast<const ParseProperty*>(p);
-			markReads(pr->object(), depth + 1);
-			markReads(pr->getter(), depth + 1);
-			markReads(pr->setter(), depth + 1);
-			markReads(pr->getterFunction(), depth + 1);
-			markReads(pr->setterFunction(), depth + 1);
-			break;
-		}
-		case ParseType::Brackets:
-			for (const BaseParse* c : dynamic_cast<const ParseBrackets*>(p)->constList())
-				markReads(c, depth + 1);
-			break;
-		case ParseType::Expression:
-			for (const BaseParse* c : dynamic_cast<const ParseExpression*>(p)->list())
-				markReads(c, depth + 1);
-			break;
-		case ParseType::Arguments:
-			for (const BaseParse* c : dynamic_cast<const ParseArguments*>(p)->constList())
-				markReads(c, depth + 1);
-			break;
-		default:
-			break;
-		}
-	};
-
-	auto markWrite = [&](const BaseParse* p)
-	{
-		if (p && p->type() == ParseType::Function)
-		{
-			const ParseFunction* f = dynamic_cast<const ParseFunction*>(p);
-			markReads(f->object(), 0);
-			markReads(f->arguments(), 0);
-			p = f->returnVariable();
-		}
-
-		if (p && p->type() == ParseType::Variable)
-		{
-			VarUse& use = uses[dynamic_cast<const ParseVariable*>(p)->name()];
-			if (!use.firstWrite)
-				use.firstWrite = p;
-		}
-		else
-			markReads(p, 0); // array / property targets etc. — be conservative
-	};
-
 	for (const auto& f : _currentScript->functions())
 	{
 		const auto& args = f.arguments();
@@ -6454,6 +6396,37 @@ bool CScriptParser::_parseMacro(std::vector<const BaseParse*>& list)
 			std::wstring currentArg;
 			std::vector<const BaseParse*> currentArgTokens;
 			int depth = 0;
+			// Rebuild an argument from the original source text when it has several
+			// tokens: token data() drops pieces such as the "$obj->" of a method call.
+			auto argText = [&](const std::wstring& joined, const std::vector<const BaseParse*>& toks) -> std::wstring
+			{
+				// A method call may already be a single ParseFunction/ParseProperty whose
+				// data() omits its object ("$obj->"); put the object text back.
+				if (toks.size() == 1)
+				{
+					std::function<std::wstring(const BaseParse*)> full = [&](const BaseParse* n) -> std::wstring
+					{
+						const BaseParse* obj = nullptr;
+						if (n->type() == ParseType::Function)
+							obj = dynamic_cast<const ParseFunction*>(n)->object();
+						else if (n->type() == ParseType::Property)
+							obj = dynamic_cast<const ParseProperty*>(n)->object();
+						if (!obj)
+							return n->data();
+						return full(obj) + L"->" + n->data();
+					};
+					return full(toks[0]);
+				}
+				if (toks.size() > 1 && joined.find(L'(') != std::wstring::npos)
+				{
+					size_t st = toks.front()->startingPos();
+					size_t en = toks.back()->endingPos();
+					const std::wstring& src = keyword->line();
+					if (en > st && en <= src.size())
+						return src.substr(st, en - st);
+				}
+				return joined;
+			};
 			for (const BaseParse* item : brackets->constList())
 			{
 				if (item->type() == ParseType::Symbol)
@@ -6461,9 +6434,10 @@ bool CScriptParser::_parseMacro(std::vector<const BaseParse*>& list)
 					const ParseSymbol* sym = dynamic_cast<const ParseSymbol*>(item);
 					if (sym->symbol() == SymbolType::Comma && depth == 0)
 					{
-						size_t s = currentArg.find_first_not_of(L" \t");
-						size_t e = currentArg.find_last_not_of(L" \t");
-						macroArgs.push_back(s != std::wstring::npos ? currentArg.substr(s, e - s + 1) : L"");
+						std::wstring argStr = argText(currentArg, currentArgTokens);
+						size_t s = argStr.find_first_not_of(L" \t");
+						size_t e = argStr.find_last_not_of(L" \t");
+						macroArgs.push_back(s != std::wstring::npos ? argStr.substr(s, e - s + 1) : L"");
 						macroArgNodes.push_back(currentArgTokens.size() == 1 ? CopyParse(currentArgTokens[0]) : nullptr);
 						currentArg.clear();
 						currentArgTokens.clear();
@@ -6477,10 +6451,11 @@ bool CScriptParser::_parseMacro(std::vector<const BaseParse*>& list)
 			}
 			// Last arg
 			{
-				size_t s = currentArg.find_first_not_of(L" \t");
-				size_t e = currentArg.find_last_not_of(L" \t");
+				std::wstring argStr = argText(currentArg, currentArgTokens);
+				size_t s = argStr.find_first_not_of(L" \t");
+				size_t e = argStr.find_last_not_of(L" \t");
 				if (s != std::wstring::npos)
-					macroArgs.push_back(currentArg.substr(s, e - s + 1));
+					macroArgs.push_back(argStr.substr(s, e - s + 1));
 				macroArgNodes.push_back(currentArgTokens.size() == 1 ? CopyParse(currentArgTokens[0]) : nullptr);
 			}
 
