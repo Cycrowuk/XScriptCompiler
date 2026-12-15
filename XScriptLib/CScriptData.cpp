@@ -810,21 +810,27 @@ bool WriteWideString(std::ofstream& out, const std::wstring& str)
 	out.write(c, 1);
 	return out.good();
 }
-std::wstring ReadWideString(std::ifstream& in, short size)
+// Upper bound for any single string or id read from a data file; guards against corrupt files
+static const unsigned int MAX_DATA_STRING = 65535;
+static const unsigned int MAX_DATA_ID = 1000000;
+
+std::wstring ReadWideString(std::ifstream& in, unsigned int size)
 {
-	char* data = new char[size + 1];
-	in.read(data, size + 1);
-
 	std::wstring read;
-	if (in.good())
-	{
-		std::string str(data);
-		std::transform(str.begin(), str.end(), std::back_inserter(read), [](char c) {
-			return (wchar_t)c;
-			});
-	}
+	if (size > MAX_DATA_STRING)
+		return read;
 
-	delete[] data;
+	std::vector<char> data(static_cast<size_t>(size) + 1, '\0');
+	in.read(data.data(), size + 1);
+	if (!in.good())
+		return read;
+
+	// the stored string is NUL terminated; never read past the buffer
+	data[size] = '\0';
+	std::string str(data.data());
+	std::transform(str.begin(), str.end(), std::back_inserter(read), [](char c) {
+		return (wchar_t)c;
+		});
 	return read;
 }
 
@@ -1465,6 +1471,13 @@ bool CScriptData::loadBinaryData(const std::wstring& filename)
 	if (!infile || !infile.is_open())
 		return false;
 
+	// total size of the file, used to reject corrupt counts before allocating
+	infile.seekg(0, std::ios::end);
+	const std::streamoff fileSize = infile.tellg();
+	infile.seekg(0, std::ios::beg);
+	if (fileSize <= 0)
+		return false;
+
 	DataFileHeader mainheader = _readHeader(infile, 0); // read without version check
 	if (!mainheader.success || mainheader.header != "XSCRIPTDATA" || mainheader.version != DATAVERSION)
 		return false; // wrong version — rebuild the .dat with --builddata
@@ -1473,6 +1486,10 @@ bool CScriptData::loadBinaryData(const std::wstring& filename)
 	{
 		DataFileHeader header = _readHeader(infile, 0);
 		if (!header.success)
+			return false;
+
+		// every entry takes at least a few bytes, so a count beyond the file size is corrupt
+		if (static_cast<std::streamoff>(header.count) > fileSize / 4)
 			return false;
 
 		if (header.header == "PARDEF")
@@ -1489,7 +1506,7 @@ bool CScriptData::loadBinaryData(const std::wstring& filename)
 			{
 				DataTypeFileData data;
 				infile.read(reinterpret_cast<char*>(&data), sizeof(data));
-				if (infile.bad())
+				if (infile.fail())
 					return false;
 
 				std::wstring id = ReadWideString(infile, data.idSize);
@@ -1519,7 +1536,7 @@ bool CScriptData::loadBinaryData(const std::wstring& filename)
 			{
 				GameDataFileData data;
 				infile.read(reinterpret_cast<char*>(&data), sizeof(data));
-				if (infile.bad())
+				if (infile.fail())
 					return false;
 
 				_gameData.engineMin = data.engineMin;
@@ -1530,7 +1547,7 @@ bool CScriptData::loadBinaryData(const std::wstring& filename)
 				{
 					short text;
 					infile.read(reinterpret_cast<char*>(&text), sizeof(text));
-					if (infile.bad())
+					if (infile.fail())
 						return false;
 
 					_gameData.textPrefixes.push_back(text);
@@ -1552,12 +1569,14 @@ bool CScriptData::loadBinaryData(const std::wstring& filename)
 			{
 				ParDefFileData data;
 				infile.read(reinterpret_cast<char*>(&data), sizeof(data));
-				if (infile.bad())
+				if (infile.fail())
 					return false;
 				std::wstring id = ReadWideString(infile, data.idSize);
 				if (id.empty())
 					return false;
 
+				if (data.id > MAX_DATA_ID)
+					return false;
 				if (data.id >= _pardefData.size())
 					_pardefData.resize(data.id + 1);
 
@@ -1580,7 +1599,7 @@ bool CScriptData::loadBinaryData(const std::wstring& filename)
 				{
 					long dt;
 					infile.read(reinterpret_cast<char*>(&dt), sizeof(dt));
-					if (infile.bad())
+					if (infile.fail())
 						return false;
 					_pardefData[data.id].datatypes.insert(static_cast<DataTypes>(dt));
 				}
@@ -1589,7 +1608,7 @@ bool CScriptData::loadBinaryData(const std::wstring& filename)
 			{
 				WareTypeFileData data;
 				infile.read(reinterpret_cast<char*>(&data), sizeof(data));
-				if (infile.bad())
+				if (infile.fail())
 					return false;
 
 				std::wstring id = ReadWideString(infile, data.idSize);
@@ -1614,7 +1633,7 @@ bool CScriptData::loadBinaryData(const std::wstring& filename)
 			{
 				ConstGroupFileData data;
 				infile.read(reinterpret_cast<char*>(&data), sizeof(data));
-				if (infile.bad())
+				if (infile.fail())
 					return false;
 
 				std::wstring id = ReadWideString(infile, data.idSize);
@@ -1629,7 +1648,7 @@ bool CScriptData::loadBinaryData(const std::wstring& filename)
 			{
 				ConstantNamespaceFileData data;
 				infile.read(reinterpret_cast<char*>(&data), sizeof(data));
-				if (infile.bad())
+				if (infile.fail())
 					return false;
 
 				std::wstring ns = ReadWideString(infile, data.idSize);
@@ -1642,7 +1661,7 @@ bool CScriptData::loadBinaryData(const std::wstring& filename)
 				{
 					ConstantFileData data;
 					infile.read(reinterpret_cast<char*>(&data), sizeof(data));
-					if (infile.bad())
+					if (infile.fail())
 						return false;
 
 					std::wstring id = ReadWideString(infile, data.idSize);
@@ -1667,7 +1686,7 @@ bool CScriptData::loadBinaryData(const std::wstring& filename)
 			{
 				ConstantFileData data;
 				infile.read(reinterpret_cast<char*>(&data), sizeof(data));
-				if (infile.bad())
+				if (infile.fail())
 					return false;
 
 				std::wstring id = ReadWideString(infile, data.idSize);
@@ -1692,7 +1711,7 @@ bool CScriptData::loadBinaryData(const std::wstring& filename)
 			{
 				CommandFileData data;
 				infile.read(reinterpret_cast<char*>(&data), sizeof(data));
-				if (infile.bad())
+				if (infile.fail())
 					return false;
 
 				DataTypes dt = static_cast<DataTypes>(data.datatype);
@@ -1712,7 +1731,7 @@ bool CScriptData::loadBinaryData(const std::wstring& filename)
 				{
 					ObjectCommandFileData data;
 					infile.read(reinterpret_cast<char*>(&data), sizeof(data));
-					if (infile.bad())
+					if (infile.fail())
 						return false;
 					std::wstring id = ReadWideString(infile, data.idSize);
 					if (id.empty())
@@ -1742,7 +1761,7 @@ bool CScriptData::loadBinaryData(const std::wstring& filename)
 			{
 				SpecialFuncFileData data;
 				infile.read(reinterpret_cast<char*>(&data), sizeof(data));
-				if (infile.bad())
+				if (infile.fail())
 					return false;
 				_specialFunctions[static_cast<SpecialFunction>(data.id)] = static_cast<unsigned int>(data.funcId);
 			}
@@ -1756,11 +1775,11 @@ bool CScriptData::loadBinaryData(const std::wstring& filename)
 				// Read one alias entry: funcId (ulong) + nameSize (ushort) + name (wchars)
 				unsigned long funcId;
 				infile.read(reinterpret_cast<char*>(&funcId), sizeof(funcId));
-				if (infile.bad())
+				if (infile.fail())
 					return false;
 				unsigned short nameSize;
 				infile.read(reinterpret_cast<char*>(&nameSize), sizeof(nameSize));
-				if (infile.bad())
+				if (infile.fail())
 					return false;
 				std::wstring aliasName;
 				aliasName.resize(nameSize);
@@ -1768,9 +1787,11 @@ bool CScriptData::loadBinaryData(const std::wstring& filename)
 				{
 					wchar_t c;
 					infile.read(reinterpret_cast<char*>(&c), sizeof(wchar_t));
+					if (infile.fail())
+						return false;
 					aliasName[ci] = c;
 				}
-				if (!aliasName.empty())
+				if (!aliasName.empty() && funcId < _functionData.size())
 					_functionAliases[aliasName].push_back(static_cast<unsigned int>(funcId));
 			}
 			else if (header.header == "NSFUNC")
@@ -1778,18 +1799,18 @@ bool CScriptData::loadBinaryData(const std::wstring& filename)
 				// Read one namespace entry: funcId (ulong) + nsSize (ushort) + ns + aliSize (ushort) + alias
 				unsigned long funcId;
 				infile.read(reinterpret_cast<char*>(&funcId), sizeof(funcId));
-				if (infile.bad()) return false;
+				if (infile.fail()) return false;
 				unsigned short nsSize;
 				infile.read(reinterpret_cast<char*>(&nsSize), sizeof(nsSize));
-				if (infile.bad()) return false;
+				if (infile.fail()) return false;
 				std::wstring nsName(nsSize, L'\0');
-				for (unsigned short ci = 0; ci < nsSize; ci++) { wchar_t c; infile.read(reinterpret_cast<char*>(&c), sizeof(wchar_t)); nsName[ci] = c; }
+				for (unsigned short ci = 0; ci < nsSize; ci++) { wchar_t c; infile.read(reinterpret_cast<char*>(&c), sizeof(wchar_t)); if (infile.fail()) return false; nsName[ci] = c; }
 				unsigned short aliSize;
 				infile.read(reinterpret_cast<char*>(&aliSize), sizeof(aliSize));
-				if (infile.bad()) return false;
+				if (infile.fail()) return false;
 				std::wstring aliasName(aliSize, L'\0');
-				for (unsigned short ci = 0; ci < aliSize; ci++) { wchar_t c; infile.read(reinterpret_cast<char*>(&c), sizeof(wchar_t)); aliasName[ci] = c; }
-				if (!nsName.empty() && !aliasName.empty())
+				for (unsigned short ci = 0; ci < aliSize; ci++) { wchar_t c; infile.read(reinterpret_cast<char*>(&c), sizeof(wchar_t)); if (infile.fail()) return false; aliasName[ci] = c; }
+				if (!nsName.empty() && !aliasName.empty() && funcId < _functionData.size())
 					_namespaceFunctions[nsName][aliasName] = static_cast<unsigned int>(funcId);
 			}
 			else if (header.header == "OFUNC")
@@ -1801,7 +1822,7 @@ bool CScriptData::loadBinaryData(const std::wstring& filename)
 			{
 				SpecialKeyFileData data;
 				infile.read(reinterpret_cast<char*>(&data), sizeof(data));
-				if (infile.bad())
+				if (infile.fail())
 					return false;
 				std::wstring id = ReadWideString(infile, data.idSize);
 				if (id.empty())
@@ -1812,7 +1833,7 @@ bool CScriptData::loadBinaryData(const std::wstring& filename)
 			{
 				ObjectTypeFileData data;
 				infile.read(reinterpret_cast<char*>(&data), sizeof(data));
-				if (infile.bad())
+				if (infile.fail())
 					return false;
 
 				DataTypes dt = static_cast<DataTypes>(data.dt);
@@ -1820,7 +1841,7 @@ bool CScriptData::loadBinaryData(const std::wstring& filename)
 				{
 					ObjectTypeFileData dData;
 					infile.read(reinterpret_cast<char*>(&dData), sizeof(dData));
-					if (infile.bad())
+					if (infile.fail())
 						return false;
 					std::wstring read = ReadWideString(infile, dData.size);
 					if (read.empty())
@@ -1833,7 +1854,7 @@ bool CScriptData::loadBinaryData(const std::wstring& filename)
 			{
 				RaceFileData data;
 				infile.read(reinterpret_cast<char*>(&data), sizeof(data));
-				if (infile.bad())
+				if (infile.fail())
 					return false;
 
 				_raceData[data.id] = RaceData();
@@ -1855,7 +1876,7 @@ bool CScriptData::loadBinaryData(const std::wstring& filename)
 			{
 				PropertiesData data;
 				infile.read(reinterpret_cast<char*>(&data), sizeof(data));
-				if (infile.bad())
+				if (infile.fail())
 					return false;
 
 				std::wstring name = ReadWideString(infile, data.nameSize);
@@ -1866,7 +1887,7 @@ bool CScriptData::loadBinaryData(const std::wstring& filename)
 			{
 				CustomFileData data;
 				infile.read(reinterpret_cast<char*>(&data), sizeof(data));
-				if (infile.bad())
+				if (infile.fail())
 					return false;
 
 				DataTypes dt = static_cast<DataTypes>(data.datatype);
@@ -1880,7 +1901,7 @@ bool CScriptData::loadBinaryData(const std::wstring& filename)
 				if (header.version >= 2)
 				{
 					infile.read(reinterpret_cast<char*>(&groupNsSize), sizeof(groupNsSize));
-					if (infile.bad())
+					if (infile.fail())
 						return false;
 				}
 
@@ -1904,14 +1925,14 @@ bool CScriptData::loadBinaryData(const std::wstring& filename)
 				{
 					CustomEntryFileData data;
 					infile.read(reinterpret_cast<char*>(&data), sizeof(data));
-					if (infile.bad())
+					if (infile.fail())
 						return false;
 
 					unsigned short aliasSize = 0;
 					if (header.version >= 2)
 					{
 						infile.read(reinterpret_cast<char*>(&aliasSize), sizeof(aliasSize));
-						if (infile.bad())
+						if (infile.fail())
 							return false;
 					}
 
@@ -1960,27 +1981,27 @@ bool CScriptData::loadBinaryData(const std::wstring& filename)
 
 				unsigned short nameSize;
 				infile.read(reinterpret_cast<char*>(&nameSize), sizeof(nameSize));
-				if (infile.bad()) return false;
+				if (infile.fail()) return false;
 				macro.name = ReadWideString(infile, nameSize);
 
 				unsigned short argCount;
 				infile.read(reinterpret_cast<char*>(&argCount), sizeof(argCount));
-				if (infile.bad()) return false;
+				if (infile.fail()) return false;
 
 				unsigned short routineCount;
 				infile.read(reinterpret_cast<char*>(&routineCount), sizeof(routineCount));
-				if (infile.bad()) return false;
+				if (infile.fail()) return false;
 
 				unsigned char hasBlock;
 				infile.read(reinterpret_cast<char*>(&hasBlock), sizeof(hasBlock));
-				if (infile.bad()) return false;
+				if (infile.fail()) return false;
 				macro.hasBlock = (hasBlock != 0);
 
 				for (unsigned short ai = 0; ai < argCount; ai++)
 				{
 					unsigned short argNameSize;
 					infile.read(reinterpret_cast<char*>(&argNameSize), sizeof(argNameSize));
-					if (infile.bad()) return false;
+					if (infile.fail()) return false;
 					macro.argNames.push_back(ReadWideString(infile, argNameSize));
 				}
 
@@ -1989,16 +2010,16 @@ bool CScriptData::loadBinaryData(const std::wstring& filename)
 					MacroRoutineLine rline;
 					unsigned char rtype;
 					infile.read(reinterpret_cast<char*>(&rtype), sizeof(rtype));
-					if (infile.bad()) return false;
+					if (infile.fail()) return false;
 					rline.type = static_cast<MacroRoutineLine::Type>(rtype);
 
 					unsigned short textSize;
 					infile.read(reinterpret_cast<char*>(&textSize), sizeof(textSize));
-					if (infile.bad()) return false;
+					if (infile.fail()) return false;
 
 					unsigned short funcArgCount;
 					infile.read(reinterpret_cast<char*>(&funcArgCount), sizeof(funcArgCount));
-					if (infile.bad()) return false;
+					if (infile.fail()) return false;
 
 					if (textSize > 0)
 						rline.text = ReadWideString(infile, textSize);
@@ -2010,7 +2031,7 @@ bool CScriptData::loadBinaryData(const std::wstring& filename)
 						short argPos;
 						infile.read(reinterpret_cast<char*>(&fid), sizeof(fid));
 						infile.read(reinterpret_cast<char*>(&argPos), sizeof(argPos));
-						if (infile.bad()) return false;
+						if (infile.fail()) return false;
 						fa.funcId = static_cast<unsigned int>(fid);
 						fa.argPos = static_cast<int>(argPos);
 						rline.funcArgs.push_back(fa);
@@ -2033,51 +2054,51 @@ bool CScriptData::loadBinaryData(const std::wstring& filename)
 
 				unsigned short nameSize;
 				infile.read(reinterpret_cast<char*>(&nameSize), sizeof(nameSize));
-				if (infile.bad()) return false;
+				if (infile.fail()) return false;
 				s.name = ReadWideString(infile, nameSize);
 
 				unsigned int rtCount;
 				infile.read(reinterpret_cast<char*>(&rtCount), sizeof(rtCount));
-				if (infile.bad()) return false;
+				if (infile.fail()) return false;
 				for (unsigned int ri = 0; ri < rtCount; ri++)
 				{
 					unsigned int dtVal;
 					infile.read(reinterpret_cast<char*>(&dtVal), sizeof(dtVal));
-					if (infile.bad()) return false;
+					if (infile.fail()) return false;
 					s.returnTypes.insert(static_cast<DataTypes>(dtVal));
 				}
 
 				unsigned int argCount;
 				infile.read(reinterpret_cast<char*>(&argCount), sizeof(argCount));
-				if (infile.bad()) return false;
+				if (infile.fail()) return false;
 				for (unsigned int ai = 0; ai < argCount; ai++)
 				{
 					ScriptArgDef arg;
 					unsigned int pd;
 					infile.read(reinterpret_cast<char*>(&pd), sizeof(pd));
-					if (infile.bad()) return false;
+					if (infile.fail()) return false;
 					arg.pardef = static_cast<ParDef>(pd);
 
 					unsigned short argNameSize;
 					infile.read(reinterpret_cast<char*>(&argNameSize), sizeof(argNameSize));
-					if (infile.bad()) return false;
+					if (infile.fail()) return false;
 					arg.name = ReadWideString(infile, argNameSize);
 
 					unsigned short argDescSize;
 					infile.read(reinterpret_cast<char*>(&argDescSize), sizeof(argDescSize));
-					if (infile.bad()) return false;
+					if (infile.fail()) return false;
 					arg.desc = ReadWideString(infile, argDescSize);
 
 					if (header.version >= 2)
 					{
 						unsigned short altCount;
 						infile.read(reinterpret_cast<char*>(&altCount), sizeof(altCount));
-						if (infile.bad()) return false;
+						if (infile.fail()) return false;
 						for (unsigned short k = 0; k < altCount; k++)
 						{
 							unsigned int altVal;
 							infile.read(reinterpret_cast<char*>(&altVal), sizeof(altVal));
-							if (infile.bad()) return false;
+							if (infile.fail()) return false;
 							arg.altPardefs.push_back(static_cast<ParDef>(altVal));
 						}
 					}
@@ -2211,7 +2232,7 @@ bool CScriptData::_readFunction(std::ifstream& in, std::map<const std::wstring, 
 {
 	FunctionFileData data;
 	in.read(reinterpret_cast<char*>(&data), sizeof(data));
-	if (in.bad())
+	if (in.fail())
 		return false;
 	std::wstring id = ReadWideString(in, data.idSize);
 	if (id.empty())
@@ -2219,6 +2240,8 @@ bool CScriptData::_readFunction(std::ifstream& in, std::map<const std::wstring, 
 
 	list[id] = data.id;
 
+	if (data.id > MAX_DATA_ID)
+		return false;
 	if (data.id >= _functionData.size())
 		_functionData.resize(data.id + 1);
 
@@ -2248,7 +2271,7 @@ bool CScriptData::_readFunction(std::ifstream& in, std::map<const std::wstring, 
 	{
 		unsigned short size;
 		in.read(reinterpret_cast<char*>(&size), sizeof(size));
-		if (in.bad())
+		if (in.fail())
 			return false;
 
 		if (size)
@@ -2264,7 +2287,7 @@ bool CScriptData::_readFunction(std::ifstream& in, std::map<const std::wstring, 
 	{
 		unsigned long val;
 		in.read(reinterpret_cast<char*>(&val), sizeof(val));
-		if (in.bad())
+		if (in.fail())
 			return false;
 		_functionData[data.id].refObjType.insert(static_cast<DataTypes>(val));
 	}
@@ -2273,7 +2296,7 @@ bool CScriptData::_readFunction(std::ifstream& in, std::map<const std::wstring, 
 	{
 		unsigned long val;
 		in.read(reinterpret_cast<char*>(&val), sizeof(val));
-		if (in.bad())
+		if (in.fail())
 			return false;
 		_functionData[data.id].returnValue.insert(static_cast<DataTypes>(val));
 	}
@@ -2282,7 +2305,7 @@ bool CScriptData::_readFunction(std::ifstream& in, std::map<const std::wstring, 
 	{
 		FunctionArgFileData aData;
 		in.read(reinterpret_cast<char*>(&aData), sizeof(aData));
-		if (in.bad())
+		if (in.fail())
 			return false;
 
 		read = ReadWideString(in, aData.descSize);
