@@ -846,7 +846,7 @@ bool ScriptRead::_readArguments(rapidxml::xml_node<wchar_t>* node)
 
 	if (type == L"array")
 	{
-		unsigned int items = XScript::Utils::toInt(value);
+		(void)XScript::Utils::toInt(value); // validates the attribute
 		for (rapidxml::xml_node<wchar_t>* n = node->first_node(); n; n = n->next_sibling())
 		{
 			if (!_readArgument(n))

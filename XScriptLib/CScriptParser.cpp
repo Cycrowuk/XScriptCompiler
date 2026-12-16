@@ -48,7 +48,6 @@ CScriptParser::CScriptParser(const CScriptData* data) :
 	_data(data),
 	_generatedVariables(0),
 	_whileGeneratedVariables(0),
-	_tabSize(6),
 	_isInComment(false),
 	_prePassMode(false),
 	_subEndedOnLine(false),
@@ -1139,7 +1138,6 @@ bool CScriptParser::_parseArrays(std::vector<const BaseParse*>& list, bool topLe
 		std::vector<const BaseParse*> oldList(list);
 		list.clear();
 
-		const BaseParse* previous = nullptr;
 		for (auto itr = oldList.begin(); itr != oldList.end(); itr++)
 		{
 			const BaseParse* parse = *itr;
@@ -1313,7 +1311,6 @@ bool CScriptParser::_parseArrays(std::vector<const BaseParse*>& list, bool topLe
 				}
 			}
 			list.push_back(parse);
-			previous = parse;
 		}
 	}
 
@@ -3681,10 +3678,6 @@ bool CScriptParser::_parseExpressions(const std::vector<const BaseParse*>& origi
 			}
 			else if (sym->symbol() == SymbolType::StartBlock)
 			{
-				if (previous && previous->type() == ParseType::Function)
-				{
-					const ParseFunction* dbgFn = dynamic_cast<const ParseFunction*>(previous);
-				}
 				if (previous && (previous->type() == ParseType::Function || previous->type() == ParseType::Array))
 				{
 					// If previous is a post-run function (e.g. inc from $i++), the condition
@@ -4116,17 +4109,6 @@ bool CScriptParser::_parseExpressions(const std::vector<const BaseParse*>& origi
 		finalise(expression);
 
 	// check for multiple line expression for if
-	for (size_t _dbgi = 0; _dbgi < parseList.size(); ++_dbgi)
-	{
-		const BaseParse* _dbgp = parseList[_dbgi];
-		const char* _dbgt = "other";
-		if (_dbgp->type() == ParseType::Expression) {
-			const ParseExpression* _dbge = dynamic_cast<const ParseExpression*>(_dbgp);
-		} else if (_dbgp->type() == ParseType::Symbol) {
-			_dbgt = "Symbol";
-		} else {
-		}
-	}
 	if (parseList.size() > 1)
 	{
 		std::vector<const BaseParse*> list(parseList);
@@ -4444,7 +4426,6 @@ std::wstring CScriptParser::_parseDefine(const std::wstring& line)
 					{
 						size_t startPos = 0;
 						size_t pos = oldReplace.find(*vItr, startPos);
-						size_t len = oldReplace.length();
 						while (pos != std::wstring::npos)
 						{
 							replaceLine += oldReplace.substr(startPos, pos - startPos);
@@ -7002,7 +6983,6 @@ bool CScriptParser::_runExpressionList(const ParseExpression* expression, bool t
 {
 	auto& list = expression->list();
 
-	const ScriptFunction* previousFunc = _currentScript->previousFunction();
 	bool addEndBlock = false;
 	bool crossLineBracelessIf = false; // true when we already popped the If entry — don't pop again
 	if (previousExpr && previousExpr->condition() && !previousExpr->condition()->isBlock())
@@ -7333,7 +7313,7 @@ bool CScriptParser::_runExpressionList(const ParseExpression* expression, bool t
 				continue;
 			auto dts = _getActualDataTypes(*itr);
 			// unknown data type
-			if (dts.empty() || dts.size() == 1 && dts.find(DataTypes::Unknown) != dts.end())
+			if (dts.empty() || (dts.size() == 1 && dts.find(DataTypes::Unknown) != dts.end()))
 				continue;
 			// ignore any operators
 			if (dts.find(DataTypes::Operator) != dts.end())

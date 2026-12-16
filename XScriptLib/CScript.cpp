@@ -358,7 +358,6 @@ bool CScript::addEndBlock(bool forceBlock)
     if (!lastFunc())
         return false;
 
-    int count = 0;
     for (auto itr = _functions.rbegin(); itr != _functions.rend(); itr++)
     {
         if (itr->endBlock == -1)
@@ -394,7 +393,6 @@ bool CScript::addEndBlock(bool forceBlock)
                 }
             }
         }
-        ++count;
     }
     return false;
 }
@@ -406,7 +404,6 @@ void CScript::forceLastConditionBlock()
     // closing brace (for example "if ($pause) wait(500);" in a previous sub, found when a
     // foreach is expanded in a later one).
     bool bodyEmitted = false;
-    int cnt = 0;
     for (auto itr = _functions.rbegin(); itr != _functions.rend(); itr++)
     {
         if (itr->endBlock == -1)
@@ -470,7 +467,6 @@ void CScript::forceLastConditionBlock()
         }
         if (!itr->isPost)
             bodyEmitted = true;
-        ++cnt;
     }
 }
 
@@ -1329,15 +1325,6 @@ bool CScript::save(const std::wstring& file, const std::vector<Function>& functi
             return (f && !f->commandText.empty()) ? f->commandText : L"";
         };
 
-        // Helper: emit one line to both outputs.
-        // indent = number of spaces; xmlLine = full <line ...> element content (without newline).
-        // plainText = the decoded plain-text version of the same line.
-        auto emitLine = [&](int depth, const std::wstring& xmlLine, const std::wstring& plainText)
-        {
-            xmlLines << xmlLine << L"\n";
-            std::wstring pad(static_cast<size_t>(depth * 2), L' ');
-            plainLines << pad << plainText << L"\n";
-        };
 
         // Compiler version comment — always first line
         {

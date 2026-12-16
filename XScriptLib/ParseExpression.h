@@ -36,7 +36,7 @@ namespace XScript
 		size_t size() const;
 		bool isComparison() const;
 
-		unsigned int lineCount() const;
+		unsigned int lineCount() const override;
 
 	private:
 		bool _isComparison(const std::vector<const BaseParse*>& list) const;

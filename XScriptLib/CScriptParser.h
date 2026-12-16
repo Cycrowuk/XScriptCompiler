@@ -109,7 +109,6 @@ namespace XScript {
 
 		unsigned int _generatedVariables;
 		unsigned int _whileGeneratedVariables; // separate counter for while-scoped temp vars
-		unsigned int _tabSize;
 		bool		 _isInComment;
 		bool		 _prePassMode;
 		bool		 _subEndedOnLine;
