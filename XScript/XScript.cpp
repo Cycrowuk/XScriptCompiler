@@ -3,10 +3,17 @@
 
 #include <iostream>
 #include <sstream>
+#ifdef _WIN32
 #include <windows.h>
+#endif
+#include "../XScriptLib/XScriptCompat.h"
 
 #include "../XScriptLib/XScriptLib.h"
+#ifdef _WIN32
 #include <BaseParse.cpp>
+#else
+#include <BaseParse.h>
+#endif
 
 #pragma warning(disable:4996)
 
@@ -332,6 +339,15 @@ int main(int argc, char *argv[])
 
             // If a game directory is provided, initialise the VirtualFileSystem
             // so ScriptDataReader can extract game data files directly from it
+#if !XSCRIPT_HAS_VFS
+            if (!gameDir.empty())
+            {
+                std::cout << std::endl << "\tWarning: --gamedir/--gamemod are not supported in this build (no game archive reader)." << std::endl
+                          << "\t         Game data will be read from a Data folder next to the data XML instead." << std::endl;
+                gameDir.clear();
+                gameMod.clear();
+            }
+#endif
             if (!gameDir.empty())
             {
                 // Resolve to an absolute path so libspk's VFS always gets an
@@ -423,7 +439,7 @@ int main(int argc, char *argv[])
             return 1;
         }
     }
-    catch (std::exception& e)
+    catch (const std::exception& e)
     {
         std::cout << "Error: " << e.what() << std::endl;
         return 1;

@@ -1,6 +1,9 @@
 #pragma once
 
+#ifdef _WIN32
 #include <windows.h>
+#endif
+#include "XScriptCompat.h"
 #include <sstream>
 #define DBOUT( s )            \
 {                             \

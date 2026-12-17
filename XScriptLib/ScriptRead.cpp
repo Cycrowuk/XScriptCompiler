@@ -29,7 +29,7 @@ bool ScriptRead::read(const std::wstring& filename)
 {
 	std::vector<wchar_t> buffer;
 	if (!VFSHelper_ReadFile(filename.c_str(), buffer))
-		throw std::exception("Unable to open file for reading");
+		throw XScript::Exception("Unable to open file for reading");
 
 	rapidxml::xml_document<wchar_t>* doc = new rapidxml::xml_document<wchar_t>();
 	try
@@ -51,28 +51,28 @@ bool ScriptRead::read(const std::wstring& filename)
 			msg += hex;
 		}
 		delete doc;
-		throw std::exception(msg.c_str());
+		throw XScript::Exception(msg.c_str());
 	}
 
 	rapidxml::xml_node<wchar_t>* root_node = doc->first_node(L"script");
 	if (!root_node)
 	{
 		delete doc;
-		throw std::exception("No <script> node found in file");
+		throw XScript::Exception("No <script> node found in file");
 	}
 
 	rapidxml::xml_node<wchar_t>* code_node = root_node->first_node(L"codearray");
 	if (!code_node)
 	{
 		delete doc;
-		throw std::exception("No <codearray> node found in file");
+		throw XScript::Exception("No <codearray> node found in file");
 	}
 
 	rapidxml::xml_node<wchar_t>* main_node = code_node->first_node(L"sval");
 	if (!main_node)
 	{
 		delete doc;
-		throw std::exception("Invalid codearray found in file");
+		throw XScript::Exception("Invalid codearray found in file");
 	}
 
 	bool isArray = false;
@@ -91,7 +91,7 @@ bool ScriptRead::read(const std::wstring& filename)
 	if(!isArray || arraySize != 10)
 	{
 		delete doc;
-		throw std::exception("Invalid codearray found in file");
+		throw XScript::Exception("Invalid codearray found in file");
 	}
 
 	unsigned int codePos = 0;
@@ -144,9 +144,9 @@ bool ScriptRead::read(const std::wstring& filename)
 
 bool ScriptRead::write(const std::wstring& outfile)
 {
-	std::wofstream out(outfile);
+	WOFSTREAM_OPEN(out, outfile);
 	if (out.bad())
-		throw std::exception("Unable to open file for writing");
+		throw XScript::Exception("Unable to open file for writing");
 
 	if (_version)
 		out << L"#VERSION " << _version << std::endl;
@@ -307,7 +307,7 @@ bool ScriptRead::write(const std::wstring& outfile)
 				{
 					auto findItr = _labels.find(itr->arguments.front());
 					if (findItr == _labels.end())
-						throw std::exception("Missing label entry");
+						throw XScript::Exception("Missing label entry");
 
 					std::wstring labelName = findItr->second;
 					// Strip the "sub." prefix from gosub targets — the decompiler emits
@@ -469,7 +469,7 @@ bool ScriptRead::_readName(rapidxml::xml_node<wchar_t>* node)
 	_readSval(node, type, value);
 
 	if (type != L"string")
-		throw std::exception("Invalid value type for script name");
+		throw XScript::Exception("Invalid value type for script name");
 
 	_name = value;
 	return true;
@@ -480,7 +480,7 @@ bool ScriptRead::_readDesc(rapidxml::xml_node<wchar_t>* node)
 	_readSval(node, type, value);
 
 	if (type != L"string")
-		throw std::exception("Invalid value type for script description");
+		throw XScript::Exception("Invalid value type for script description");
 
 	_desc = value;
 	return true;
@@ -491,7 +491,7 @@ bool ScriptRead::_readVersion(rapidxml::xml_node<wchar_t>* node)
 	_readSval(node, type, value);
 
 	if (type != L"int")
-		throw std::exception("Invalid value type for script version");
+		throw XScript::Exception("Invalid value type for script version");
 
 	_version = XScript::Utils::toInt(value);
 	return true;
@@ -502,7 +502,7 @@ bool ScriptRead::_readEngine(rapidxml::xml_node<wchar_t>* node)
 	_readSval(node, type, value);
 
 	if (type != L"int")
-		throw std::exception("Invalid value type for script engine");
+		throw XScript::Exception("Invalid value type for script engine");
 
 	_engine = XScript::Utils::toInt(value);
 	return true;
@@ -539,13 +539,13 @@ bool ScriptRead::_readCode(rapidxml::xml_node<wchar_t>* node)
 
 	if (type == L"array")
 	{
-		unsigned int commands = XScript::Utils::toInt(value);
+		(void)XScript::Utils::toInt(value); // validates the attribute
 		for (rapidxml::xml_node<wchar_t>* n = node->first_node(); n; n = n->next_sibling())
 		{
 			if (std::wstring(n->name()) == L"sval")
 			{
 				if (!_readCommand(n))
-					throw std::exception("Unable to read command");
+					throw XScript::Exception("Unable to read command");
 			}
 		}
 	}
@@ -608,7 +608,7 @@ std::wstring _convertOperator(Operators oper)
 		return L" ^ ";
 	}
 
-	throw std::exception(Utils::ws2s(Utils::CombineStrings(L"Unknown operator value '", std::to_wstring(static_cast<int>(oper)), L"'")).c_str());
+	throw XScript::Exception(Utils::ws2s(Utils::CombineStrings(L"Unknown operator value '", std::to_wstring(static_cast<int>(oper)), L"'")).c_str());
 }
 
 bool ScriptRead::_readCommand(rapidxml::xml_node<wchar_t>* node)
@@ -628,7 +628,7 @@ bool ScriptRead::_readCommand(rapidxml::xml_node<wchar_t>* node)
 		std::vector<std::wstring> infixExpression;
 		int extraArgs = 0;
 
-		unsigned int items = XScript::Utils::toInt(value);
+		(void)XScript::Utils::toInt(value); // validates the attribute
 		for (rapidxml::xml_node<wchar_t>* n = node->first_node(); n; n = n->next_sibling())
 		{
 			std::wstring type, value;
@@ -655,7 +655,7 @@ bool ScriptRead::_readCommand(rapidxml::xml_node<wchar_t>* node)
 					{
 						const Function* funcData = _pData->getFunction(commandID);
 						if (!funcData || funcData->name.empty())
-							throw std::exception(Utils::ws2s(Utils::CombineStrings(L"Unable to find command '", value, L"'")).c_str());
+							throw XScript::Exception(Utils::ws2s(Utils::CombineStrings(L"Unable to find command '", value, L"'")).c_str());
 
 						_commands.push_back({});
 						currentFunction = &_commands.back();
@@ -729,7 +729,7 @@ bool ScriptRead::_readCommand(rapidxml::xml_node<wchar_t>* node)
 					if (currentFunction->data->undefinedCount)
 					{
 						if (type != L"int")
-							throw std::exception(Utils::ws2s(Utils::CombineStrings(L"Invalid sval '", type, L"' for command")).c_str());
+							throw XScript::Exception(Utils::ws2s(Utils::CombineStrings(L"Invalid sval '", type, L"' for command")).c_str());
 
 						if (!extraArgs)
 							extraArgs = XScript::Utils::toInt(value);
@@ -737,7 +737,7 @@ bool ScriptRead::_readCommand(rapidxml::xml_node<wchar_t>* node)
 							argType = XScript::Utils::toInt(value);
 						continue;
 					}
-					throw std::exception(Utils::ws2s(Utils::CombineStrings(L"Invalid argument entries for command '", currentFunction->data->name, L"'")).c_str());
+					throw XScript::Exception(Utils::ws2s(Utils::CombineStrings(L"Invalid argument entries for command '", currentFunction->data->name, L"'")).c_str());
 				}
 
 				std::wstring strArg = currentFunction->data->order[currentArg];
@@ -751,7 +751,7 @@ bool ScriptRead::_readCommand(rapidxml::xml_node<wchar_t>* node)
 					if (pd == ParDef::CallName)
 					{
 						if(type != L"string")
-							throw std::exception(Utils::ws2s(Utils::CombineStrings(L"Invalid sval '", type, L"' for callname pardef, Expected 'string'")).c_str());
+							throw XScript::Exception(Utils::ws2s(Utils::CombineStrings(L"Invalid sval '", type, L"' for callname pardef, Expected 'string'")).c_str());
 
 						if (currentFunction->arguments.size() <= a)
 							currentFunction->arguments.resize(a + 1);
@@ -762,7 +762,7 @@ bool ScriptRead::_readCommand(rapidxml::xml_node<wchar_t>* node)
 					else if (pd == ParDef::LabelDef)
 					{
 						if (type != L"string")
-							throw std::exception(Utils::ws2s(Utils::CombineStrings(L"Invalid sval '", type, L"' for labeldef pardef, Expected 'string'")).c_str());
+							throw XScript::Exception(Utils::ws2s(Utils::CombineStrings(L"Invalid sval '", type, L"' for labeldef pardef, Expected 'string'")).c_str());
 
 						if (currentFunction->arguments.size() <= a)
 							currentFunction->arguments.resize(a + 1);
@@ -773,7 +773,7 @@ bool ScriptRead::_readCommand(rapidxml::xml_node<wchar_t>* node)
 					else if (pd == ParDef::Label)
 					{
 						if (type != L"int")
-							throw std::exception(Utils::ws2s(Utils::CombineStrings(L"Invalid sval '", type, L"' for label command")).c_str());
+							throw XScript::Exception(Utils::ws2s(Utils::CombineStrings(L"Invalid sval '", type, L"' for label command")).c_str());
 
 						if (currentFunction->arguments.size() <= a)
 							currentFunction->arguments.resize(a + 1);
@@ -784,7 +784,7 @@ bool ScriptRead::_readCommand(rapidxml::xml_node<wchar_t>* node)
 				}
 
 				if (type != L"int")
-					throw std::exception(Utils::ws2s(Utils::CombineStrings(L"Invalid sval '", type, L"' for command")).c_str());
+					throw XScript::Exception(Utils::ws2s(Utils::CombineStrings(L"Invalid sval '", type, L"' for command")).c_str());
 
 				if (strArg.substr(0, 3) == L"Arg")
 					argType = XScript::Utils::toInt(value);
@@ -808,7 +808,7 @@ bool ScriptRead::_readCommand(rapidxml::xml_node<wchar_t>* node)
 						++currentArg;
 						continue;
 					}
-					throw std::exception(Utils::ws2s(Utils::CombineStrings(L"Invalid argument entries for command '", currentFunction->data->name, L"'")).c_str());
+					throw XScript::Exception(Utils::ws2s(Utils::CombineStrings(L"Invalid argument entries for command '", currentFunction->data->name, L"'")).c_str());
 				}
 
 				std::wstring strArg = currentFunction->data->order[currentArg];
@@ -888,7 +888,7 @@ bool ScriptRead::_readArgument(rapidxml::xml_node<wchar_t>* node)
 			}
 		}
 		else
-			throw std::exception(Utils::ws2s(Utils::CombineStrings(L"Invalid sval argument array size '", value, L"'")).c_str());
+			throw XScript::Exception(Utils::ws2s(Utils::CombineStrings(L"Invalid sval argument array size '", value, L"'")).c_str());
 	}
 	return true;
 }

@@ -14,6 +14,7 @@
 #include <algorithm>
 #include <iostream>
 #include <fstream>
+#include "XScriptCompat.h"
 
 // Project framework
 #include "framework.h"

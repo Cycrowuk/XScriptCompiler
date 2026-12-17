@@ -163,7 +163,7 @@ const Function* CScriptData::findBestGlobalFunction(const std::wstring& function
 		{
 			if (!args) return 0;
 			int score = 0;
-			int checkCount = min(static_cast<int>(args->count()), static_cast<int>(f->arguments.size()));
+			int checkCount = (std::min)(static_cast<int>(args->count()), static_cast<int>(f->arguments.size()));
 			for (int ai = 0; ai < checkCount; ai++)
 			{
 				const BaseParse* arg = args->get(ai);
@@ -291,7 +291,7 @@ const Function* CScriptData::findBestObjectFunction(const std::wstring& function
 		{
 			if (!args) return 0;
 			int score = 0;
-			int checkCount = min(static_cast<int>(args->count()), static_cast<int>(f->arguments.size()));
+			int checkCount = (std::min)(static_cast<int>(args->count()), static_cast<int>(f->arguments.size()));
 			for (int ai = 0; ai < checkCount; ai++)
 			{
 				const BaseParse* arg = args->get(ai);
@@ -836,7 +836,7 @@ std::wstring ReadWideString(std::ifstream& in, unsigned int size)
 
 bool CScriptData::saveData(const std::wstring& filename)
 {
-	std::ofstream outfile(filename, std::ios::out | std::ios::binary);
+	std::ofstream outfile(XS_PATH(filename), std::ios::out | std::ios::binary);
 	if (!outfile || !outfile.is_open())
 		return false;
 
@@ -1470,7 +1470,7 @@ bool CScriptData::saveData(const std::wstring& filename)
 
 bool CScriptData::loadBinaryData(const std::wstring& filename)
 {
-	std::ifstream infile(filename, std::ios::binary);
+	std::ifstream infile(XS_PATH(filename), std::ios::binary);
 	if (!infile || !infile.is_open())
 		return false;
 

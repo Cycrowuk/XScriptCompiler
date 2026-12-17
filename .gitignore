@@ -14,3 +14,5 @@
 /XScript/x64
 *.bak
 *.user
+/build/
+/XScriptCompiler

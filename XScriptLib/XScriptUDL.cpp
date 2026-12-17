@@ -14,7 +14,7 @@ XScriptUDL::XScriptUDL(CScriptData* data) : _pData(data)
 
 bool XScriptUDL::writeUDL(const std::wstring& file)
 {
-	std::ofstream out(file);
+	std::ofstream out(XS_PATH(file));
 	if (out.bad())
 		return false;
 
@@ -124,7 +124,7 @@ bool XScriptUDL::writeUDL(const std::wstring& file)
 
 bool XScriptUDL::writeAutoComplete(const std::wstring& file)
 {
-	std::ofstream out(file);
+	std::ofstream out(XS_PATH(file));
 	if (out.bad())
 		return false;
 

@@ -18,6 +18,28 @@ XScript Compiler translates human-readable XScript source files (`.xs`) into the
 
 ---
 
+## Building on Linux / macOS
+
+The compiler builds with GCC or Clang (C++17). You need zlib and RapidXML 1.13:
+
+```bash
+sudo apt install g++ make zlib1g-dev librapidxml-dev   # Debian / Ubuntu
+make                       # produces ./XScriptCompiler
+# or
+cmake -S . -B build && cmake --build build -j
+```
+
+If RapidXML is somewhere else, pass the directory that **contains** the `rapidxml` folder: `make RAPIDXML_DIR=/path/to/include`. `make DEBUG=1` builds with debug info, `make install PREFIX=/usr/local` installs the binary.
+
+Differences from the Windows build:
+
+- `--gamedir` / `--gamemod` are not available. They need the game archive reader (libspk), which only exists as a Windows library. Extract the game's data files into a `Data` folder instead, or build the `.dat` on Windows and copy it over. `.dat` files are identical on both platforms and can be shared.
+- `.pck` files are read and written with zlib (standard gzip).
+- Paths may use `\` or `/`; file lookups are case sensitive on Linux (except script scanning, which matches `*.xs`, `*.xml` and `*.pck` case-insensitively).
+- Text files are read and written as UTF-8.
+
+---
+
 ## Usage
 
 ```

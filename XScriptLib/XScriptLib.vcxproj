@@ -230,6 +230,7 @@
     <ClInclude Include="ParseString.h" />
     <ClInclude Include="ParseSymbol.h" />
     <ClInclude Include="ParseVariable.h" />
+    <ClInclude Include="XScriptCompat.h" />
     <ClInclude Include="pch.h" />
     <ClInclude Include="ScriptDataReader.h" />
     <ClInclude Include="ScriptRead.h" />

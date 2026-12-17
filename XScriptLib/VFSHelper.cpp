@@ -1,14 +1,21 @@
-// VFSHelper.cpp — VirtualFileSystem wrapper
-// Include only what we actually need from libspk, not the full spk.h umbrella.
-// spk.h pulls in Packages.h which references unrar — we don't need that.
-
 #include "pch.h"
+#include "VFSHelper.h"
+#include <set>
+
+#if XSCRIPT_HAS_VFS
 #include "File.h"
 #include "File_IO.h"
 #include "CatFile.h"
 #include "VirtualFileSystem.h"
-#include "VFSHelper.h"
-#include <set>
+#else
+#include <zlib.h>
+#endif
+
+#if XSCRIPT_HAS_VFS
+// VFSHelper.cpp — VirtualFileSystem wrapper
+// Include only what we actually need from libspk, not the full spk.h umbrella.
+// spk.h pulls in Packages.h which references unrar — we don't need that.
+
 
 static SPK::CVirtualFileSystem* s_vfs = nullptr;
 static std::set<int> s_loadedTextPages; // track which text pages have been loaded
@@ -95,13 +102,78 @@ bool VFSHelper_TextExists(int lang, int page, int id)
 	return s_vfs->textExists(lang, page, id);
 }
 
+#else // !XSCRIPT_HAS_VFS ------------------------------------------------------------------
+// No game archive access: --gamedir/--gamemod are unavailable and text lookups find nothing.
+// PCK (gzip) reading and writing is done with zlib instead of libspk.
+
+static VFSLogCallback s_vfsLog;
+void VFSHelper_SetLogCallback(VFSLogCallback cb) { s_vfsLog = cb; }
+void VFSHelper_SetTempDir(const wchar_t*) {}
+void VFSHelper_SetDir(const wchar_t*, const wchar_t*) {}
+void VFSHelper_SetAddon(const wchar_t*) {}
+bool VFSHelper_IsLoaded() { return false; }
+std::wstring VFSHelper_ExtractFile(const wchar_t*, const wchar_t*) { return L""; }
+std::wstring VFSHelper_FindText(int, int, int) { return L""; }
+bool VFSHelper_TextExists(int, int, int) { return false; }
+
+// gzip data -> newly allocated buffer (delete[]), NULL on failure
+static unsigned char* UnPCKData(unsigned char* data, size_t size, size_t* outSize)
+{
+	*outSize = 0;
+	z_stream zs;
+	std::memset(&zs, 0, sizeof(zs));
+	if (inflateInit2(&zs, 15 + 16) != Z_OK) return nullptr; // gzip header
+	std::vector<unsigned char> out;
+	unsigned char chunk[16384];
+	zs.next_in = data;
+	zs.avail_in = static_cast<uInt>(size);
+	int rc;
+	do
+	{
+		zs.next_out = chunk;
+		zs.avail_out = sizeof(chunk);
+		rc = inflate(&zs, Z_NO_FLUSH);
+		if (rc != Z_OK && rc != Z_STREAM_END) { inflateEnd(&zs); return nullptr; }
+		out.insert(out.end(), chunk, chunk + (sizeof(chunk) - zs.avail_out));
+	} while (rc != Z_STREAM_END && zs.avail_in > 0);
+	inflateEnd(&zs);
+	if (rc != Z_STREAM_END || out.empty()) return nullptr;
+
+	unsigned char* result = new unsigned char[out.size()];
+	std::memcpy(result, out.data(), out.size());
+	*outSize = out.size();
+	return result;
+}
+
+// raw data -> newly allocated gzip buffer (delete[]), NULL on failure
+static unsigned char* PCKData(unsigned char* data, size_t size, size_t* outSize, bool)
+{
+	*outSize = 0;
+	z_stream zs;
+	std::memset(&zs, 0, sizeof(zs));
+	if (deflateInit2(&zs, Z_BEST_COMPRESSION, Z_DEFLATED, 15 + 16, 8, Z_DEFAULT_STRATEGY) != Z_OK) return nullptr;
+	uLong bound = deflateBound(&zs, static_cast<uLong>(size));
+	unsigned char* result = new unsigned char[bound];
+	zs.next_in = data;
+	zs.avail_in = static_cast<uInt>(size);
+	zs.next_out = result;
+	zs.avail_out = static_cast<uInt>(bound);
+	int rc = deflate(&zs, Z_FINISH);
+	if (rc != Z_STREAM_END) { deflateEnd(&zs); delete[] result; return nullptr; }
+	*outSize = zs.total_out;
+	deflateEnd(&zs);
+	return result;
+}
+
+#endif // XSCRIPT_HAS_VFS
+
 bool VFSHelper_ReadFile(const wchar_t* path, std::vector<wchar_t>& outBuffer)
 {
 	// Read the raw bytes and detect PCK by content (PCK files are gzip, magic 1F 8B)
 	// rather than by file extension, so relative paths / odd names can't defeat it.
 	std::vector<unsigned char> raw;
 	{
-		std::ifstream in(std::wstring(path), std::ios::binary | std::ios::ate);
+		std::ifstream in(XS_PATH(std::wstring(path)), std::ios::binary | std::ios::ate);
 		if (!in.is_open()) return false;
 		std::streamsize sz = in.tellg();
 		if (sz <= 0) return false;
@@ -146,7 +218,7 @@ bool VFSHelper_ReadFile(const wchar_t* path, std::vector<wchar_t>& outBuffer)
 			for (size_t k = 1; k < n; k++)
 				cp = (cp << 6) | (unpacked[i + k] & 0x3F);
 			i += n;
-			if (cp > 0xFFFF) // surrogate pair (wchar_t is 16-bit on Windows)
+			if (cp > 0xFFFF && sizeof(wchar_t) == 2) // surrogate pair (wchar_t is 16-bit on Windows)
 			{
 				cp -= 0x10000;
 				outBuffer.push_back(static_cast<wchar_t>(0xD800 + (cp >> 10)));
@@ -161,7 +233,7 @@ bool VFSHelper_ReadFile(const wchar_t* path, std::vector<wchar_t>& outBuffer)
 	else
 	{
 		// Plain XML — read as wide string via standard stream
-		std::wifstream in(path);
+		WIFSTREAM_OPEN(in, path);
 		if (!in) return false;
 		outBuffer.assign(std::istreambuf_iterator<wchar_t>(in), std::istreambuf_iterator<wchar_t>());
 		outBuffer.push_back(L'\0');
@@ -180,7 +252,7 @@ bool VFSHelper_CompressPck(const wchar_t* path)
 
 	std::vector<unsigned char> raw;
 	{
-		std::ifstream in(p, std::ios::binary | std::ios::ate);
+		std::ifstream in(XS_PATH(p), std::ios::binary | std::ios::ate);
 		if (!in.is_open()) return false;
 		std::streamsize sz = in.tellg();
 		if (sz <= 0) return false;
@@ -199,7 +271,7 @@ bool VFSHelper_CompressPck(const wchar_t* path)
 
 	bool ok = false;
 	{
-		std::ofstream out(p, std::ios::binary | std::ios::trunc);
+		std::ofstream out(XS_PATH(p), std::ios::binary | std::ios::trunc);
 		if (out.is_open())
 		{
 			out.write(reinterpret_cast<const char*>(data), static_cast<std::streamsize>(newSize));

@@ -20,9 +20,7 @@
 #include <iomanip>
 #include <fstream>
 #include <set>
-#ifdef _WIN32
-#include <io.h>
-#endif
+#include "XScriptCompat.h"
 
 #include "rapidxml_include.h"
 
@@ -515,6 +513,8 @@ bool compileScriptFile(const std::wstring& filename, const std::wstring& out)
 	parser.addCurrentFile(filename);
 	{
 		WIFSTREAM_OPEN(infile, filename);
+		if (!infile.is_open())
+			throw XScript::Exception(Utils::ws2s(Utils::CombineStrings(L"Unable to open script file: ", filename)).c_str());
 		std::wstring line;
 		int iLine = 0;
 		while (std::getline(infile, line))
@@ -587,6 +587,8 @@ bool compileScriptFile(const std::wstring& filename, const std::wstring& out, co
 	parser.addCurrentFile(filename);
 	{
 		WIFSTREAM_OPEN(infile, filename);
+		if (!infile.is_open())
+			throw XScript::Exception(Utils::ws2s(Utils::CombineStrings(L"Unable to open script file: ", filename)).c_str());
 		std::wstring line;
 		int iLine = 0;
 		while (std::getline(infile, line))

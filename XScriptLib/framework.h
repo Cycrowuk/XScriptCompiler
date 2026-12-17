@@ -272,7 +272,7 @@ struct FunctionArgument
 };
 struct Function
 {
-	struct Function() : id(0), returnArgument(0), returnValueType(RetVarType::None), allowNull(false), undefinedCount(false), allowNullObject(false) {}
+	Function() : id(0), returnArgument(0), returnValueType(RetVarType::None), allowNull(false), undefinedCount(false), allowNullObject(false) {}
 	std::wstring name;
 	std::wstring description;
 	std::wstring example;

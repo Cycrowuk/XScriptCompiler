@@ -7,7 +7,7 @@
 #include "VFSHelper.h"
 
 #include <sstream>
-#include <io.h>
+#include "XScriptCompat.h"
 
 using namespace XScript;
 
@@ -55,7 +55,7 @@ ScriptDataReader::ScriptDataReader(CScriptData* data) : _pData(data)
 bool ScriptDataReader::readData(const std::wstring& filename)
 {
 	if (!_pData)
-		throw std::exception("XML Read Error, invalid data input");
+		throw XScript::Exception("XML Read Error, invalid data input");
 
 	_pData->resetData();
 
@@ -64,9 +64,9 @@ bool ScriptDataReader::readData(const std::wstring& filename)
 	_pData->_pardefData.resize(100);
 	_pData->_functionData.resize(4000);
 
-	std::wifstream inFile(filename);
+	WIFSTREAM_OPEN(inFile, filename);
 	if (!inFile.good())
-		throw std::exception(Utils::ws2s(Utils::CombineStrings(L"XML Read Error, unable to read file: ", filename)).c_str());
+		throw XScript::Exception(Utils::ws2s(Utils::CombineStrings(L"XML Read Error, unable to read file: ", filename)).c_str());
 
 	std::vector<wchar_t>* buffer = new std::vector<wchar_t>((std::istreambuf_iterator<wchar_t>(inFile)), std::istreambuf_iterator<wchar_t>());
 	buffer->push_back('\0');
@@ -80,7 +80,7 @@ bool ScriptDataReader::readData(const std::wstring& filename)
 	{
 		delete buffer;
 		delete doc;
-		throw std::exception("XML Read Error, unable to find root node <XScript>");
+		throw XScript::Exception("XML Read Error, unable to find root node <XScript>");
 	}
 
 	// read the game data
@@ -257,20 +257,20 @@ void ScriptDataReader::_readDataTypes(rapidxml::xml_node<wchar_t>* root_node)
 					else if (name == L"prefix")
 						data.prefix = value;
 				}
-				catch(std::exception)
+				catch (const std::exception&)
 				{
 					if(name == L"id")
-						throw std::exception(Utils::ws2s(Utils::CombineStrings(L"XML Read Error, DataTypes, Invalid datatype id value, '", value, L"'")).c_str());
+						throw XScript::Exception(Utils::ws2s(Utils::CombineStrings(L"XML Read Error, DataTypes, Invalid datatype id value, '", value, L"'")).c_str());
 					else
-						throw std::exception(Utils::ws2s(Utils::CombineStrings(L"XML Read Error, DataTypes, Invalid datatype value for: ", name, L" = '", value, L"'")).c_str());
+						throw XScript::Exception(Utils::ws2s(Utils::CombineStrings(L"XML Read Error, DataTypes, Invalid datatype value for: ", name, L" = '", value, L"'")).c_str());
 				}
 			}
 
 			// check for errors
 			if (data.id == DataTypes::Invalid)
-				throw std::exception(Utils::ws2s(L"XML Read Error, DataTypes, Invalid datatype id value, missing?").c_str());
+				throw XScript::Exception(Utils::ws2s(L"XML Read Error, DataTypes, Invalid datatype id value, missing?").c_str());
 			else if (_pData->_dataTypesData.find(static_cast<unsigned int>(data.id)) != _pData->_dataTypesData.end())
-				throw std::exception(Utils::ws2s(Utils::CombineStrings(L"XML Read Error, DataTypes, Duplicate datatype id value found '", std::to_wstring(static_cast<int>(data.id)), L"'")).c_str());
+				throw XScript::Exception(Utils::ws2s(Utils::CombineStrings(L"XML Read Error, DataTypes, Duplicate datatype id value found '", std::to_wstring(static_cast<int>(data.id)), L"'")).c_str());
 
 			if (data.name.empty())
 				data.name = data.code;
@@ -317,9 +317,9 @@ void ScriptDataReader::_readParDefs(rapidxml::xml_node<wchar_t>* root_node)
 					data.name = value;
 			}
 			if (data.id == ParDef::Unknown)
-				throw std::exception(Utils::ws2s(L"XML Read Error, ParDefs, Invalid ParDef id").c_str());
+				throw XScript::Exception(Utils::ws2s(L"XML Read Error, ParDefs, Invalid ParDef id").c_str());
 			else if(data.code.empty())
-				throw std::exception(Utils::ws2s(Utils::CombineStrings(L"XML Read Error, ParDefs, Code entry missing, id=", std::to_wstring(static_cast<int>(data.id)))).c_str());
+				throw XScript::Exception(Utils::ws2s(Utils::CombineStrings(L"XML Read Error, ParDefs, Code entry missing, id=", std::to_wstring(static_cast<int>(data.id)))).c_str());
 			else
 			{
 				_checkConstant(data.code, L"ParDefs");
@@ -401,10 +401,10 @@ void ScriptDataReader::_readConstants(rapidxml::xml_node<wchar_t>* root_node)
 				}
 
 				if(code.empty())
-					throw std::exception(Utils::ws2s(L"XML Read Error, Constants, missing code entry for constant group").c_str());
+					throw XScript::Exception(Utils::ws2s(L"XML Read Error, Constants, missing code entry for constant group").c_str());
 
 				if(_pData->_constantGroups.find(code) != _pData->_constantGroups.end())
-					throw std::exception(Utils::ws2s(Utils::CombineStrings(L"XML Read Error, Constants, Duplicate constant group found '", code, L"'")).c_str());
+					throw XScript::Exception(Utils::ws2s(Utils::CombineStrings(L"XML Read Error, Constants, Duplicate constant group found '", code, L"'")).c_str());
 
 				_pData->_constantGroups[code] = { code, desc, ns };
 				ConstGroup* group = &_pData->_constantGroups[code];
@@ -437,9 +437,9 @@ void ScriptDataReader::_readConstant(rapidxml::xml_node<wchar_t>* root_node, Con
 	}
 
 	if (id.empty())
-		throw std::exception(Utils::ws2s(L"XML Read Error, Constants, Missing id entry").c_str());
+		throw XScript::Exception(Utils::ws2s(L"XML Read Error, Constants, Missing id entry").c_str());
 	else if (code.empty())
-		throw std::exception(Utils::ws2s(Utils::CombineStrings(L"XML Read Error, Constants, Missing code entry, id=", id)).c_str());
+		throw XScript::Exception(Utils::ws2s(Utils::CombineStrings(L"XML Read Error, Constants, Missing code entry, id=", id)).c_str());
 	else
 	{
 		if (group && group->ns)
@@ -447,7 +447,7 @@ void ScriptDataReader::_readConstant(rapidxml::xml_node<wchar_t>* root_node, Con
 			_checkConstant(code, L"Constants", false);
 			auto& map = _pData->_constantNamespaces[group->name];
 			if (map.find(code) != map.end())
-				throw std::exception(Utils::ws2s(Utils::CombineStrings(L"XML Read Error, Constant Duplicate constant found '", code, L"' for namespace: ", group->name)).c_str());
+				throw XScript::Exception(Utils::ws2s(Utils::CombineStrings(L"XML Read Error, Constant Duplicate constant found '", code, L"' for namespace: ", group->name)).c_str());
 			map[code] = { DataTypes::Constant, code, static_cast<unsigned int>(stoi(id)), group, _convertDataType(type, Utils::CombineStrings(L"Constant: ", id)) };
 
 			if (!global.empty())
@@ -502,7 +502,7 @@ void ScriptDataReader::_readFunctions(rapidxml::xml_node<wchar_t>* root_node)
 			}
 
 			if (id.empty())
-				throw std::exception(Utils::ws2s(L"XML Read Error, Function, missing id entry").c_str());
+				throw XScript::Exception(Utils::ws2s(L"XML Read Error, Function, missing id entry").c_str());
 			else
 			{
 				unsigned int iID = static_cast<unsigned int>(XScript::Utils::toInt(id));
@@ -512,15 +512,15 @@ void ScriptDataReader::_readFunctions(rapidxml::xml_node<wchar_t>* root_node)
 				if (allowKeyword)
 				{
 					if (_pData->_constData.find(code) != _pData->_constData.end())
-						throw std::exception(Utils::ws2s(Utils::CombineStrings(L"XML Read Error, Functions, Keyword matches existing constant '", code, L"'")).c_str());
+						throw XScript::Exception(Utils::ws2s(Utils::CombineStrings(L"XML Read Error, Functions, Keyword matches existing constant '", code, L"'")).c_str());
 					if (_pData->_specialKeywords.find(code) != _pData->_specialKeywords.end())
-						throw std::exception(Utils::ws2s(Utils::CombineStrings(L"XML Read Error, Functions, Duplicate keyword found '", code, L"'")).c_str());
+						throw XScript::Exception(Utils::ws2s(Utils::CombineStrings(L"XML Read Error, Functions, Duplicate keyword found '", code, L"'")).c_str());
 
 					_pData->_specialKeywords[code] = iID;
 				}
 
 				if (!_pData->_functionData[iID].name.empty())
-					throw std::exception(Utils::ws2s(Utils::CombineStrings(L"XML Read Error, Functions, Duplicate command entry found ", id, L" '", code, L"'")).c_str());
+					throw XScript::Exception(Utils::ws2s(Utils::CombineStrings(L"XML Read Error, Functions, Duplicate command entry found ", id, L" '", code, L"'")).c_str());
 
 				_pData->_functionData[iID].name = code;
 				_pData->_functionData[iID].id = iID;
@@ -556,7 +556,7 @@ void ScriptDataReader::_readFunctions(rapidxml::xml_node<wchar_t>* root_node)
 					else if (specialType == L"setdoublearray")
 						_pData->_specialFunctions[SpecialFunction::SetArrayDouble] = iID;
 					else
-						throw std::exception(Utils::ws2s(Utils::CombineStrings(L"XML Read Error, Functions, unknown special type '", specialType, L"'")).c_str());
+						throw XScript::Exception(Utils::ws2s(Utils::CombineStrings(L"XML Read Error, Functions, unknown special type '", specialType, L"'")).c_str());
 				}
 
 				rapidxml::xml_node<wchar_t>* example_node = childNode->first_node(L"Example");
@@ -648,7 +648,7 @@ void ScriptDataReader::_readFunctions(rapidxml::xml_node<wchar_t>* root_node)
 							}
 
 							if (pardef.empty())
-								throw std::exception(Utils::ws2s(Utils::CombineStrings(L"XML Read Error, Functions, missing pardef value for argument ", std::to_wstring(_pData->_functionData[iID].arguments.size()), L" - Function: ", _pData->_functionData[iID].name)).c_str());
+								throw XScript::Exception(Utils::ws2s(Utils::CombineStrings(L"XML Read Error, Functions, missing pardef value for argument ", std::to_wstring(_pData->_functionData[iID].arguments.size()), L" - Function: ", _pData->_functionData[iID].name)).c_str());
 							else
 							{
 								ConstGroup* constGroup = NULL;
@@ -658,12 +658,12 @@ void ScriptDataReader::_readFunctions(rapidxml::xml_node<wchar_t>* root_node)
 									if (fItr != _pData->_constantGroups.end())
 										constGroup = &fItr->second;
 									else
-										throw std::exception(Utils::ws2s(Utils::CombineStrings(L"XML Read Error, Functions, invalid constant group '", constantGroup, L"' for argument ", std::to_wstring(_pData->_functionData[iID].arguments.size()), L" - Function: ", _pData->_functionData[iID].name)).c_str());
+										throw XScript::Exception(Utils::ws2s(Utils::CombineStrings(L"XML Read Error, Functions, invalid constant group '", constantGroup, L"' for argument ", std::to_wstring(_pData->_functionData[iID].arguments.size()), L" - Function: ", _pData->_functionData[iID].name)).c_str());
 								}
 
 								ParDef pd = _convertParDef(pardef);
 								if(pd == ParDef::Unknown)
-									throw std::exception(Utils::ws2s(Utils::CombineStrings(L"XML Read Error, Functions, invalid pardef '", pardef, L"' for argument ", std::to_wstring(_pData->_functionData[iID].arguments.size()), L" - Function: ", _pData->_functionData[iID].name)).c_str());
+									throw XScript::Exception(Utils::ws2s(Utils::CombineStrings(L"XML Read Error, Functions, invalid pardef '", pardef, L"' for argument ", std::to_wstring(_pData->_functionData[iID].arguments.size()), L" - Function: ", _pData->_functionData[iID].name)).c_str());
 
 								_pData->_functionData[iID].arguments.push_back({ pd, pardefDesc, constGroup, scriptCheck });
 								if (isReturnArg)
@@ -691,21 +691,21 @@ void ScriptDataReader::_readFunctions(rapidxml::xml_node<wchar_t>* root_node)
 				if (object == L"true" || hasRefObj)
 				{
 					if(_pData->_objectFunctions.find(code) != _pData->_objectFunctions.end())
-						throw std::exception(Utils::ws2s(Utils::CombineStrings(L"XML Read Error, Functions, duplicate object function name '", code, L"'")).c_str());
+						throw XScript::Exception(Utils::ws2s(Utils::CombineStrings(L"XML Read Error, Functions, duplicate object function name '", code, L"'")).c_str());
 
 					_pData->_objectFunctions[code] = iID;
 					// if they have a nul
 					if (_pData->_functionData[iID].refObjType.find(DataTypes::Null) != _pData->_functionData[iID].refObjType.end())
 					{
 						if (_pData->_globalFunctions.find(code) != _pData->_globalFunctions.end())
-							throw std::exception(Utils::ws2s(Utils::CombineStrings(L"XML Read Error, Functions, duplicate global function name '", code, L"'")).c_str());
+							throw XScript::Exception(Utils::ws2s(Utils::CombineStrings(L"XML Read Error, Functions, duplicate global function name '", code, L"'")).c_str());
 						_pData->_globalFunctions[code] = iID;
 					}
 				}
 				else
 				{
 					if (_pData->_globalFunctions.find(code) != _pData->_globalFunctions.end())
-						throw std::exception(Utils::ws2s(Utils::CombineStrings(L"XML Read Error, Functions, duplicate global function name '", code, L"'")).c_str());
+						throw XScript::Exception(Utils::ws2s(Utils::CombineStrings(L"XML Read Error, Functions, duplicate global function name '", code, L"'")).c_str());
 					_pData->_globalFunctions[code] = iID;
 				}
 
@@ -758,7 +758,7 @@ void ScriptDataReader::_readCommands(rapidxml::xml_node<wchar_t>* root_node, int
 			}
 
 			if (id.empty())
-				throw std::exception(Utils::ws2s(L"XML Read Error, Commands, missing id entry").c_str());
+				throw XScript::Exception(Utils::ws2s(L"XML Read Error, Commands, missing id entry").c_str());
 
 			DataTypes dt = sDT.empty() ? DataTypes::Unknown : _convertDataType(sDT, Utils::CombineStrings(L"Commands: ", id));
 
@@ -799,7 +799,7 @@ void ScriptDataReader::_readCommands(rapidxml::xml_node<wchar_t>* root_node, int
 							}
 						}
 					}
-					catch (std::exception)
+					catch (const std::exception&)
 					{
 
 					}
@@ -890,9 +890,9 @@ void ScriptDataReader::_readRaces(rapidxml::xml_node<wchar_t>* root_node)
 			}
 
 			if (id.empty())
-				throw std::exception(Utils::ws2s(L"XML Read Error, Races, Missing id entry").c_str());
+				throw XScript::Exception(Utils::ws2s(L"XML Read Error, Races, Missing id entry").c_str());
 			else if(code.empty())
-				throw std::exception(Utils::ws2s(Utils::CombineStrings(L"XML Read Error, Races, Missing code entry, id=", id)).c_str());
+				throw XScript::Exception(Utils::ws2s(Utils::CombineStrings(L"XML Read Error, Races, Missing code entry, id=", id)).c_str());
 
 			_checkConstant(code, L"Races");
 
@@ -930,7 +930,7 @@ void ScriptDataReader::_readProperties(rapidxml::xml_node<wchar_t>* root_node)
 					{
 						getter = XScript::Utils::toInt(attr->value());
 					}
-					catch (std::exception)
+					catch (const std::exception&)
 					{
 						getter = 0;
 					}
@@ -941,7 +941,7 @@ void ScriptDataReader::_readProperties(rapidxml::xml_node<wchar_t>* root_node)
 					{
 						setter = XScript::Utils::toInt(attr->value());
 					}
-					catch (std::exception)
+					catch (const std::exception&)
 					{
 						setter = 0;
 					}
@@ -949,9 +949,9 @@ void ScriptDataReader::_readProperties(rapidxml::xml_node<wchar_t>* root_node)
 			}
 
 			if (name.empty())
-				throw std::exception(Utils::ws2s(L"XML Read Error, Properties, Missing name entry").c_str());
+				throw XScript::Exception(Utils::ws2s(L"XML Read Error, Properties, Missing name entry").c_str());
 			if (!getter && !setter)
-				throw std::exception(Utils::ws2s(Utils::CombineStrings(L"XML Read Error, Properties, ", name, L": Invalid setter/getter entry")).c_str());
+				throw XScript::Exception(Utils::ws2s(Utils::CombineStrings(L"XML Read Error, Properties, ", name, L": Invalid setter/getter entry")).c_str());
 
 			_pData->_objectProperties[name] = { getter, setter, desc };
 		}
@@ -1019,14 +1019,14 @@ void ScriptDataReader::_readCustomEntry(rapidxml::xml_node<wchar_t>* root_node, 
 		}
 
 		if (_pData->_constData.find(entry.code) != _pData->_constData.end())
-			throw std::exception(Utils::ws2s(Utils::CombineStrings(L"XML Read Error, Duplicate constant found '", entry.code, L"' - Custom Group: ", customData->name)).c_str());
+			throw XScript::Exception(Utils::ws2s(Utils::CombineStrings(L"XML Read Error, Duplicate constant found '", entry.code, L"' - Custom Group: ", customData->name)).c_str());
 
 		customData->entries[entry.code] = entry;
 		unsigned int keyID = 0;
 		if (customData->isStringData)
 		{
 			if (customData->strLookup.find(entry.strID) != customData->strLookup.end())
-				throw std::exception(Utils::ws2s(Utils::CombineStrings(L"XML Read Error, Duplicate custom entry id found '", entry.strID, L"' - Custom Entry: ", customData->name, L" - ", entry.code)).c_str());
+				throw XScript::Exception(Utils::ws2s(Utils::CombineStrings(L"XML Read Error, Duplicate custom entry id found '", entry.strID, L"' - Custom Entry: ", customData->name, L" - ", entry.code)).c_str());
 
 			keyID = static_cast<unsigned int>(customData->strKeys.size());
 			customData->strKeys.push_back(entry.strID);
@@ -1035,7 +1035,7 @@ void ScriptDataReader::_readCustomEntry(rapidxml::xml_node<wchar_t>* root_node, 
 		else
 		{
 			if (customData->intLookup.find(entry.intID) != customData->intLookup.end())
-				throw std::exception(Utils::ws2s(Utils::CombineStrings(L"XML Read Error, Duplicate custom entry id found '", std::to_wstring(entry.intID), L"' - Custom Entry: ", customData->name, L" - ", entry.code)).c_str());
+				throw XScript::Exception(Utils::ws2s(Utils::CombineStrings(L"XML Read Error, Duplicate custom entry id found '", std::to_wstring(entry.intID), L"' - Custom Entry: ", customData->name, L" - ", entry.code)).c_str());
 
 			keyID = static_cast<unsigned int>(customData->intKeys.size());
 			customData->intKeys.push_back(entry.intID);
@@ -1073,8 +1073,8 @@ DataTypes ScriptDataReader::_convertDataType(const std::wstring& type, const std
 			if (_pData->_dataTypesData.find(num) == _pData->_dataTypesData.end())
 			{
 				if (extraData.empty())
-					throw std::exception(Utils::ws2s(Utils::CombineStrings(L"XML Read Error, Invalid datatype id '", type, L"'")).c_str());
-				throw std::exception(Utils::ws2s(Utils::CombineStrings(L"XML Read Error, Invalid datatype id '", type, L"' (", extraData, L")")).c_str());
+					throw XScript::Exception(Utils::ws2s(Utils::CombineStrings(L"XML Read Error, Invalid datatype id '", type, L"'")).c_str());
+				throw XScript::Exception(Utils::ws2s(Utils::CombineStrings(L"XML Read Error, Invalid datatype id '", type, L"' (", extraData, L")")).c_str());
 			}
 			return static_cast<DataTypes>(num);
 		}
@@ -1085,8 +1085,8 @@ DataTypes ScriptDataReader::_convertDataType(const std::wstring& type, const std
 		return static_cast<DataTypes>(findItr->second);
 
 	if(extraData.empty())
-		throw std::exception(Utils::ws2s(Utils::CombineStrings(L"XML Read Error, Invalid datatype '", type, L"'")).c_str());
-	throw std::exception(Utils::ws2s(Utils::CombineStrings(L"XML Read Error, Invalid datatype '", type, L"' (", extraData, L")")).c_str());
+		throw XScript::Exception(Utils::ws2s(Utils::CombineStrings(L"XML Read Error, Invalid datatype '", type, L"'")).c_str());
+	throw XScript::Exception(Utils::ws2s(Utils::CombineStrings(L"XML Read Error, Invalid datatype '", type, L"' (", extraData, L")")).c_str());
 }
 
 ParDef ScriptDataReader::_convertParDef(const std::wstring& type)
@@ -1145,7 +1145,7 @@ bool ScriptDataReader::_extractTypesFile(const std::wstring& file, std::vector<s
 			return false; // file not in VFS
 	}
 
-	std::wifstream inFile(actualPath);
+	WIFSTREAM_OPEN(inFile, actualPath);
 	if (!inFile.good())
 	{
 		if (!tempFile.empty()) _wremove(tempFile.c_str());
@@ -1186,7 +1186,7 @@ bool ScriptDataReader::_extractTypesFile(const std::wstring& file, std::vector<s
 							textList.resize(count);
 					}
 				}
-				catch (std::exception)
+				catch (const std::exception&)
 				{
 
 				}
@@ -1209,7 +1209,7 @@ bool ScriptDataReader::_extractTypesFile(const std::wstring& file, std::vector<s
 							textList[count] = textid;
 						}
 					}
-					catch (std::exception)
+					catch (const std::exception&)
 					{
 
 					}
@@ -1240,12 +1240,12 @@ void ScriptDataReader::_checkConstant(const std::wstring& str, const std::wstrin
 {
 	// check for invalid 
 	if(str.find_first_not_of(L"abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ1234567890_.") != std::string::npos)
-		throw std::exception(Utils::ws2s(Utils::CombineStrings(L"XML Read Error, ", section, L", Invalid characters found in constant '", str, L"'")).c_str());
+		throw XScript::Exception(Utils::ws2s(Utils::CombineStrings(L"XML Read Error, ", section, L", Invalid characters found in constant '", str, L"'")).c_str());
 
 	if (checkList)
 	{
 		if (_pData->_constData.find(str) != _pData->_constData.end())
-			throw std::exception(Utils::ws2s(Utils::CombineStrings(L"XML Read Error, ", section, L", Duplicate constant found '", str, L"'")).c_str());
+			throw XScript::Exception(Utils::ws2s(Utils::CombineStrings(L"XML Read Error, ", section, L", Duplicate constant found '", str, L"'")).c_str());
 	}
 }
 
