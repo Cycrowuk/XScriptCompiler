@@ -24,10 +24,11 @@ namespace XScript
 	};
 }
 
-// The game archive reader (libspk, cat/dat access for --gamedir/--gamemod) only exists as a
-// Windows static library. Elsewhere (or with XSCRIPT_NO_VFS) the same interface is provided
+// The game archive reader (libspk, cat/dat access for --gamedir/--gamemod) is used on every
+// platform unless XSCRIPT_NO_VFS is defined (Windows: prebuilt libspk; Linux/macOS: libspk built
+// from source with its Makefile.linux). With XSCRIPT_NO_VFS the same interface is provided
 // without it: game data is then read from an extracted Data folder.
-#if defined(_WIN32) && !defined(XSCRIPT_NO_VFS)
+#if !defined(XSCRIPT_NO_VFS)
 #define XSCRIPT_HAS_VFS 1
 #else
 #define XSCRIPT_HAS_VFS 0
@@ -93,6 +94,7 @@ namespace _xscompat
 #define XS_PATH(p) (_xscompat::narrow(p))
 
 inline void OutputDebugString(const wchar_t*) {}
+#define XSCRIPT_HAS_WREMOVE 1
 inline int _wremove(const wchar_t* p) { return std::remove(_xscompat::narrow(std::wstring(p)).c_str()); }
 
 // sprintf_s(buf, fmt, ...) with an array buffer

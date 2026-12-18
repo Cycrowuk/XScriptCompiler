@@ -3,6 +3,9 @@
 #include <set>
 
 #if XSCRIPT_HAS_VFS
+#ifndef _WIN32
+#include "spkcompat.h"   // libspk portability shims (from libspk/src)
+#endif
 #include "File.h"
 #include "File_IO.h"
 #include "CatFile.h"

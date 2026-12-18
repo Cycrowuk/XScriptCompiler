@@ -33,7 +33,15 @@ If RapidXML is somewhere else, pass the directory that **contains** the `rapidxm
 
 Differences from the Windows build:
 
-- `--gamedir` / `--gamemod` are not available. They need the game archive reader (libspk), which only exists as a Windows library. Extract the game's data files into a `Data` folder instead, or build the `.dat` on Windows and copy it over. `.dat` files are identical on both platforms and can be shared.
+- `--gamedir` / `--gamemod` need the game archive reader (libspk). Build it from source by pointing the build at the libspk `src` folder (the one containing `Makefile.linux`):
+
+  ```bash
+  make SPK_DIR=/path/to/libspk/src
+  # or
+  cmake -S . -B build -DXSCRIPT_USE_VFS=ON -DXSCRIPT_SPK_DIR=/path/to/libspk/src && cmake --build build -j
+  ```
+
+  libspk on Linux covers reading game `.cat`/`.dat` archives (including mod archives and `.pck` files inside them). Package creation/installation, zip/rar handling and BOB/BOD model conversion are Windows only and are stubbed out. Without `SPK_DIR` the compiler builds without archive support: `--gamedir` prints a warning and game data is read from a `Data` folder instead. `.dat` files are identical on both platforms and can be shared.
 - `.pck` files are read and written with zlib (standard gzip).
 - Paths may use `\` or `/`; file lookups are case sensitive on Linux (except script scanning, which matches `*.xs`, `*.xml` and `*.pck` case-insensitively).
 - Text files are read and written as UTF-8.

@@ -9,8 +9,14 @@
 # Requirements: g++ or clang++ (C++17), zlib development files (zlib1g-dev / zlib-devel),
 # and RapidXML 1.13 (Debian/Ubuntu: apt install librapidxml-dev).
 #
-# Note: the game archive reader (--gamedir / --gamemod) is part of libspk, which only exists
-# as a Windows library. On Linux the compiler reads game data from an extracted Data folder.
+# Game archive support (--gamedir / --gamemod, .cat/.dat) comes from libspk. Point SPK_DIR at the
+# libspk "src" directory (the one containing Makefile.linux) to build and link it:
+#
+#   make SPK_DIR=../libspk/src
+#
+# Without SPK_DIR the compiler is built without it and reads game data from an extracted
+# Data folder (--gamedir / --gamemod print a warning). zlib (-lz) is then used for .pck files;
+# with SPK_DIR, libspk's bundled zlib is used instead.
 
 CXX      ?= g++
 PREFIX   ?= /usr/local
@@ -23,13 +29,21 @@ $(warning RapidXML not found. Install it (e.g. apt install librapidxml-dev) or p
 endif
 
 override CXXFLAGS += -std=c++17 -Wall -Wno-unknown-pragmas -Wno-sign-compare -Wno-reorder -Wno-switch \
-            -DXSCRIPT_NO_VFS -IXScriptLib $(if $(RAPIDXML_DIR),-I$(RAPIDXML_DIR))
+            -IXScriptLib $(if $(RAPIDXML_DIR),-I$(RAPIDXML_DIR))
+ifdef SPK_DIR
+override CXXFLAGS += -D_USEWIDECHAR -DSPK_NO_X2BC -I$(SPK_DIR)
+SPK_LIB := $(SPK_DIR)/libspk.a
+else
+override CXXFLAGS += -DXSCRIPT_NO_VFS
+endif
 ifdef DEBUG
 override CXXFLAGS += -O0 -g
 else
 override CXXFLAGS += -O2
 endif
+ifndef SPK_DIR
 override LDLIBS += -lz
+endif
 
 LIB_SRC  := $(filter-out XScriptLib/RARStubs.cpp,$(wildcard XScriptLib/*.cpp))
 APP_SRC  := XScript/XScript.cpp
@@ -39,8 +53,13 @@ APP_OBJ  := $(patsubst %.cpp,$(OBJDIR)/%.o,$(APP_SRC))
 
 all: $(TARGET)
 
-$(TARGET): $(APP_OBJ) $(OBJDIR)/libxscript.a
-	$(CXX) $(LDFLAGS) -o $@ $(APP_OBJ) $(OBJDIR)/libxscript.a $(LDLIBS)
+$(TARGET): $(APP_OBJ) $(OBJDIR)/libxscript.a $(SPK_LIB)
+	$(CXX) $(LDFLAGS) -o $@ $(APP_OBJ) $(OBJDIR)/libxscript.a $(SPK_LIB) $(LDLIBS)
+
+ifdef SPK_DIR
+$(SPK_LIB):
+	$(MAKE) -C $(SPK_DIR) -f Makefile.linux
+endif
 
 $(OBJDIR)/libxscript.a: $(LIB_OBJ)
 	$(AR) rcs $@ $^
