@@ -1,5 +1,5 @@
 # XScript Compiler
-### Version 1.1.0
+### Version 1.1.1
 #### X3 Farnham's Legacy Script Compiler
 
 Website: https://www.xpluginmanager.co.uk/xscript/
@@ -15,6 +15,36 @@ XScript Compiler translates human-readable XScript source files (`.xs`) into the
 ## Requirements
 
 - A compiled game data file (`.dat`) — contains all function definitions, constants, and datatypes. Generated from one of the provided XML definition files using the data compiler. Pre-built data files for each supported game are included in the release.
+
+---
+
+## Building on Linux / macOS
+
+The compiler builds with GCC or Clang (C++17). You need zlib and RapidXML 1.13:
+
+```bash
+sudo apt install g++ make zlib1g-dev librapidxml-dev   # Debian / Ubuntu
+make                       # produces ./XScriptCompiler
+# or
+cmake -S . -B build && cmake --build build -j
+```
+
+If RapidXML is somewhere else, pass the directory that **contains** the `rapidxml` folder: `make RAPIDXML_DIR=/path/to/include`. `make DEBUG=1` builds with debug info, `make install PREFIX=/usr/local` installs the binary.
+
+Differences from the Windows build:
+
+- `--gamedir` / `--gamemod` need the game archive reader (libspk). Build it from source by pointing the build at the libspk `src` folder (the one containing `Makefile.linux`):
+
+  ```bash
+  make SPK_DIR=/path/to/libspk/src
+  # or
+  cmake -S . -B build -DXSCRIPT_USE_VFS=ON -DXSCRIPT_SPK_DIR=/path/to/libspk/src && cmake --build build -j
+  ```
+
+  libspk on Linux covers reading game `.cat`/`.dat` archives (including mod archives and `.pck` files inside them). Package creation/installation, zip/rar handling and BOB/BOD model conversion are Windows only and are stubbed out. Without `SPK_DIR` the compiler builds without archive support: `--gamedir` prints a warning and game data is read from a `Data` folder instead. `.dat` files are identical on both platforms and can be shared.
+- `.pck` files are read and written with zlib (standard gzip).
+- Paths may use `\` or `/`; file lookups are case sensitive on Linux (except script scanning, which matches `*.xs`, `*.xml` and `*.pck` case-insensitively).
+- Text files are read and written as UTF-8.
 
 ---
 
@@ -749,4 +779,5 @@ Place the `.dat` file in your workspace root and the extension loads function de
 - **Multi-type and described `main` arguments** — `NUMBER|STRING $x "Description"`, `--multitype first|value`
 - **`race::` namespace, custom-entry namespaces, unused-variable warning and `#pragma warning`**
 - **`--viewdata --data:SECTION`** — print selected sections only; `--verbose` adds script details
+- **Linux / macOS build** — GCC/Clang via `Makefile` or CMake; `--gamedir`/`--gamemod` available when built with libspk (`SPK_DIR`)
 - **VS Code extension** — syntax highlighting, IntelliSense, signature help, hover docs, error squiggles, compile on save, compile-time define command

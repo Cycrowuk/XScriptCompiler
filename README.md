@@ -1,5 +1,5 @@
 # XScript Compiler
-### Version 1.1.0
+### Version 1.1.1
 #### X3 Farnham's Legacy Script Compiler
 
 Website: https://www.xpluginmanager.co.uk/xscript/
@@ -779,4 +779,5 @@ Place the `.dat` file in your workspace root and the extension loads function de
 - **Multi-type and described `main` arguments** — `NUMBER|STRING $x "Description"`, `--multitype first|value`
 - **`race::` namespace, custom-entry namespaces, unused-variable warning and `#pragma warning`**
 - **`--viewdata --data:SECTION`** — print selected sections only; `--verbose` adds script details
+- **Linux / macOS build** — GCC/Clang via `Makefile` or CMake; `--gamedir`/`--gamemod` available when built with libspk (`SPK_DIR`)
 - **VS Code extension** — syntax highlighting, IntelliSense, signature help, hover docs, error squiggles, compile on save, compile-time define command

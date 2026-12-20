@@ -1,3 +1,16 @@
+v1.1.1
+	Linux and macOS support: builds with GCC/Clang using the included Makefile or CMakeLists.txt
+	libspk can be built on Linux (Makefile.linux / CMake) so --gamedir and --gamemod work there (make SPK_DIR=..., or -DXSCRIPT_USE_VFS=ON -DXSCRIPT_SPK_DIR=...)
+	On Linux, .pck files use zlib, paths may use / or \, and text files are read and written as UTF-8
+	Integer literals that are out of range now give the error "Invalid integer 'x', value is out of range" instead of crashing
+	Corrupt or truncated data files and game files are rejected with an error instead of crashing (size limits on strings, counts and ids)
+	Data file layout now uses fixed-size types, so the same .dat is read on every platform (no change to existing .dat files)
+	Fixed: invalid numbers in data files or xml could crash the compiler
+	Fixed: a missing input script compiled "OK" to an empty script; it now reports "Unable to open script file"
+	Fixed: possible buffer overrun when writing long data file names
+	Fixed: Windows build error in VFSHelper.cpp
+	Removed leftover debug code and unused variables; compiler warnings cleaned up
+
 v1.1.0
 	Multi-type main arguments (NUMBER|STRING $x), written as VALUE or the first listed type (--multitype first|value)
 	Parameter descriptions on main arguments (VARTYPE $var "description")

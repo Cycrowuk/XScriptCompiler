@@ -44,7 +44,7 @@
 <!-- ═══════════════════════════════════════════════════════ -->
 
 <div class="xs-hero">
-  <div class="xs-version">Version 1.1.0</div>
+  <div class="xs-version">Version 1.1.1</div>
   <h1>XScript Compiler</h1>
   <p>A modern scripting language and compiler for X3 Farnham's Legacy — write cleaner scripts, catch errors before they reach the game.</p>
   <a href="#download" class="xs-dl-btn">⬇ Download</a>
@@ -159,14 +159,14 @@
 <table class="xs-tbl">
   <thead><tr><th>File</th><th>Description</th></tr></thead>
   <tbody>
-    <tr><td><code>XScriptCompiler-1.1.0.zip</code></td><td>Compiler executable, data builder, and decompiler</td></tr>
+    <tr><td><code>XScriptCompiler-1.1.1.zip</code></td><td>Compiler executable, data builder, and decompiler</td></tr>
     <tr><td><code>x3fl.xml</code></td><td>XScript definition file for X3 Farnham's Legacy — function database, constants, datatypes, namespaces, and macros</td></tr>
     <tr><td><code>default_data.dat</code></td><td>Pre-built binary data file. Use <code>--gamedir</code> to regenerate directly from your game installation.</td></tr>
     <tr><td><code>xscript-x3fl-2.1.0.vsix</code></td><td>VS Code extension v2.1.0 — syntax highlighting, IntelliSense, and compiler integration (MIT licensed)</td></tr>
   </tbody>
 </table>
 
-<p><a href="https://www.xpluginmanager.co.uk/download/xscript-compiler/" class="xs-dl-btn">⬇ Download XScript 1.1.0</a></p>
+<p><a href="https://www.xpluginmanager.co.uk/download/xscript-compiler/" class="xs-dl-btn">⬇ Download XScript 1.1.1</a></p>
 
 
 <!-- ═══════════════════════════════════════════════════════ -->
@@ -781,7 +781,15 @@ XScriptCompiler.exe --builddata x3fl.xml --out default_data.dat
 
 <h2>Version History</h2>
 
-<h3>1.1.0 — Current</h3>
+<h3>1.1.1 — Current</h3>
+<ul>
+  <li><strong>Linux and macOS</strong> — builds with GCC or Clang using the included <code>Makefile</code> or <code>CMakeLists.txt</code>; <code>--gamedir</code> / <code>--gamemod</code> are available when built with libspk (<code>make SPK_DIR=...</code>)</li>
+  <li><strong>Robustness</strong> — out-of-range integer literals give a clear error; corrupt or truncated data files are rejected instead of crashing; the <code>.dat</code> layout uses fixed-size types so the same file works on every platform (existing files are unaffected)</li>
+  <li><strong>Fixes</strong> — invalid numbers in data or xml files could crash the compiler; a missing input script compiled &quot;OK&quot; to an empty script and now reports an error; possible buffer overrun when writing long data file names</li>
+  <li><strong>Cleanup</strong> — leftover debug code and unused variables removed</li>
+</ul>
+
+<h3>1.1.0</h3>
 <ul>
   <li><strong>Multi-type arguments</strong> — <code>NUMBER|STRING $x</code> in <code>main</code>, written as <code>VALUE</code> or the first type via <code>--multitype first|value</code></li>
   <li><strong>Argument descriptions</strong> — <code>VARTYPE $var "description"</code></li>
