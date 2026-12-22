@@ -4890,11 +4890,13 @@ bool CScriptParser::parseLine(size_t linePos, const std::wstring& line)
 						(dynamic_cast<const ParseSymbol*>(_currentDataList.front())->symbol() == SymbolType::StartBlock ||
 						 dynamic_cast<const ParseSymbol*>(_currentDataList.front())->symbol() == SymbolType::EndBlock));
 
+					bool statementDeferred = false;
 					if (!_prePassMode && _inSubDef && !_mainCompleted && !_currentDataList.empty() && !isLoneBlock)
 					{
 						PendingSubAction action;
 						action.statement = _currentDataList;
 						_pendingSubActions.push_back(action);
+						statementDeferred = true;
 					}
 					else
 					{
@@ -4927,7 +4929,10 @@ bool CScriptParser::parseLine(size_t linePos, const std::wstring& line)
 
 					// do any remaining warnings now we have a fully processed list
 					//NOTE: some processing is done while running the command, so we cant check everything until after the commands have been added
-					_checkWarnings(_currentDataList);
+					// A deferred statement has not been run yet (variable types are
+					// recorded when it runs), so it is checked when it is replayed.
+					if (!statementDeferred)
+						_checkWarnings(_currentDataList);
 				}
 
 				// add the processed data so we can remove it later
@@ -5560,6 +5565,19 @@ bool CScriptParser::_runFunction(ParseFunction* function, InlineState inlineStat
 			{
 				Warnings& warn = _addWarning(ParseWarnings::RecursiveFunctionCall, function);
 				warn.data.push_back(function->function());
+			}
+
+			// A call used as an argument or return value, e.g. "return f();" or
+			// "wait(f());", has no target variable yet — generate one to receive
+			// the function's return value, as is done for built-in functions.
+			if (!_prePassMode && !function->returnVariable() && !function->condition() && _isInline(inlineState))
+			{
+				ParseVariable* var = new ParseVariable(function->line(), _makeTempVarName(), nullptr);
+				var->setLinePosition(function->linePos());
+				var->setFile(_currentFile.back());
+				var->setPosition(function->startingPos(), function->endingPos());
+				function->setReturnVariable(var);
+				_createdData.push_back(var);
 			}
 
 			return _expandUserFunctionCall(function, userFuncItr->second);
@@ -8547,6 +8565,7 @@ bool CScriptParser::_parseFunctionDef(std::vector<const BaseParse*>& list)
 						if (!_runDataList(action.statement, true))
 							return false;
 						_currentScript->flushPostRun();
+						_checkWarnings(action.statement);
 					}
 				}
 				_pendingSubActions.clear();

@@ -14,6 +14,8 @@ v1.1.1
 	Fixed: bracketed sub-expressions showed the raw source line instead of ( ) in the script's source text (compiled code was not affected)
 	Fixed: a missing #include file reported "Preprocessor has not been defined" with no position; it now names the file that was tried and points at the #include line. Circular includes get their own message
 	Fixed: a return type written before the function keyword (VARSECTOR function name) gave "Code found outside a function definition block"; the error now explains the type goes after "function"
+	Fixed: false "Variable has not been initialised" warnings for local variables in a user function (function TYPE name()) that is defined before main
+	Fixed: calling a user function as an argument or return value ("return f();", "wait(f());") produced an <Unrecognised Parameter>; the result now goes through a generated variable
 	Fixed: a missing input script compiled "OK" to an empty script; it now reports "Unable to open script file"
 	Fixed: possible buffer overrun when writing long data file names
 	Fixed: Windows build error in VFSHelper.cpp
