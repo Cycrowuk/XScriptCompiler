@@ -166,6 +166,7 @@ namespace XScript {
 			std::vector<const BaseParse*> statement;       // non-empty = "run this statement"
 			ParseVariable* assignTarget = nullptr;         // non-null = "run this direct assignment"
 			const BaseParse* assignValue = nullptr;
+			std::wstring userFunction;                     // the user function this statement belongs to (so "return" inside it can be resolved on replay)
 		};
 		std::vector<PendingSubAction> _pendingSubActions;
 		std::unordered_set<std::wstring> _deferredLabelNames; // tracks label names that have been deferred but not yet written to _currentScript

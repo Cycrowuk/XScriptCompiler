@@ -4940,6 +4940,7 @@ bool CScriptParser::parseLine(size_t linePos, const std::wstring& line)
 					{
 						PendingSubAction action;
 						action.statement = _currentDataList;
+						action.userFunction = _currentUserFunction;
 						_pendingSubActions.push_back(action);
 						statementDeferred = true;
 					}
@@ -8621,7 +8622,13 @@ bool CScriptParser::_parseFunctionDef(std::vector<const BaseParse*>& list)
 					}
 					else
 					{
-						if (!_runDataList(action.statement, true))
+						// the statement was parsed inside a user function; restore that context while it runs
+						// so "return" is turned into a return-value assignment + endsub
+						std::wstring savedUserFunction = _currentUserFunction;
+						_currentUserFunction = action.userFunction;
+						bool ranOk = _runDataList(action.statement, true);
+						_currentUserFunction = savedUserFunction;
+						if (!ranOk)
 							return false;
 						_currentScript->flushPostRun();
 						_checkWarnings(action.statement);

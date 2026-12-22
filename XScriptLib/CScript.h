@@ -21,6 +21,7 @@ namespace XScript
 		unsigned int undefinedArgs = 0;
 		int undefinedStart = -1;
 		bool isPost = false;
+		bool endsWhile = false; // for an "end" command: it closes a while loop
 
 		ScriptFunction() : id(0), function(NULL), retvarID(-1), endBlock(-1), endLine(0), startLine(0), isPost(false)
 		{

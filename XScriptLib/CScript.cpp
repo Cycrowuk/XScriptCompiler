@@ -752,7 +752,8 @@ bool CScript::finalise()
                     }
                     else if (cond->condition() == Conditions::While || cond->condition() == Conditions::WhileNot)
                     {
-                        if (itr->endBlock == -1 && !cond->isBlock())
+                        // a braceless "while (cond) statement;" has no closing end yet (the parser can already have flagged it as a block)
+                        if (itr->endBlock == -1)
                         {
                             const_cast<ParseCondition*>(cond)->setBlock(true);
                             const_cast<ParseCondition*>(cond)->setBlockCount(1, "CScript-while");
@@ -798,7 +799,10 @@ bool CScript::finalise()
     //insert hiddengoto before each else, and at end of a while
     {
         size_t start = 0;
-        std::stack<size_t> inWhile;
+        // every open block (if / while) so each "end" is matched with the block it closes, and the
+        // jump back to the loop start is only added at the end of a while, not at the end of an if inside it
+        struct OpenBlock { bool isWhile; size_t start; };
+        std::vector<OpenBlock> openBlocks;
         auto itr = _functions.begin();
         while (itr != _functions.end())
         {
@@ -815,14 +819,33 @@ bool CScript::finalise()
                         ++itr;
                     }
                     else if (cond->condition() == Conditions::While || cond->condition() == Conditions::WhileNot)
-                        inWhile.push(start);
+                        openBlocks.push_back({ true, start });
+                    else if ((cond->condition() == Conditions::If || cond->condition() == Conditions::IfNot) && cond->isBlock())
+                        openBlocks.push_back({ false, start });
                 }
             }
-            if (!inWhile.empty() && itr->id == _pScriptData->endCommand())
+            // continue jumps back to the start of the nearest enclosing while
+            if (itr->id == _pScriptData->continueCommand())
             {
-                itr = _functions.insert(itr, { _pScriptData->hiddenGotoCommand(), nullptr, -1, -1, static_cast<size_t>(inWhile.top()), static_cast<unsigned int>(start++) });
-                ++itr;
-                inWhile.pop();
+                for (auto bItr = openBlocks.rbegin(); bItr != openBlocks.rend(); ++bItr)
+                {
+                    if (bItr->isWhile)
+                    {
+                        itr->endLine = bItr->start;
+                        break;
+                    }
+                }
+            }
+            if (!openBlocks.empty() && itr->id == _pScriptData->endCommand())
+            {
+                OpenBlock closed = openBlocks.back();
+                openBlocks.pop_back();
+                if (closed.isWhile)
+                {
+                    itr = _functions.insert(itr, { _pScriptData->hiddenGotoCommand(), nullptr, -1, -1, closed.start, static_cast<unsigned int>(start++) });
+                    ++itr;
+                    itr->endsWhile = true;
+                }
             }
 
             if (itr->id != _pScriptData->endCommand())
@@ -840,6 +863,7 @@ bool CScript::finalise()
     }
 
     std::vector<size_t> endPosition;
+    std::vector<bool> endIsWhile; // for each entry in endPosition, whether that block is a while loop
     std::vector<size_t> gotoPosition;
     for (auto itr = _functions.rbegin(); itr != _functions.rend(); itr++)
     {
@@ -847,6 +871,7 @@ bool CScript::finalise()
         if (itr->id == _pScriptData->endCommand())
         {
             endPosition.push_back(lines);
+            endIsWhile.push_back(itr->endsWhile);
             gotoPosition.push_back(lines);
         }
         else if (itr->id == _pScriptData->elseCommand())
@@ -863,7 +888,18 @@ bool CScript::finalise()
             }
         }
         else if (itr->id == _pScriptData->breakCommand())
+        {
+            // break leaves the nearest enclosing while, even when it is inside an if within the loop
             itr->endLine = gotoPosition.back();
+            for (size_t b = endIsWhile.size(); b-- > 0;)
+            {
+                if (endIsWhile[b])
+                {
+                    itr->endLine = endPosition[b];
+                    break;
+                }
+            }
+        }
         else if (itr->id == _pScriptData->hiddenGotoCommand() && itr->endLine == -1)
             itr->endLine = endPosition.back();
         else if (itr->retvarID >= 0 && itr->endBlock == -1 && itr->retvarArgument() && itr->retvarArgument()->type() == ParseType::Condition)
@@ -886,6 +922,7 @@ bool CScript::finalise()
                 {
                     gotoPosition.pop_back();
                     endPosition.pop_back();
+                    endIsWhile.pop_back();
                 }
                 else if (cond->condition() == Conditions::Else)
                     gotoPosition[gotoPosition.size() - 1] = lines;
