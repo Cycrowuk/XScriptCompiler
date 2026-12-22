@@ -1,81 +1,103 @@
-v1.1.1
-	Linux and macOS support: builds with GCC/Clang using the included Makefile or CMakeLists.txt
-	libspk can be built on Linux (Makefile.linux / CMake) so --gamedir and --gamemod work there (make SPK_DIR=..., or -DXSCRIPT_USE_VFS=ON -DXSCRIPT_SPK_DIR=...)
-	On Linux, .pck files use zlib, paths may use / or \, and text files are read and written as UTF-8
-	Integer literals that are out of range now give the error "Invalid integer 'x', value is out of range" instead of crashing
-	Corrupt or truncated data files and game files are rejected with an error instead of crashing (size limits on strings, counts and ids)
-	Data file layout now uses fixed-size types, so the same .dat is read on every platform (no change to existing .dat files)
-	Fixed: invalid numbers in data files or xml could crash the compiler
-	Fixed: calling a command that cannot be used in an if (e.g. input::addContext) directly as an array or table element value, $a["k"] = input::addContext(...), left the value unassigned
-	Fixed: "Missing start of block" error when an if with an array element condition, e.g. if ($table[$key]), was nested inside another if block
-	Fixed: break and continue inside a while loop whose condition is a function call, e.g. while (array::size($a)), reported "required to be in a while loop"
-	Fixed: false "Argument datatype mismatch" warning when a variable set to null ($x = null) was passed to a script call or function
-	Fixed: variables used only inside brackets, e.g. $a + ($b * 60), were wrongly reported as "assigned but never used"
-	Fixed: bracketed sub-expressions showed the raw source line instead of ( ) in the script's source text (compiled code was not affected)
-	Fixed: a missing #include file reported "Preprocessor has not been defined" with no position; it now names the file that was tried and points at the #include line. Circular includes get their own message
-	Fixed: a return type written before the function keyword (VARSECTOR function name) gave "Code found outside a function definition block"; the error now explains the type goes after "function"
-	Fixed: false "Variable has not been initialised" warnings for local variables in a user function (function TYPE name()) that is defined before main
-	Fixed: calling a user function as an argument or return value ("return f();", "wait(f());") produced an <Unrecognised Parameter>; the result now goes through a generated variable
-	Fixed: "else if" lines were indented one level deeper each time in the compiled script's source text, leaving the rest of the script indented too
-	Fixed: a missing input script compiled "OK" to an empty script; it now reports "Unable to open script file"
-	Fixed: possible buffer overrun when writing long data file names
-	Fixed: Windows build error in VFSHelper.cpp
-	Removed leftover debug code and unused variables; compiler warnings cleaned up
+V0.2
+	Added PCK support for compiling/decompiling script files
+	Updated function data id 100-500
 
-v1.1.0
-	Multi-type main arguments (NUMBER|STRING $x), written as VALUE or the first listed type (--multitype first|value)
-	Parameter descriptions on main arguments (VARTYPE $var "description")
-	Built-in race:: namespace (race::Argon)
-	Custom command namespaces: namespace on <CustomEntry> group, namespaceAlias on each <Entry>
-	Warning for variables that are assigned but never read
-	#pragma warning disable|enable|restore, by name, number or all
-	--viewdata --data:SECTION to print selected sections only (repeatable), with section aliases
-	--viewdata --verbose adds return types and arguments to the scripts list; scripts list is sorted
-	foreach (and other macros) accept function and method calls as arguments, evaluated once
-	User function calls can be used as arguments (DeleteArray($sector->getSectorCustomObjects()))
-	Fixed: crash when saving a script that passes a user function call as an argument
-	Fixed: false "Argument datatype mismatch" warning for DATATYPE_* constants passed to datatype arguments
-	Fixed: false invalid datatype warning on variables checked with isDataType(...)
-	Fixed: main arguments written twice in the output xml
-	Fixed: an if (...) { directly followed by foreach lost its if, and the next closing brace closed the wrong block
-	Fixed: a finished braceless "if (x) command;" in one sub could become a block when foreach was used in a later sub
-	Fixed: uninitialised member in ParseFunction and use of freed memory while parsing function calls, which made results vary between builds
-	Fixed: false "Variable has not be initilised" warning for a variable assigned from a command of unknown return type (e.g. data::get) inside a sub and read after gosub
-	Fixed: a function-like #define with an empty body, e.g. #define LOG(msg), now expands to nothing (it was ignored, giving "Unknown function")
-	Fixed: #define and #undef inside a skipped #ifdef / #else block no longer take effect (the #else define was overriding the #ifdef one)
-	Fixed: #define names and macro parameters are only replaced as whole words (LOG no longer matches inside LOGV, a parameter "a" no longer matches inside "count")
-	Fixed: a stray ";" after a statement inside a block (e.g. left by a macro that expands to nothing) is ignored instead of giving "empty expression after assignment"
-	Known: "if (x) foreach(...) { }" without braces around the foreach is not supported, use braces
+v0.3
+	Updated function data id 500-600
+	Added namespaces to constants
+	Improved error messages for loading xml data
+
+v0.4
+	Updated function data id 600-900
+	Added properties
+
+v0.5	Updated all remaining function data
+	Added #define preprocessor
+	Added increment/decrement symbols (++/--)
+	Various compiling fixes
+	Improved variable warnings when using gosubs
+	Added support for Visual Studio Code
+
+v0.6
+	Improved inline while conditions including nested functions
+	Fixed inc/dec commands when used in nested conditions
+	Fixed post increment/decrement when mixed with nested calls
+	Fixed else if nested conditionals
+	Added Preprocessors conditionals, #ifdef, #elseif
+	Added Preprocessor metadata, #DESCRIPTION, #VERSION, #COMMAND
+	Added #include, to include other script files
+	Improved uninitialized variable checks
+
+v0.7
+	Fixed minus operator '-' correctly working as negative integer
+	Fixed nested if with incorrect "end"
+	Added chained assignment expression, ie $x = $y = 1;
+	Added function overloads, allowing multiple functions with the same name but different arguments
+	Added namespace support to functions
+	Added Macro support to data file
+	Added "foreach" macro
+	Added #datatype preprocessor to advise the compiler
+	Added multi-line #define statements using a trailing \
+
+v0.8
+	Fixed writing out labels to work with X-Studio
+	Fixed function overrides for object functions
+	Added main function (most code must be inside functions)
+	Added local-scoped functions
+	Added sub blocks
+	Updated decompiler to decompile to function blocks
+
+v0.9
+	Added --gamedir flag to load game data directly from cat/dat archives
+	Added --gamemod flag to layer a mod's cat/dat file on top of the base game archives
+	Added --scan_scripts flag to register user-defined function argument/return types in the data file
+	Added --working flag to specify additional directories for --scan_scripts (repeatable)
+	Fixed foreach macro not expanding correctly inside sub blocks
+	Fixed foreach macro not expanding correctly when nested inside other block structures
+	Updated VS Code extension to v1.5.0
 
 v1.0
-	Full XScript language compiler for X3 Farnham's Legacy
-	Compiles .xs source files to X3 XML script format
-	Decompiler to convert compiled XML scripts back to XScript source
-	function main(...) entry point with typed parameters and return type checking
-	Local-scoped user-defined functions with automatic variable name mangling
-	Sub blocks (sub name() { ... }) as readable wrappers for label/gosub/endsub
-	Function overloads — multiple functions sharing a name resolved by argument count
-	Namespace support for functions and constants
-	Object methods and properties, including getters and setters
-	Chained (double) assignment expressions ($x = $y = value)
-	Compound assignment operators (+=, -=, *=, /=, ++, --)
-	Arrays and tables with subscript expressions including post-increment
-	break and continue inside while loops
-	START modifier for fire-and-forget function calls
-	Macro support, including foreach($item, $array) { ... }
-	Macros correctly expand when nested or used inside sub blocks
-	Preprocessor: #define, #undef, #ifdef, #ifndef, #elseif, #else, #endif
-	Preprocessor comparisons in conditionals (==, !=, >, <, >=, <=)
-	Multi-line #define statements using a trailing backslash
-	#include to include other script files
-	#datatype hint to advise the compiler of a variable's type
-	#DESCRIPTION, #VERSION, #COMMAND metadata directives
-	Command-line --define:NAME to pre-define symbols at compile time
-	--gamedir flag to load game data directly from cat/dat archives
-	--gamemod flag to layer a mod's cat/dat file on top of the base game archives
-	--scan_scripts flag to register user-defined function argument/return types in the data file
-	--working flag to specify additional directories for --scan_scripts (repeatable)
-	Pre-made game definition XML files for X3 Terran Conflict, X3 Albion Prelude, X3 Farnham's Legacy, and X3 Farnham's Legacy Unofficial Patch
-	--viewdata flag to inspect the contents of a compiled .dat file in human-readable form
-	PCK support for compiling and decompiling script files
-	VS Code extension with syntax highlighting, IntelliSense, signature help, hover docs, error squiggles, compile on save, and compile-time define command
+	Full release, no longer beta
+	Added PCK support for compiling/decompiling script files directly
+	Added START modifier for fire-and-forget calls
+	Added --viewdata flag to inspect a compiled .dat file
+	Added multi-game definition files (X3TC, X3AP, X3FL, X3FL Unofficial Patch)
+	Updated VS Code extension to v2.0.0
+
+v1.1.0
+	Added multi-type arguments (NUMBER|STRING $x) with --multitype first|value
+	Added argument descriptions: VARTYPE $var "description"
+	Improved --viewdata (--data:SECTION filtering, --verbose, sorted script list)
+	Added race:: namespace and custom-entry namespaces
+	Added unused-variable warning and #pragma warning disable | enable | restore
+	Added foreach over method calls and function calls as macro arguments
+	Fixed braceless if followed by a statement being turned into a block
+	Fixed statements before a foreach inside an if being dropped
+	Fixed crash when saving XML with a user function
+	Fixed false DATATYPE_ARRAY/TABLE mismatch and isDataType warnings
+	Fixed duplicate <argument> entries and a use-after-free when parsing functions
+	Updated VS Code extension to v2.1.0 (MIT licence)
+
+v1.1.1
+	Added Linux and macOS support (Makefile and CMakeLists.txt)
+	Added clear errors for out-of-range integer literals and corrupt data files
+	Fixed assigning a command result directly to an array/table element
+	Fixed "Missing start of block" for nested if ($table[$key])
+	Fixed break/continue inside while (function()) loops
+	Fixed false datatype mismatch warning when a variable is set to null
+	Fixed variables inside brackets being reported as unused
+
+v1.1.2
+	Fixed game freeze when a compiled script replaced an existing script: jump targets for unbraced if/else if/else and skip if/do if are now written correctly (output matches X-Studio)
+	Fixed while loops containing a nested block if running only once
+	Fixed continue/break jump targets inside while loops
+	Fixed braceless while (cond) statement; not looping
+	Fixed return inside user functions defined before main ending the script instead of setting the return value
+	Fixed return f(); in user functions
+	Fixed a return type before the function name not being reported
+	Fixed #include of a missing file not reporting "file not found"; added circular include detection
+	Fixed function-like #define with an empty body (now expands to nothing)
+	Fixed #define/#undef/#include being processed inside skipped #ifdef blocks
+	Fixed macro names and parameters matching part of a longer word
+	Fixed a stray ; after a statement
+	Fixed false "not initialised" warning for variables assigned in a sub and used after gosub

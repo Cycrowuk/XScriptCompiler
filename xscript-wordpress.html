@@ -44,7 +44,7 @@
 <!-- ═══════════════════════════════════════════════════════ -->
 
 <div class="xs-hero">
-  <div class="xs-version">Version 1.1.1</div>
+  <div class="xs-version">Version 1.1.2</div>
   <h1>XScript Compiler</h1>
   <p>A modern scripting language and compiler for X3 Farnham's Legacy — write cleaner scripts, catch errors before they reach the game.</p>
   <a href="#download" class="xs-dl-btn">⬇ Download</a>
@@ -159,14 +159,14 @@
 <table class="xs-tbl">
   <thead><tr><th>File</th><th>Description</th></tr></thead>
   <tbody>
-    <tr><td><code>XScriptCompiler-1.1.1.zip</code></td><td>Compiler executable, data builder, and decompiler</td></tr>
+    <tr><td><code>XScriptCompiler-1.1.2.zip</code></td><td>Compiler executable, data builder, and decompiler</td></tr>
     <tr><td><code>x3fl.xml</code></td><td>XScript definition file for X3 Farnham's Legacy — function database, constants, datatypes, namespaces, and macros</td></tr>
     <tr><td><code>default_data.dat</code></td><td>Pre-built binary data file. Use <code>--gamedir</code> to regenerate directly from your game installation.</td></tr>
     <tr><td><code>xscript-x3fl-2.1.0.vsix</code></td><td>VS Code extension v2.1.0 — syntax highlighting, IntelliSense, and compiler integration (MIT licensed)</td></tr>
   </tbody>
 </table>
 
-<p><a href="https://www.xpluginmanager.co.uk/download/xscript-compiler/" class="xs-dl-btn">⬇ Download XScript 1.1.1</a></p>
+<p><a href="https://www.xpluginmanager.co.uk/download/xscript-compiler/" class="xs-dl-btn">⬇ Download XScript 1.1.2</a></p>
 
 
 <!-- ═══════════════════════════════════════════════════════ -->
@@ -595,6 +595,16 @@ doWork:<br>
 <span class="c-var">$sum</span>   = <span class="c-fn">ADD</span>(<span class="c-var">$x</span>, <span class="c-var">$y</span>);
 </div>
 
+<p><strong>Debug macros</strong> — a function-like macro may have an empty body, so it can expand to nothing when <code>DEBUG</code> is not defined:</p>
+
+<div class="xs-codeblock">
+<span class="c-pp">#ifdef</span> <span class="c-const">DEBUG</span><br>
+<span class="c-pp">#define</span> <span class="c-fn">DBG</span>(msg) <span class="c-fn">sendLog</span>(<span class="c-const">PlayerLog::Debug</span>, msg)<br>
+<span class="c-pp">#else</span><br>
+<span class="c-pp">#define</span> <span class="c-fn">DBG</span>(msg)<br>
+<span class="c-pp">#endif</span>
+</div>
+
 <p><strong>Multi-line defines</strong> — a trailing <code>\</code> continues the define onto the next line.</p>
 
 <h3>Conditional Compilation</h3>
@@ -781,7 +791,17 @@ XScriptCompiler.exe --builddata x3fl.xml --out default_data.dat
 
 <h2>Version History</h2>
 
-<h3>1.1.1 — Current</h3>
+<h3>1.1.2 — Current</h3>
+<ul>
+  <li><strong>Game load freeze fixed</strong> — jump targets for unbraced <code>if</code> / <code>else if</code> / <code>else</code> and for <code>skip if</code> / <code>do if</code> are now written correctly, so compiled scripts that replace an existing script (such as one run on game load) no longer freeze the game; output now matches X-Studio</li>
+  <li><strong>While loops</strong> — a <code>while</code> containing a nested block <code>if</code> now loops correctly (previously it ran once); <code>continue</code> jumps back to the loop start and <code>break</code> leaves the enclosing loop; braceless <code>while (cond) statement;</code> now compiles to a proper loop</li>
+  <li><strong>User functions</strong> — <code>return</code> inside a function defined before <code>main</code> now sets the return value instead of ending the script; <code>return f();</code> works; a return type placed before the function name is reported correctly</li>
+  <li><strong>Includes</strong> — <code>#include</code> of a missing file reports <em>file not found</em>; circular includes are detected</li>
+  <li><strong>Preprocessor</strong> — function-like <code>#define</code> with an empty body expands to nothing (useful for <code>#ifdef DEBUG</code> logging macros); <code>#define</code>/<code>#undef</code>/<code>#include</code> inside skipped <code>#ifdef</code> blocks are ignored; macro names and parameters match whole words only; a stray <code>;</code> after a statement is ignored</li>
+  <li><strong>Warnings</strong> — no false &quot;not initialised&quot; warning for a variable assigned from <code>data::get</code> in a <code>sub</code> and used after <code>gosub</code></li>
+</ul>
+
+<h3>1.1.1</h3>
 <ul>
   <li><strong>Linux and macOS</strong> — builds with GCC or Clang using the included <code>Makefile</code> or <code>CMakeLists.txt</code>; <code>--gamedir</code> / <code>--gamemod</code> are available when built with libspk (<code>make SPK_DIR=...</code>)</li>
   <li><strong>Robustness</strong> — out-of-range integer literals give a clear error; corrupt or truncated data files are rejected instead of crashing; the <code>.dat</code> layout uses fixed-size types so the same file works on every platform (existing files are unaffected)</li>

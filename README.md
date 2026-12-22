@@ -1,5 +1,5 @@
 # XScript Compiler
-### Version 1.1.1
+### Version 1.1.2
 #### X3 Farnham's Legacy Script Compiler
 
 Website: https://www.xpluginmanager.co.uk/xscript/
@@ -644,6 +644,22 @@ These appear before the `function main(...)` declaration.
 #define BIG_VALUE \
     100 + 200 + 300
 ```
+
+**Conditional debug output:** a function-like macro can expand to nothing, so debug calls cost nothing in a release build.
+
+```xscript
+#define DEBUG
+
+#ifdef DEBUG
+#define DBG(msg) sendLog(PlayerLog::Debug, msg)
+#else
+#define DBG(msg)
+#endif
+
+DBG("guild cycle started");
+```
+
+Macro names and parameters are matched as whole words only, and `#define`, `#undef` and `#include` inside a skipped `#ifdef`/`#else` block are ignored.
 
 ### Conditional Compilation
 
