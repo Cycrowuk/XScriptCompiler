@@ -5689,6 +5689,10 @@ bool CScriptParser::_doGlobalFunction(const Function* func, ParseFunction* funct
 					{
 						if (!subVar.second.empty())
 							(*_pVariables)[subVar.first] = subVar.second;
+						// A sub that assigns a value of unknown type (e.g. from data::get) still
+						// initialises the variable, so it must not be reported as uninitialised.
+						else if (_pVariables->find(subVar.first) == _pVariables->end())
+							(*_pVariables)[subVar.first] = { DataTypes::Unknown };
 					}
 				}
 			}

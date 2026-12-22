@@ -40,6 +40,7 @@ v1.1.0
 	Fixed: an if (...) { directly followed by foreach lost its if, and the next closing brace closed the wrong block
 	Fixed: a finished braceless "if (x) command;" in one sub could become a block when foreach was used in a later sub
 	Fixed: uninitialised member in ParseFunction and use of freed memory while parsing function calls, which made results vary between builds
+	Fixed: false "Variable has not be initilised" warning for a variable assigned from a command of unknown return type (e.g. data::get) inside a sub and read after gosub
 	Known: "if (x) foreach(...) { }" without braces around the foreach is not supported, use braces
 
 v1.0
