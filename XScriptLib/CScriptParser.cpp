@@ -7354,7 +7354,15 @@ bool CScriptParser::_runExpressionList(const ParseExpression* expression, bool t
 	const ParseVariable* retVar = expression->returnValue();
 	if (retVar)
 	{
-		if (expression->list().size() == 1 && (expression->list().front()->type() == ParseType::Variable || expression->list().front()->type() == ParseType::Constant) && expression->assignment())
+		// "$x = null": the variable is of datatype Null (not the String the expression
+		// resolves to). Null is accepted for any argument datatype.
+		if (expression->list().size() == 1 && expression->list().front()->type() == ParseType::Null)
+		{
+			std::unordered_set<DataTypes> nullType;
+			nullType.insert(DataTypes::Null);
+			(*_pVariables)[retVar->name()] = nullType;
+		}
+		else if (expression->list().size() == 1 && (expression->list().front()->type() == ParseType::Variable || expression->list().front()->type() == ParseType::Constant) && expression->assignment())
 			(*_pVariables)[retVar->name()] = _getActualDataTypes(expression->list().front());
 		else if (expression->list().size() == 1 &&
 			(expression->list().front()->type() == ParseType::Function ||
@@ -8118,6 +8126,8 @@ bool CScriptParser::_isValidDataType(DataTypes from, std::unordered_set<DataType
 			return true;
 		if (from == DataTypes::Unknown || to == DataTypes::Unknown)
 			return true;
+		if (from == DataTypes::Null)
+			return true;
 	}
 	return false;
 }
@@ -8139,6 +8149,8 @@ bool CScriptParser::_isValidDataType(std::unordered_set<DataTypes> _from, std::u
 			if (to == DataTypes::Unknown)
 				return true;
 			if (from == DataTypes::Unknown)
+				return true;
+			if (from == DataTypes::Null)
 				return true;
 			if (from == DataTypes::Object && _isDataTypeForObject(to))
 				return true;

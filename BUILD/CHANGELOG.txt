@@ -9,6 +9,7 @@ v1.1.1
 	Fixed: calling a command that cannot be used in an if (e.g. input::addContext) directly as an array or table element value, $a["k"] = input::addContext(...), left the value unassigned
 	Fixed: "Missing start of block" error when an if with an array element condition, e.g. if ($table[$key]), was nested inside another if block
 	Fixed: break and continue inside a while loop whose condition is a function call, e.g. while (array::size($a)), reported "required to be in a while loop"
+	Fixed: false "Argument datatype mismatch" warning when a variable set to null ($x = null) was passed to a script call or function
 	Fixed: a missing input script compiled "OK" to an empty script; it now reports "Unable to open script file"
 	Fixed: possible buffer overrun when writing long data file names
 	Fixed: Windows build error in VFSHelper.cpp
