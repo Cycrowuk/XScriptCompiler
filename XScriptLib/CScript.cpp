@@ -1164,6 +1164,75 @@ std::wstring CScript::_renderArgSourceText(const BaseParse* arg, bool isRetvar) 
     return arg->stringData();
 }
 
+// Flattens an expression argument (nested brackets / expressions) into the
+// rendered text tokens shown in the source text, mirroring _parseExpressionList
+// so that "(" and ")" are shown instead of the raw source line.
+void CScript::_collectExpressionSourceText(const BaseParse* arg, std::vector<std::wstring>& out) const
+{
+    if (!arg)
+        return;
+
+    switch (arg->type())
+    {
+    case ParseType::Brackets:
+    {
+        const ParseBrackets* bracket = dynamic_cast<const ParseBrackets*>(arg);
+        const BaseParse* single = bracket->singleItem();
+        if (single && single->type() == ParseType::Function)
+        {
+            const ParseFunction* f = dynamic_cast<const ParseFunction*>(single);
+            out.push_back(_renderArgSourceText(f->returnVariable() ? static_cast<const BaseParse*>(f->returnVariable()) : single, false));
+        }
+        else if (single && single->type() == ParseType::Expression)
+        {
+            out.push_back(L"(");
+            for (const BaseParse* item : dynamic_cast<const ParseExpression*>(single)->list())
+                _collectExpressionSourceText(item, out);
+            out.push_back(L")");
+        }
+        else if (single)
+            out.push_back(_renderArgSourceText(single, false));
+        else
+        {
+            out.push_back(L"(");
+            for (const BaseParse* item : bracket->constList())
+                _collectExpressionSourceText(item, out);
+            out.push_back(L")");
+        }
+        break;
+    }
+    case ParseType::Expression:
+    {
+        const ParseExpression* expr = dynamic_cast<const ParseExpression*>(arg);
+        bool wrap = expr->list().size() != 1 && !(!out.empty() && out.back() == L")");
+        if (wrap)
+            out.push_back(L"(");
+        for (const BaseParse* item : expr->list())
+            _collectExpressionSourceText(item, out);
+        if (wrap)
+            out.push_back(L")");
+        break;
+    }
+    case ParseType::Function:
+    {
+        const ParseFunction* f = dynamic_cast<const ParseFunction*>(arg);
+        if (f->returnVariable())
+            out.push_back(_renderArgSourceText(f->returnVariable(), false));
+        break;
+    }
+    case ParseType::Array:
+    {
+        const ParseArray* arr = dynamic_cast<const ParseArray*>(arg);
+        if (arr->assignment())
+            out.push_back(_renderArgSourceText(arr->assignment(), false));
+        break;
+    }
+    default:
+        out.push_back(_renderArgSourceText(arg, false));
+        break;
+    }
+}
+
 std::wstring CScript::_generateSourceTextLine(
     const ScriptFunction& func,
     int depth,
@@ -1191,10 +1260,15 @@ std::wstring CScript::_generateSourceTextLine(
         {
             if (hasRetvar && static_cast<int>(i) == func.retvarID)
                 continue;
-            if (!firstExprArg)
-                lineContent += L"<text>&#160;</text>";
-            lineContent += L"<var>" + _encodeSourceXml(_renderArgSourceText(args[i], false)) + L"</var>";
-            firstExprArg = false;
+            std::vector<std::wstring> tokens;
+            _collectExpressionSourceText(args[i], tokens);
+            for (const std::wstring& token : tokens)
+            {
+                if (!firstExprArg)
+                    lineContent += L"<text>&#160;</text>";
+                lineContent += L"<var>" + _encodeSourceXml(token) + L"</var>";
+                firstExprArg = false;
+            }
         }
         return L"<line indent=\"" + indent + L"\">" + lineContent + L"</line>";
     }

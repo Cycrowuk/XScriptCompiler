@@ -151,6 +151,7 @@ namespace XScript
 		bool _isDatatypeString(DataTypes dt) const;
 		ScriptFunction* lastFunc();
 		std::wstring _renderArgSourceText(const BaseParse* arg, bool isRetvar) const;
+		void _collectExpressionSourceText(const BaseParse* arg, std::vector<std::wstring>& out) const;
 		static std::wstring _encodeSourceXml(const std::wstring& s);
 		std::wstring _generateSourceTextLine(const ScriptFunction& func, int depth,
 			const std::function<std::wstring(unsigned int)>& getCommandText) const;

@@ -5147,14 +5147,43 @@ void CScriptParser::_checkUnusedVariables()
 	};
 	std::map<std::wstring, VarUse> uses;
 
+	// Variables nested inside bracketed / grouped expression arguments, e.g.
+	// "$a + ($b * 60)", are reads of those variables.
+	std::function<void(const BaseParse*)> markReads = [&](const BaseParse* node)
+	{
+		if (!node)
+			return;
+		switch (node->type())
+		{
+		case ParseType::Variable:
+			uses[static_cast<const ParseVariable*>(node)->name()].read = true;
+			break;
+		case ParseType::Brackets:
+			for (const BaseParse* item : static_cast<const ParseBrackets*>(node)->constList())
+				markReads(item);
+			break;
+		case ParseType::Expression:
+			for (const BaseParse* item : static_cast<const ParseExpression*>(node)->list())
+				markReads(item);
+			break;
+		default:
+			break;
+		}
+	};
+
 	for (const auto& f : _currentScript->functions())
 	{
 		const auto& args = f.arguments();
 		for (size_t i = 0; i < args.size(); i++)
 		{
 			const BaseParse* arg = args[i];
-			if (!arg || arg->type() != ParseType::Variable)
+			if (!arg)
 				continue;
+			if (arg->type() != ParseType::Variable)
+			{
+				markReads(arg);
+				continue;
+			}
 
 			const ParseVariable* var = static_cast<const ParseVariable*>(arg);
 			VarUse& use = uses[var->name()];

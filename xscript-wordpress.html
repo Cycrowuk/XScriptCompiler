@@ -789,6 +789,7 @@ XScriptCompiler.exe --builddata x3fl.xml --out default_data.dat
   <li><strong>Array assignment</strong> — assigning the result of a command such as <code>input::addContext(...)</code> directly to an array or table element (<code>$a[&quot;k&quot;] = input::addContext(...)</code>) now works</li>
   <li><strong>Nested blocks</strong> — fixed &quot;Missing start of block&quot; when an <code>if ($table[$key])</code> is nested inside another <code>if</code>, and <code>break</code>/<code>continue</code> inside <code>while (function())</code> loops</li>
   <li><strong>Warnings</strong> — a variable set to <code>null</code> no longer triggers a false &quot;Argument datatype mismatch&quot; warning</li>
+  <li><strong>Expressions</strong> — variables used inside brackets such as <code>$a + ($b * 60)</code> are no longer reported as unused, and bracketed sub-expressions display correctly in the compiled script&#8217;s source text</li>
   <li><strong>Cleanup</strong> — leftover debug code and unused variables removed</li>
 </ul>
 
