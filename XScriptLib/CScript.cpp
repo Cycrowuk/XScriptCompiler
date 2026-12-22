@@ -724,6 +724,8 @@ bool CScript::finalise()
                         {
                             const_cast<ParseCondition*>(cond)->setBlock(true);
                             const_cast<ParseCondition*>(cond)->setBlockCount(1, "CScript-if-hasElse");
+                            if (itr->endBlock == -1)
+                                itr->endBlock = static_cast<int>(_functions.size() - std::distance(_functions.rbegin(), itr));
                         }
                         hasElse = false;
                     }
@@ -742,6 +744,8 @@ bool CScript::finalise()
                         {
                             const_cast<ParseCondition*>(cond)->setBlock(true);
                             const_cast<ParseCondition*>(cond)->setBlockCount(1, "CScript-elseif-hasElse");
+                            if (itr->endBlock == -1)
+                                itr->endBlock = static_cast<int>(_functions.size() - std::distance(_functions.rbegin(), itr));
                         }
 
                         hasElse = true;
@@ -862,6 +866,15 @@ bool CScript::finalise()
             itr->endLine = gotoPosition.back();
         else if (itr->id == _pScriptData->hiddenGotoCommand() && itr->endLine == -1)
             itr->endLine = endPosition.back();
+        else if (itr->retvarID >= 0 && itr->endBlock == -1 && itr->retvarArgument() && itr->retvarArgument()->type() == ParseType::Condition)
+        {
+            // a single-line if (written as "skip if" / "do if"): when the condition fails the game jumps over
+            // the next command, and it uses this index, so it must be set (the command after the skipped one)
+            const ParseCondition* skipCond = dynamic_cast<const ParseCondition*>(itr->retvarArgument());
+            if (skipCond->condition() == Conditions::SkipIf || skipCond->condition() == Conditions::SkipIfNot ||
+                ((skipCond->condition() == Conditions::If || skipCond->condition() == Conditions::IfNot) && !skipCond->isBlock()))
+                itr->endLine = itr->startLine + 1;
+        }
         else if (itr->retvarID >= 0 && itr->endBlock != -1)
         {
             auto arg = itr->retvarArgument();
