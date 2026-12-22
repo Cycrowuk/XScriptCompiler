@@ -1584,6 +1584,20 @@ bool CScript::save(const std::wstring& file, const std::vector<Function>& functi
             }
 
             // ---- all other commands: template-based rendering ----
+            // An "else if" is compiled as a conditional command that follows the
+            // previous block, so it closes that block (one level back) before it
+            // opens its own.
+            if (func.retvarID >= 0)
+            {
+                const BaseParse* elseArg = func.retvarArgument();
+                if (elseArg && elseArg->type() == ParseType::Condition)
+                {
+                    const ParseCondition* ec = dynamic_cast<const ParseCondition*>(elseArg);
+                    if (ec && (ec->condition() == Conditions::ElseIf || ec->condition() == Conditions::ElseIfNot) && depth > 0)
+                        --depth;
+                }
+            }
+
             emitXmlAndPlain(_generateSourceTextLine(func, depth, getCommandText), depth);
 
             // Open a new indent block when this command's condition arg is a block condition

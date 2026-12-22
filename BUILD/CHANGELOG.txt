@@ -16,6 +16,7 @@ v1.1.1
 	Fixed: a return type written before the function keyword (VARSECTOR function name) gave "Code found outside a function definition block"; the error now explains the type goes after "function"
 	Fixed: false "Variable has not been initialised" warnings for local variables in a user function (function TYPE name()) that is defined before main
 	Fixed: calling a user function as an argument or return value ("return f();", "wait(f());") produced an <Unrecognised Parameter>; the result now goes through a generated variable
+	Fixed: "else if" lines were indented one level deeper each time in the compiled script's source text, leaving the rest of the script indented too
 	Fixed: a missing input script compiled "OK" to an empty script; it now reports "Unable to open script file"
 	Fixed: possible buffer overrun when writing long data file names
 	Fixed: Windows build error in VFSHelper.cpp

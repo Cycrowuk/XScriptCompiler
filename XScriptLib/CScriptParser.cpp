@@ -5576,8 +5576,7 @@ bool CScriptParser::_runFunction(ParseFunction* function, InlineState inlineStat
 				var->setLinePosition(function->linePos());
 				var->setFile(_currentFile.back());
 				var->setPosition(function->startingPos(), function->endingPos());
-				function->setReturnVariable(var);
-				_createdData.push_back(var);
+				function->setReturnVariable(var); // owned by the function
 			}
 
 			return _expandUserFunctionCall(function, userFuncItr->second);
