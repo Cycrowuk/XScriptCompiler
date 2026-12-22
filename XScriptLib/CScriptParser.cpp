@@ -5650,6 +5650,15 @@ bool CScriptParser::_doGlobalFunction(const Function* func, ParseFunction* funct
 			return false;
 		}
 	}
+	// NoIf functions return a value but cannot be used in a condition. When one is used as an
+	// argument or as the value of an array/table element assignment it still needs a temp variable
+	// to receive the result, e.g. $arr["key"] = input::addContext(...)
+	else if (func->returnValueType == RetVarType::NoIf && !functionData->returnVariable() && func->returnArgument <= 0 && !functionData->condition() && !func->returnValue.empty() && _isInline(inlineState))
+	{
+		ParseVariable* var = new ParseVariable(functionData->line(), _makeTempVarName(), &func->returnValue);
+		(*_pVariables)[var->name()] = func->returnValue;
+		functionData->setReturnVariable(var);
+	}
 	// invalid start condition
 	else if (func->returnValueType != RetVarType::NoIfStart && functionData->condition() && dynamic_cast<const ParseCondition*>(functionData->condition())->condition() == Conditions::Start)
 	{
