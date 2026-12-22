@@ -207,7 +207,7 @@ bool CScriptParser::includeFile(const std::wstring& filename)
 		if (f == filename)
 		{
 			ParseKeyword stub(filename, filename);
-			_addError(ParseErrors::InvalidPreprocessor, &stub);
+			_addError(ParseErrors::CircularInclude, &stub);
 			return false;
 		}
 	}
@@ -217,7 +217,7 @@ bool CScriptParser::includeFile(const std::wstring& filename)
 	{
 		// Emit an error — we don't have a parse node here so use a minimal stub
 		ParseKeyword stub(filename, filename);
-		_addError(ParseErrors::MissingPreprocessor, &stub);
+		_addError(ParseErrors::IncludeNotFound, &stub);
 		return false;
 	}
 
@@ -2168,14 +2168,45 @@ bool CScriptParser::_parsePreprocessor(std::vector<const BaseParse*>& list)
 
 				std::wstring includeName = dynamic_cast<const ParseString*>(list[2])->stringData();
 
-				// Resolve path relative to the current file's directory
+				// Resolve the path relative to the including file's directory first,
+				// then as given (relative to the working directory).
 				std::wstring includePath = includeName;
+				std::wstring relativePath;
 				if (!_currentFile.empty())
 				{
 					std::wstring currentDir = _currentFile.back();
 					size_t lastSlash = currentDir.find_last_of(L"\\/");
 					if (lastSlash != std::wstring::npos)
-						includePath = currentDir.substr(0, lastSlash + 1) + includeName;
+						relativePath = currentDir.substr(0, lastSlash + 1) + includeName;
+				}
+				if (!relativePath.empty())
+				{
+					WIFSTREAM_OPEN(probe, relativePath);
+					if (probe.is_open())
+						includePath = relativePath;
+					else
+					{
+						WIFSTREAM_OPEN(probe2, includeName);
+						if (!probe2.is_open())
+						{
+							// report the file as the user wrote it, at the #include string
+							ParseFail* fail = new ParseFail(_resolveMacroReportNode(list[2]), ParseErrors::IncludeNotFound);
+							_errors.push_back(fail);
+							fail->addData(relativePath);
+							return false;
+						}
+					}
+				}
+
+				for (const auto& f : _currentFile)
+				{
+					if (f == includePath)
+					{
+						ParseFail* fail = new ParseFail(_resolveMacroReportNode(list[2]), ParseErrors::CircularInclude);
+						_errors.push_back(fail);
+						fail->addData(includePath);
+						return false;
+					}
 				}
 
 				list.clear();
@@ -8348,6 +8379,14 @@ bool CScriptParser::_parseFunctionDef(std::vector<const BaseParse*>& list)
 		// Anything else here is genuinely misplaced code.
 		if (!_inFunctionDef && !_inSubDef)
 		{
+			// "VARSECTOR function name()": the return type belongs after "function"
+			if (list.size() >= 2 && list[1]->type() == ParseType::Keyword &&
+				dynamic_cast<const ParseKeyword*>(list[1])->keyword() == L"function" &&
+				(list[0]->type() == ParseType::Constant || list[0]->type() == ParseType::Keyword))
+			{
+				_addError(ParseErrors::ReturnTypeBeforeFunction, list.front());
+				return false;
+			}
 			_addError(ParseErrors::CodeOutsideFunction, list.front());
 			return false;
 		}

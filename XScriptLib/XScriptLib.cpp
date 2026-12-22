@@ -421,6 +421,9 @@ int displayError(XScript::CScriptParser& parser, const std::wstring& line)
 		case ParseErrors::InvalidFunctionDefinition:
 			std::cout << "- Invalid function definition";
 			break;
+		case ParseErrors::ReturnTypeBeforeFunction:
+			std::cout << "- Return type '" << converter.to_bytes((*itr)->data(0)) << "' must come after the 'function' keyword, e.g. function " << converter.to_bytes((*itr)->data(0)) << " name(...)";
+			break;
 		case ParseErrors::CodeOutsideFunction:
 			std::cout << "- Code found outside a function definition block";
 			break;
@@ -438,6 +441,12 @@ int displayError(XScript::CScriptParser& parser, const std::wstring& line)
 			break;
 		case ParseErrors::InvalidFunctionParameterType:
 			std::cout << "- Invalid parameter type '" << converter.to_bytes((*itr)->data(0)) << "' in function definition";
+			break;
+		case ParseErrors::IncludeNotFound:
+			std::cout << "- Include file '" << converter.to_bytes((*itr)->data(0)) << "' could not be found or opened";
+			break;
+		case ParseErrors::CircularInclude:
+			std::cout << "- Include file '" << converter.to_bytes((*itr)->data(0)) << "' is already being included (circular include)";
 			break;
 		case ParseErrors::InvalidInteger:
 			std::cout << "- Invalid integer '" << converter.to_bytes((*itr)->data(0)) << "', value is out of range";

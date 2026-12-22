@@ -12,6 +12,8 @@ v1.1.1
 	Fixed: false "Argument datatype mismatch" warning when a variable set to null ($x = null) was passed to a script call or function
 	Fixed: variables used only inside brackets, e.g. $a + ($b * 60), were wrongly reported as "assigned but never used"
 	Fixed: bracketed sub-expressions showed the raw source line instead of ( ) in the script's source text (compiled code was not affected)
+	Fixed: a missing #include file reported "Preprocessor has not been defined" with no position; it now names the file that was tried and points at the #include line. Circular includes get their own message
+	Fixed: a return type written before the function keyword (VARSECTOR function name) gave "Code found outside a function definition block"; the error now explains the type goes after "function"
 	Fixed: a missing input script compiled "OK" to an empty script; it now reports "Unable to open script file"
 	Fixed: possible buffer overrun when writing long data file names
 	Fixed: Windows build error in VFSHelper.cpp

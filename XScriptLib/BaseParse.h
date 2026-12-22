@@ -129,6 +129,9 @@ namespace XScript
 		DuplicateUserFunctionName,		// A "function name(...)" definition's name collides with an existing label/sub/function
 		UserFunctionNameConflict,		// Function name collides with an existing script command or constant
 		InvalidFunctionParameterDescription,	// Parameter description after "Type $var" must be a string
+		ReturnTypeBeforeFunction,			// return type written before the 'function' keyword
+		IncludeNotFound,					// #include file could not be opened
+		CircularInclude,					// #include file is already being included
 		InvalidInteger,						// Integer literal is too large for a 32 bit value
 	};
 	enum class Conditions
