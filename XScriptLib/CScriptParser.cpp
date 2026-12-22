@@ -1,4 +1,5 @@
 #include "pch.h"
+#include <cwctype>
 #include "linux_wfile.h"
 #include "CScriptParser.h"
 #include <fstream>
@@ -1880,6 +1881,17 @@ bool CScriptParser::_parsePreprocessor(std::vector<const BaseParse*>& list)
 			}
 
 			auto keyword = dynamic_cast<const ParseKeyword*>(list[1]);
+			// inside a skipped #ifdef/#else block only the conditional directives are processed,
+			// so a #define / #undef / #include there must not take effect
+			if (!_ifDefStack.empty() && !_ifDefStack.back().active &&
+				keyword->keyword() != L"ifdef" && keyword->keyword() != L"ifndef" && keyword->keyword() != L"elseif" &&
+				keyword->keyword() != L"elseifdef" && keyword->keyword() != L"elseifndef" && keyword->keyword() != L"else" && keyword->keyword() != L"endif")
+			{
+				for (auto item : list)
+					delete item;
+				list.clear();
+				return true;
+			}
 			if (keyword->keyword() == L"define")
 			{
 				if (list.size() < 2)
@@ -4399,14 +4411,33 @@ std::wstring CScriptParser::_parseDefine(const std::wstring& line)
 	for (auto itr = _defines.begin(); itr != _defines.end(); itr++)
 	{
 		// Skip defines with no replacement value — they exist only for #ifdef checks
-		if (itr->second->list().empty())
+		// (a function-like define with an empty body, e.g. #define LOG(msg), expands to nothing)
+		if (itr->second->list().empty() && itr->second->variables().empty())
 			continue;
 
-		std::wstring replaceLine = itr->second->line().substr(itr->second->list().front()->startingPos(), itr->second->list().back()->endingPos() - itr->second->list().front()->startingPos());
+		std::wstring replaceLine;
+		if (!itr->second->list().empty())
+			replaceLine = itr->second->line().substr(itr->second->list().front()->startingPos(), itr->second->list().back()->endingPos() - itr->second->list().front()->startingPos());
 		std::wstring processLine = rest;
 		rest.clear();
 		size_t startPos = 0;
-		size_t pos = processLine.find(itr->first, startPos);
+		// find the define name only as a whole word, so LOG does not match inside LOGV or MY_LOG
+		auto findWord = [&](const std::wstring& text, size_t from) -> size_t
+		{
+			auto isId = [](wchar_t c) { return iswalnum(c) || c == L'_' || c == L'$' || c == L'.'; };
+			size_t f = text.find(itr->first, from);
+			while (f != std::wstring::npos)
+			{
+				size_t e = f + itr->first.length();
+				bool okBefore = (f == 0 || !isId(text[f - 1]));
+				bool okAfter = (e >= text.length() || !(iswalnum(text[e]) || text[e] == L'_'));
+				if (okBefore && okAfter)
+					break;
+				f = text.find(itr->first, f + 1);
+			}
+			return f;
+		};
+		size_t pos = findWord(processLine, startPos);
 		while (pos != std::wstring::npos)
 		{
 			rest += processLine.substr(startPos, pos - startPos);
@@ -4459,14 +4490,28 @@ std::wstring CScriptParser::_parseDefine(const std::wstring& line)
 					for (auto vItr2 = variables.begin(); vItr != list.end() && vItr2 != variables.end(); vItr++, vItr2++)
 					{
 						size_t startPos = 0;
-						size_t pos = oldReplace.find(*vItr, startPos);
+						// match the parameter name only as a whole word (so "a" does not match inside "count")
+						auto findParam = [&](size_t from) -> size_t
+						{
+							auto isId = [](wchar_t c) { return iswalnum(c) || c == L'_' || c == L'$' || c == L'.'; };
+							size_t f = oldReplace.find(*vItr, from);
+							while (f != std::wstring::npos)
+							{
+								size_t e = f + vItr->length();
+								if ((f == 0 || !isId(oldReplace[f - 1])) && (e >= oldReplace.length() || !(iswalnum(oldReplace[e]) || oldReplace[e] == L'_')))
+									break;
+								f = oldReplace.find(*vItr, f + 1);
+							}
+							return f;
+						};
+						size_t pos = findParam(startPos);
 						while (pos != std::wstring::npos)
 						{
 							replaceLine += oldReplace.substr(startPos, pos - startPos);
 							replaceLine += *vItr2;
 
 							startPos = pos + vItr->length();
-							pos = oldReplace.find(*vItr, startPos);
+							pos = findParam(startPos);
 						}
 
 						// Carry any unmatched tail forward so the next parameter
@@ -4483,7 +4528,7 @@ std::wstring CScriptParser::_parseDefine(const std::wstring& line)
 			if (!itr->second->list().empty())
 				rest += replaceLine;
 
-			pos = processLine.find(itr->first, startPos);
+			pos = findWord(processLine, startPos);
 		}
 		if (error)
 			break;
@@ -6867,6 +6912,17 @@ bool CScriptParser::_parseDataList(std::vector<const BaseParse*>& list)
 		if (!_parseExpressions(originalList, list))
 			return false;
 
+	}
+
+	// an empty statement (a stray ";" after a complete statement, e.g. left behind when a
+	// #define macro such as a disabled debug call expands to nothing) is ignored
+	for (size_t i = list.size(); i-- > 1;)
+	{
+		if (list[i]->type() == ParseType::Expression && dynamic_cast<const ParseExpression*>(list[i])->size() == 0 && list[i - 1]->type() == ParseType::Expression)
+		{
+			delete list[i];
+			list.erase(list.begin() + i);
+		}
 	}
 
 	// check for expression errors

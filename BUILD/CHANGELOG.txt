@@ -41,6 +41,10 @@ v1.1.0
 	Fixed: a finished braceless "if (x) command;" in one sub could become a block when foreach was used in a later sub
 	Fixed: uninitialised member in ParseFunction and use of freed memory while parsing function calls, which made results vary between builds
 	Fixed: false "Variable has not be initilised" warning for a variable assigned from a command of unknown return type (e.g. data::get) inside a sub and read after gosub
+	Fixed: a function-like #define with an empty body, e.g. #define LOG(msg), now expands to nothing (it was ignored, giving "Unknown function")
+	Fixed: #define and #undef inside a skipped #ifdef / #else block no longer take effect (the #else define was overriding the #ifdef one)
+	Fixed: #define names and macro parameters are only replaced as whole words (LOG no longer matches inside LOGV, a parameter "a" no longer matches inside "count")
+	Fixed: a stray ";" after a statement inside a block (e.g. left by a macro that expands to nothing) is ignored instead of giving "empty expression after assignment"
 	Known: "if (x) foreach(...) { }" without braces around the foreach is not supported, use braces
 
 v1.0
