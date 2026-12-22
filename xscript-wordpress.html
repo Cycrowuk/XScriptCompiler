@@ -786,6 +786,8 @@ XScriptCompiler.exe --builddata x3fl.xml --out default_data.dat
   <li><strong>Linux and macOS</strong> — builds with GCC or Clang using the included <code>Makefile</code> or <code>CMakeLists.txt</code>; <code>--gamedir</code> / <code>--gamemod</code> are available when built with libspk (<code>make SPK_DIR=...</code>)</li>
   <li><strong>Robustness</strong> — out-of-range integer literals give a clear error; corrupt or truncated data files are rejected instead of crashing; the <code>.dat</code> layout uses fixed-size types so the same file works on every platform (existing files are unaffected)</li>
   <li><strong>Fixes</strong> — invalid numbers in data or xml files could crash the compiler; a missing input script compiled &quot;OK&quot; to an empty script and now reports an error; possible buffer overrun when writing long data file names</li>
+  <li><strong>Array assignment</strong> — assigning the result of a command such as <code>input::addContext(...)</code> directly to an array or table element (<code>$a[&quot;k&quot;] = input::addContext(...)</code>) now works</li>
+  <li><strong>Nested blocks</strong> — fixed &quot;Missing start of block&quot; when an <code>if ($table[$key])</code> is nested inside another <code>if</code>, and <code>break</code>/<code>continue</code> inside <code>while (function())</code> loops</li>
   <li><strong>Cleanup</strong> — leftover debug code and unused variables removed</li>
 </ul>
 

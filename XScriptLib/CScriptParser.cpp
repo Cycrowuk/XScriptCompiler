@@ -3749,7 +3749,10 @@ bool CScriptParser::_parseExpressions(const std::vector<const BaseParse*>& origi
 							if (parseList[pi]->type() == ParseType::Expression)
 							{
 								const ParseExpression* candidate = dynamic_cast<const ParseExpression*>(parseList[pi]);
-								if (candidate->condition())
+								// skip conditions that already own a block: with nested ifs the enclosing
+								// "if (...) {" is still in the list, and re-using it would leave this
+								// condition without a block (and the closing brace unmatched)
+								if (candidate->condition() && !candidate->condition()->isBlock())
 								{
 									const_cast<ParseCondition*>(candidate->condition())->setBlock(true);
 									finalise(const_cast<ParseExpression*>(candidate));
@@ -7089,6 +7092,16 @@ bool CScriptParser::_runExpressionList(const ParseExpression* expression, bool t
 						ConditionEntry ce2(ConditionType::Else);
 						ce2.condPtr = cond;
 						_conditionStack.push_back(ce2);
+					}
+				else if (cond->condition() == Conditions::While || cond->condition() == Conditions::WhileNot)
+					{
+						// while (func()): the function is the loop condition itself, so there is
+						// nothing to re-evaluate at the end (no whileExpression), but the loop must
+						// still be on the stack so break/continue find it and its closing brace
+						// pops the right entry.
+						ConditionEntry ceWhile(ConditionType::While);
+						ceWhile.condPtr = cond;
+						_conditionStack.push_back(ceWhile);
 					}
 			}
 		}

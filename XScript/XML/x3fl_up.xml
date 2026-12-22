@@ -15805,7 +15805,7 @@
 			<Example>$objects = $station->getStationProductObjects()</Example>
 		</Function>
 		<Function id="2195" name="arrayCreateWithSize" namespace="array" namespaceAlias="createSize" description="Creates a new array with the specified size, pre-filled with up to 8 initial values.">
-			<Arguments>
+			<Arguments allownull="true">
 				<ReturnValue type="return">
 					<ReturnValue>DATATYPE_ARRAY</ReturnValue>
 				</ReturnValue>
