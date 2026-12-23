@@ -79,6 +79,7 @@ namespace XScript {
 		RecursiveFunctionCall,
 		UnknownScript,
 		UnusedVariable,
+		DuplicateCase,
 	};
 
 	struct Warnings
@@ -273,6 +274,22 @@ namespace XScript {
 		void removeCurrentFile();
 		void addDefine(const std::wstring& name); // add a pre-defined symbol (e.g. from command line)
 		bool includeFile(const std::wstring& filename); // process an #include file inline
+		// Reads a script file, converting any switch statements into if/else chains.
+		// The returned lines match the file's lines one-to-one.
+		bool loadSourceLines(const std::wstring& filename, std::vector<std::wstring>& lines);
+		void flushSwitchDiagnostics();
+		struct SwitchDiag
+		{
+			bool isWarning;
+			size_t line;
+			size_t col;
+			size_t endCol;
+			std::wstring file;
+			std::wstring lineText;
+			std::wstring data;
+		};
+		std::vector<SwitchDiag> _switchDiags;
+		std::wstring _translateSwitches(const std::wstring& text, const std::wstring& file, const std::vector<std::wstring>& lines);
 		bool _expandMacro(const MacroData* macro, const std::vector<std::wstring>& args, const std::vector<const BaseParse*>& argNodes, const std::vector<std::wstring>& body, size_t linePos, const std::wstring& sourceLine, const ParseMacro* macroNode = nullptr, bool nestedDeferred = false);
 		const BaseParse* _resolveMacroReportNode(const BaseParse* parse) const;
 		bool _parseFunctionDefinition(const std::vector<const BaseParse*>& list, size_t linePos);

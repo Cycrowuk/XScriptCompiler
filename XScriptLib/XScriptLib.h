@@ -3,8 +3,8 @@
 #include "pch.h"
 #include <functional>
 
-#define XSCRIPT_VERSION		"1.1.2"
-#define XSCRIPT_VERSION_W	L"1.1.2"
+#define XSCRIPT_VERSION		"1.2.0"
+#define XSCRIPT_VERSION_W	L"1.2.0"
 //#define XSCRIPT_BETA
 
 // Callback type for verbose logging. Set via setLogCallback().

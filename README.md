@@ -1,5 +1,5 @@
 # XScript Compiler
-### Version 1.1.2
+### Version 1.2.0
 #### X3 Farnham's Legacy Script Compiler
 
 Website: https://www.xpluginmanager.co.uk/xscript/
@@ -601,6 +601,39 @@ while ($count < 10)
 }
 ```
 
+### Switch
+
+`switch` selects a block by comparing one value against several cases. MSCI has no switch, so the compiler converts it into an `if` / `else if` / `else` chain.
+
+```xscript
+switch ($state)
+{
+    case 1:
+    case 2:
+        $text = "low";
+        break;
+    case "none":
+        $text = "nothing";
+        break;
+    case PlayerLog::Alert:
+        $text = "alert";
+        break;
+    default:
+        $text = "other";
+        break;
+}
+```
+
+- Several `case` labels can share one block (`case 1: case 2:`).
+- There is **no fall through**: every block, including the last one and `default`, must end with `break;`. The `break;` is not written to the output script.
+- Nothing may sit between a `break;` and the next `case`/`default`, or before the first `case`.
+- `default` is optional but must be last.
+- A `break` anywhere else inside a case is an error unless it is inside a loop (`while`, `foreach`, `forTable`) that is itself inside that case. `continue` is allowed.
+- The value can be any expression. If it is not a plain `$variable` it is evaluated once into a generated variable first.
+- Case values can be numbers, strings (double quotes only), constants or variables.
+- Two cases with the same value give a warning.
+- `switch` must be inside a `{ }` block (not directly after `if`, `else` or `while`), and switches can be nested.
+
 ### While Loop — Increment in Condition
 
 ```xscript
@@ -815,6 +848,7 @@ Place the `.dat` file in your workspace root and the extension loads function de
 - **User-defined local-scoped functions** — `function name(params) { ... }` with full variable isolation via automatic name mangling; forward declarations; recursion warning; name-collision checking
 - **`sub name() { ... }` block syntax** — readable wrapper for native label/gosub/endsub; subs share global variable scope; `endsub;` for early exit
 - **Function overloads and namespaces** — multiple functions sharing a name resolved by argument count; `Utils::random(...)` and namespaced constants; namespace-qualified object method calls (`$obj->namespace::method(...)`)
+- **`switch` statement** — `switch`/`case`/`default` with several cases per block and no fall through, converted to an `if` / `else if` / `else` chain; duplicate-case warning
 - **Function macros** — `foreach($value, $array) { ... }` and custom macros defined in the game definition XML; correct behaviour when nested or used inside subs
 - **Preprocessor** — `#define`/`#undef`, `#ifdef`/`#ifndef`/`#elseif`/`#else`/`#endif` with optional comparison operators, `#include`, `#datatype`, multi-line defines, command-line `--define:NAME`
 - **`scriptCheck` and `allowNullObject` function flags** — context-sensitive script-name completions in the VS Code extension; `call()` bare-invocation support

@@ -101,3 +101,13 @@ v1.1.2
 	Fixed macro names and parameters matching part of a longer word
 	Fixed a stray ; after a statement
 	Fixed false "not initialised" warning for variables assigned in a sub and used after gosub
+
+v1.2.0
+	Added switch statement (case/default, several cases per block, no fall through, converted to if/else if/else)
+	Added errors for a missing break, code after break, code before the first case, misplaced default and a break outside a loop inside a case
+	Added warning for duplicate case values
+	Added forTable macro
+	Added command categories to the data file (format version 4) and the definition XML; --data:category in --viewdata
+	Fixed function calls used as macro arguments being evaluated before the enclosing if/while
+	Added an error for a macro called with the wrong number of arguments
+	Fixed else/else if inside a user function or sub defined before main reporting "Missing 'if' to match the else"

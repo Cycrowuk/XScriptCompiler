@@ -44,7 +44,7 @@
 <!-- ═══════════════════════════════════════════════════════ -->
 
 <div class="xs-hero">
-  <div class="xs-version">Version 1.1.2</div>
+  <div class="xs-version">Version 1.2.0</div>
   <h1>XScript Compiler</h1>
   <p>A modern scripting language and compiler for X3 Farnham's Legacy — write cleaner scripts, catch errors before they reach the game.</p>
   <a href="#download" class="xs-dl-btn">⬇ Download</a>
@@ -160,14 +160,14 @@
 <table class="xs-tbl">
   <thead><tr><th>File</th><th>Description</th></tr></thead>
   <tbody>
-    <tr><td><code>XScriptCompiler-1.1.2.zip</code></td><td>Compiler executable, data builder, and decompiler</td></tr>
+    <tr><td><code>XScriptCompiler-1.2.0.zip</code></td><td>Compiler executable, data builder, and decompiler</td></tr>
     <tr><td><code>x3fl.xml</code></td><td>XScript definition file for X3 Farnham's Legacy — function database, constants, datatypes, namespaces, and macros</td></tr>
     <tr><td><code>default_data.dat</code></td><td>Pre-built binary data file. Use <code>--gamedir</code> to regenerate directly from your game installation.</td></tr>
     <tr><td><code>xscript-x3fl-2.1.0.vsix</code></td><td>VS Code extension v2.1.0 — syntax highlighting, IntelliSense, and compiler integration (MIT licensed)</td></tr>
   </tbody>
 </table>
 
-<p><a href="https://www.xpluginmanager.co.uk/download/xscript-compiler/" class="xs-dl-btn">⬇ Download XScript 1.1.2</a></p>
+<p><a href="https://www.xpluginmanager.co.uk/download/xscript-compiler/" class="xs-dl-btn">⬇ Download XScript 1.2.0</a></p>
 
 
 <!-- ═══════════════════════════════════════════════════════ -->
@@ -803,7 +803,17 @@ XScriptCompiler.exe --builddata x3fl.xml --out default_data.dat
 
 <h2>Version History</h2>
 
-<h3>1.1.2 — Current</h3>
+<h3>1.2.0 — Current</h3>
+<ul>
+  <li><strong>switch statement</strong> — <code>switch ($x) { case 1: case 2: ...; break; default: ...; break; }</code> is converted to an <code>if</code> / <code>else if</code> / <code>else</code> chain. Several cases can share a block; there is no fall through, so every block must end with <code>break;</code> (not written to the output). Code between a <code>break;</code> and the next case, a missing <code>break;</code> and a misplaced <code>default</code> are errors; duplicate case values give a warning</li>
+  <li><strong>forTable macro</strong> — <code>forTable($key, $data, $table) { ... }</code> loops over every entry of a table</li>
+  <li><strong>Command categories</strong> — the data file (now format 4) and the definition XML include the in-game command categories; <code>--viewdata --data:category</code> lists them. Data files built with an earlier version must be rebuilt</li>
+  <li><strong>Macros</strong> — a function call used as a macro argument is now evaluated inside the enclosing <code>if</code> / <code>while</code> block instead of before it; calling a macro with the wrong number of arguments is reported</li>
+  <li><strong>Fixes</strong> — <code>else</code> / <code>else if</code> inside a user function or sub defined before <code>main</code> no longer reports &quot;Missing 'if' to match the else&quot;</li>
+  <li><strong>Online reference</strong> — a searchable command reference built from the data file</li>
+</ul>
+
+<h3>1.1.2</h3>
 <ul>
   <li><strong>Game load freeze fixed</strong> — jump targets for unbraced <code>if</code> / <code>else if</code> / <code>else</code> and for <code>skip if</code> / <code>do if</code> are now written correctly, so compiled scripts that replace an existing script (such as one run on game load) no longer freeze the game; output now matches X-Studio</li>
   <li><strong>While loops</strong> — a <code>while</code> containing a nested block <code>if</code> now loops correctly (previously it ran once); <code>continue</code> jumps back to the loop start and <code>break</code> leaves the enclosing loop; braceless <code>while (cond) statement;</code> now compiles to a proper loop</li>

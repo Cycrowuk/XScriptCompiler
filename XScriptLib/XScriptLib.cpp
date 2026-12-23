@@ -163,6 +163,9 @@ void displayWarning(const Warnings& warning)
 	case ParseWarnings::UnusedVariable:
 		std::cout << "- Variable '" << converter.to_bytes(warning.data[0]) << "' is assigned but never used";
 		break;
+	case ParseWarnings::DuplicateCase:
+		std::cout << "- Duplicate case value '" << converter.to_bytes(warning.data[0]) << "' in switch";
+		break;
 	case ParseWarnings::UnknownScript:
 		std::cout << "- Script '" << converter.to_bytes(warning.data[0]) << "' is not registered (no script definitions loaded or script not found)";
 		break;
@@ -370,6 +373,9 @@ int displayError(XScript::CScriptParser& parser, const std::wstring& line)
 		case ParseErrors::MissingDefine:
 			std::cout << "- Missing define keyword";
 			break;
+		case ParseErrors::InvalidSwitch:
+			std::cout << "- Invalid switch: " << converter.to_bytes((*itr)->data(0));
+			break;
 		case ParseErrors::InvalidArgumentCount:
 			std::cout << "- Invalid argument count (Requires=" << converter.to_bytes((*itr)->data(1)) << ", Found=" << converter.to_bytes((*itr)->data(0)) << ")";
 			break;
@@ -520,33 +526,31 @@ bool compileScriptFile(const std::wstring& filename, const std::wstring& out)
 	// real pass can merge them at gosub call sites and suppress false-positive
 	// "variable not initialised" warnings for variables set inside subs.
 	parser.addCurrentFile(filename);
+	std::vector<std::wstring> srcLines;
+	if (!parser.loadSourceLines(filename, srcLines))
+		throw XScript::Exception(Utils::ws2s(Utils::CombineStrings(L"Unable to open script file: ", filename)).c_str());
 	{
-		WIFSTREAM_OPEN(infile, filename);
-		if (!infile.is_open())
-			throw XScript::Exception(Utils::ws2s(Utils::CombineStrings(L"Unable to open script file: ", filename)).c_str());
-		std::wstring line;
 		int iLine = 0;
-		while (std::getline(infile, line))
+		for (const auto& l : srcLines)
 		{
 			++iLine;
-			parser.prePassLine(iLine, line);
+			parser.prePassLine(iLine, l);
 		}
-	} // infile closed here by destructor
+	}
 	parser.resetForRealPass();
 
 	// Pass 2: real compile pass.
-	WIFSTREAM_OPEN(infile, filename);
 	std::wstring line;
 	int iLine = 0;
-	while (std::getline(infile, line))
+	for (const auto& l : srcLines)
 	{
+		line = l;
 		++iLine;
 		if (!parser.parseLine(iLine, line))
 			break;
 
 	}
 	parser.removeCurrentFile();
-	infile.close();
 
 	if (!parser.errorData().empty())
 	{
@@ -594,32 +598,30 @@ bool compileScriptFile(const std::wstring& filename, const std::wstring& out, co
 
 	// Pass 1: pre-pass — collect sub variable types into _subVariables.
 	parser.addCurrentFile(filename);
+	std::vector<std::wstring> srcLines;
+	if (!parser.loadSourceLines(filename, srcLines))
+		throw XScript::Exception(Utils::ws2s(Utils::CombineStrings(L"Unable to open script file: ", filename)).c_str());
 	{
-		WIFSTREAM_OPEN(infile, filename);
-		if (!infile.is_open())
-			throw XScript::Exception(Utils::ws2s(Utils::CombineStrings(L"Unable to open script file: ", filename)).c_str());
-		std::wstring line;
 		int iLine = 0;
-		while (std::getline(infile, line))
+		for (const auto& l : srcLines)
 		{
 			++iLine;
-			parser.prePassLine(iLine, line);
+			parser.prePassLine(iLine, l);
 		}
-	} // infile closed here by destructor
+	}
 	parser.resetForRealPass();
 
 	// Pass 2: real compile pass.
-	WIFSTREAM_OPEN(infile, filename);
 	std::wstring line;
 	int iLine = 0;
-	while (std::getline(infile, line))
+	for (const auto& l : srcLines)
 	{
+		line = l;
 		++iLine;
 		if (!parser.parseLine(iLine, line))
 			break;
 	}
 	parser.removeCurrentFile();
-	infile.close();
 
 	if (!parser.errorData().empty())
 	{

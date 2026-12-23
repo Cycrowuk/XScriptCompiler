@@ -224,10 +224,19 @@ bool CScriptParser::includeFile(const std::wstring& filename)
 
 	addCurrentFile(filename);
 
-	std::wstring line;
+	infile.close();
+
+	std::vector<std::wstring> srcLines;
+	size_t diagBefore = _switchDiags.size();
+	loadSourceLines(filename, srcLines);
+	if (_prePassMode)
+		_switchDiags.resize(diagBefore);	// reported by the real pass
+	else
+		flushSwitchDiagnostics();
+
 	size_t lineNum = 0;
 	bool ok = true;
-	while (std::getline(infile, line))
+	for (const auto& line : srcLines)
 	{
 		++lineNum;
 		if (!parseLine(lineNum, line))
@@ -237,7 +246,6 @@ bool CScriptParser::includeFile(const std::wstring& filename)
 		}
 	}
 
-	infile.close();
 	removeCurrentFile();
 	return ok;
 }
@@ -1622,7 +1630,9 @@ bool CScriptParser::_parseAllConditions(std::vector<const BaseParse*>& list)
 	// Skip this check while inside a macro body — the matching 'if' is in the
 	// accumulated body items and hasn't been run yet, so isIfOpen() would be
 	// false even though the if/else pairing is valid.
-	if (!_prePassMode && _macroParseStack.empty())
+	// Also skipped inside a sub/function that appears before main closes: its
+	// statements are queued in _pendingSubActions, not yet in _currentScript.
+	if (!_prePassMode && _macroParseStack.empty() && !(_inSubDef && !_mainCompleted))
 	{
 		for (auto itr = list.begin(); itr != list.end(); itr++)
 		{
@@ -5047,6 +5057,7 @@ void CScriptParser::resetForRealPass()
 	_errors.clear();
 	_warnings.clear();
 	_warningRanges.clear();
+	flushSwitchDiagnostics();
 	for (auto itr = _currentDataList.begin(); itr != _currentDataList.end(); itr++)
 		delete* itr;
 	for (auto itr = _createdData.begin(); itr != _createdData.end(); itr++)
@@ -9979,4 +9990,621 @@ std::wstring CScriptParser::_formatString(DataTypes dt, const std::wstring& str)
 		return strm.str();
 	}
 	return str;
+}
+
+
+// ---------------------------------------------------------------------------
+// switch statement support
+//
+// MSCI has no switch, so a switch is converted into an if / else if / else
+// chain at the source-text level, before the lines are parsed.  The converted
+// text keeps the same number of lines as the original so error line numbers
+// stay correct.
+//
+//   switch ($x) { case 1: case 2: A; break; case 3: B; break; default: C; break; }
+// becomes
+//   if ($x == 1 || $x == 2) { A; } else if ($x == 3) { B; } else { C; }
+//
+// There is no fall through: every case block must end with "break;".
+// ---------------------------------------------------------------------------
+namespace
+{
+	enum class STok { Ident, Var, Number, String, Punct };
+
+	struct SToken
+	{
+		STok         kind;
+		std::wstring text;
+		size_t       pos;		// offset in the full text
+		size_t       end;		// one past the last character
+		size_t       line;		// 1 based
+		size_t       col;		// 0 based
+		bool         done = false;	// a break already dealt with
+	};
+
+	struct SEdit
+	{
+		size_t       start;
+		size_t       end;
+		std::wstring text;
+	};
+
+	struct SDiag
+	{
+		bool         warning;
+		size_t       tok;		// token index used for the position
+		std::wstring data;
+	};
+
+	bool sIsIdStart(wchar_t c) { return (c >= L'a' && c <= L'z') || (c >= L'A' && c <= L'Z') || c == L'_'; }
+	bool sIsIdChar(wchar_t c) { return sIsIdStart(c) || (c >= L'0' && c <= L'9'); }
+
+	std::vector<SToken> sTokenize(const std::wstring& t)
+	{
+		std::vector<SToken> out;
+		size_t i = 0, n = t.size(), line = 1, lineStart = 0;
+		bool lineHasToken = false;
+		auto push = [&](STok k, size_t s, size_t e)
+		{
+			SToken tk;
+			tk.kind = k;
+			tk.text = t.substr(s, e - s);
+			tk.pos = s;
+			tk.end = e;
+			tk.line = line;
+			tk.col = s - lineStart;
+			out.push_back(tk);
+			lineHasToken = true;
+		};
+		while (i < n)
+		{
+			wchar_t c = t[i];
+			if (c == L'\n') { ++line; ++i; lineStart = i; lineHasToken = false; continue; }
+			if (c == L' ' || c == L'\t' || c == L'\r') { ++i; continue; }
+			if (c == L'/' && i + 1 < n && t[i + 1] == L'/')
+			{
+				while (i < n && t[i] != L'\n') ++i;
+				continue;
+			}
+			if (c == L'/' && i + 1 < n && t[i + 1] == L'*')
+			{
+				i += 2;
+				while (i < n && !(t[i] == L'*' && i + 1 < n && t[i + 1] == L'/'))
+				{
+					if (t[i] == L'\n') { ++line; lineStart = i + 1; }
+					++i;
+				}
+				i = (i < n) ? i + 2 : n;
+				continue;
+			}
+			if (c == L'#' && !lineHasToken)
+			{
+				// preprocessor line (with backslash continuation)
+				while (i < n)
+				{
+					if (t[i] == L'\n')
+					{
+						size_t b = i;
+						while (b > 0 && (t[b - 1] == L'\r' || t[b - 1] == L' ' || t[b - 1] == L'\t')) --b;
+						if (b > 0 && t[b - 1] == L'\\')
+						{
+							++line; ++i; lineStart = i;
+							continue;
+						}
+						break;
+					}
+					++i;
+				}
+				continue;
+			}
+			if (c == L'"')
+			{
+				size_t s = i++;
+				while (i < n && t[i] != L'"' && t[i] != L'\n')
+				{
+					if (t[i] == L'\\' && i + 1 < n && t[i + 1] != L'\n') ++i;
+					++i;
+				}
+				if (i < n && t[i] == L'"') ++i;
+				push(STok::String, s, i);
+				continue;
+			}
+			if (c == L'$')
+			{
+				size_t s = i++;
+				while (i < n && (sIsIdChar(t[i]) || t[i] == L'.')) ++i;
+				push(STok::Var, s, i);
+				continue;
+			}
+			if (c >= L'0' && c <= L'9')
+			{
+				size_t s = i;
+				while (i < n && (sIsIdChar(t[i]) || t[i] == L'.')) ++i;
+				push(STok::Number, s, i);
+				continue;
+			}
+			if (sIsIdStart(c))
+			{
+				size_t s = i;
+				while (i < n && sIsIdChar(t[i])) ++i;
+				push(STok::Ident, s, i);
+				continue;
+			}
+			if ((c == L':' && i + 1 < n && t[i + 1] == L':') || (c == L'-' && i + 1 < n && t[i + 1] == L'>'))
+			{
+				push(STok::Punct, i, i + 2);
+				i += 2;
+				continue;
+			}
+			push(STok::Punct, i, i + 1);
+			++i;
+		}
+		return out;
+	}
+
+	size_t sCountNewlines(const std::wstring& t, size_t s, size_t e)
+	{
+		size_t c = 0;
+		for (size_t i = s; i < e && i < t.size(); ++i)
+			if (t[i] == L'\n') ++c;
+		return c;
+	}
+}
+
+class SwitchTranslator
+{
+public:
+	SwitchTranslator(const std::wstring& text, const CScriptData* data) : _text(text), _data(data), _toks(sTokenize(text)) {}
+
+	std::wstring run()
+	{
+		std::vector<SEdit> edits;
+		scan(0, _toks.size(), edits);
+		if (edits.empty())
+			return _text;
+		std::sort(edits.begin(), edits.end(), [](const SEdit& a, const SEdit& b) { return a.start < b.start; });
+		std::wstring out;
+		size_t p = 0;
+		for (const auto& e : edits)
+		{
+			if (e.start < p)
+				continue;	// overlapping (should not happen)
+			out.append(_text, p, e.start - p);
+			out += e.text;
+			out.append(sCountNewlines(_text, e.start, e.end), L'\n');
+			p = e.end;
+		}
+		out.append(_text, p, std::wstring::npos);
+		return out;
+	}
+
+	std::vector<SDiag> diags;
+	const std::vector<SToken>& tokens() const { return _toks; }
+
+private:
+	const std::wstring& _text;
+	const CScriptData*  _data;
+	std::vector<SToken> _toks;
+
+	bool is(size_t i, const wchar_t* s) const { return i < _toks.size() && _toks[i].text == s && _toks[i].kind != STok::String; }
+	bool isIdent(size_t i, const wchar_t* s) const { return i < _toks.size() && _toks[i].kind == STok::Ident && _toks[i].text == s; }
+
+	// index of the token closing the bracket opened at 'open', or npos
+	size_t matching(size_t open, size_t limit) const
+	{
+		int depth = 0;
+		for (size_t i = open; i < limit; ++i)
+		{
+			if (_toks[i].kind != STok::Punct) continue;
+			const std::wstring& t = _toks[i].text;
+			if (t == L"(" || t == L"{" || t == L"[") ++depth;
+			else if (t == L")" || t == L"}" || t == L"]")
+			{
+				if (--depth == 0) return i;
+			}
+		}
+		return std::wstring::npos;
+	}
+
+	size_t matchingBack(size_t close, size_t limit) const
+	{
+		int depth = 0;
+		for (size_t i = close + 1; i-- > limit; )
+		{
+			if (_toks[i].kind != STok::Punct) continue;
+			const std::wstring& t = _toks[i].text;
+			if (t == L")" || t == L"}" || t == L"]") ++depth;
+			else if (t == L"(" || t == L"{" || t == L"[")
+			{
+				if (--depth == 0) return i;
+			}
+		}
+		return std::wstring::npos;
+	}
+
+	void error(size_t tok, const std::wstring& msg) { diags.push_back({ false, tok, msg }); }
+	void warn(size_t tok, const std::wstring& msg) { diags.push_back({ true, tok, msg }); }
+
+	void scan(size_t from, size_t to, std::vector<SEdit>& edits)
+	{
+		for (size_t i = from; i < to; ++i)
+		{
+			if (!isIdent(i, L"switch") || !is(i + 1, L"("))
+				continue;
+			if (i > 0 && (is(i - 1, L"->") || is(i - 1, L".") || is(i - 1, L"::")))
+				continue;
+			size_t endTok = doSwitch(i, to, edits);
+			if (endTok == std::wstring::npos)
+				return;		// unterminated, nothing more can be translated
+			i = endTok;
+		}
+	}
+
+	void blank(size_t firstTok, size_t lastTok, std::vector<SEdit>& edits)
+	{
+		edits.push_back({ _toks[firstTok].pos, _toks[lastTok].end, L"" });
+	}
+
+	bool isLoopIntro(size_t closeParen, size_t limit) const
+	{
+		// closeParen is a ')' - look at the word before its '('
+		size_t open = matchingBack(closeParen, limit);
+		if (open == std::wstring::npos || open == 0 || _toks[open - 1].kind != STok::Ident)
+			return false;
+		const std::wstring& name = _toks[open - 1].text;
+		if (name == L"while" || name == L"whilenot")
+			return true;
+		if (_data)
+		{
+			const MacroData* m = _data->findMacro(name);
+			if (m && m->hasBlock)
+				return true;
+		}
+		return false;
+	}
+
+	// true if the break at 'b' is inside a loop that is itself inside [rs, b)
+	bool breakInsideLoop(size_t b, size_t rs) const
+	{
+		// braceless: "while (x) break;"
+		if (b > rs && is(b - 1, L")") && isLoopIntro(b - 1, rs))
+			return true;
+		int depth = 0;
+		for (size_t k = b; k-- > rs; )
+		{
+			if (is(k, L"}")) ++depth;
+			else if (is(k, L"{"))
+			{
+				if (depth > 0) { --depth; continue; }
+				if (k > rs && is(k - 1, L")") && isLoopIntro(k - 1, rs))
+					return true;
+			}
+		}
+		return false;
+	}
+
+	// Handles the switch whose keyword is at token 'sw'. Returns the index of
+	// its closing brace (or of the last token consumed after an error).
+	size_t doSwitch(size_t sw, size_t limit, std::vector<SEdit>& outEdits)
+	{
+		size_t firstTok = sw;
+		size_t closeParen = matching(sw + 1, limit);
+		if (closeParen == std::wstring::npos)
+		{
+			error(sw, L"missing ')' after switch expression");
+			return std::wstring::npos;
+		}
+		if (!is(closeParen + 1, L"{") || closeParen + 1 >= limit)
+		{
+			error(sw, L"missing '{' after switch expression");
+			// skip the line to avoid cascades
+			blank(sw, closeParen, outEdits);
+			return closeParen;
+		}
+		size_t open = closeParen + 1;
+		size_t close = matching(open, limit);
+		if (close == std::wstring::npos)
+		{
+			error(sw, L"switch is missing its closing '}'");
+			return std::wstring::npos;
+		}
+
+		std::vector<SEdit> edits;
+		size_t before = diags.size();
+
+		if (sw > 0 && (is(sw - 1, L")") || isIdent(sw - 1, L"else")))
+			error(sw, L"switch must be inside a { } block, not directly after if/else/while");
+
+		// switch value
+		std::wstring valueVar;
+		std::wstring header;
+		bool simpleVar = (closeParen == sw + 3 && _toks[sw + 2].kind == STok::Var && _toks[sw + 2].text.size() > 1 && iswalpha(_toks[sw + 2].text[1]));
+		if (closeParen == sw + 2)
+			error(sw, L"switch has no expression");
+		if (simpleVar)
+			valueVar = _toks[sw + 2].text;
+		else if (closeParen > sw + 2)
+		{
+			valueVar = L"$switch_" + std::to_wstring(_toks[sw].line) + L"_" + std::to_wstring(_toks[sw].col);
+			header = valueVar + L" = " + _text.substr(_toks[sw + 2].pos, _toks[closeParen - 1].end - _toks[sw + 2].pos) + L";";
+		}
+
+		struct Group
+		{
+			std::vector<std::wstring> values;
+			bool   isDefault = false;
+			size_t labelStart = 0;	// token
+			size_t labelEnd = 0;	// token (the colon)
+			size_t bodyStart = 0;
+			size_t bodyEnd = 0;
+		};
+		std::vector<Group> groups;
+		std::vector<std::wstring> seen;
+
+		size_t k = open + 1;
+		if (k == close)
+			error(sw, L"switch has no case");
+		else if (!isIdent(k, L"case") && !isIdent(k, L"default"))
+			error(k, L"code found before the first case");
+
+		while (k < close && (isIdent(k, L"case") || isIdent(k, L"default")))
+		{
+			Group g;
+			g.labelStart = k;
+			while (k < close && (isIdent(k, L"case") || isIdent(k, L"default")))
+			{
+				if (isIdent(k, L"default"))
+				{
+					if (!is(k + 1, L":"))
+					{
+						error(k, L"missing ':' after default");
+						k = close;
+						break;
+					}
+					g.isDefault = true;
+					g.labelEnd = k + 1;
+					k += 2;
+				}
+				else
+				{
+					size_t c = k + 1;
+					int depth = 0;
+					while (c < close)
+					{
+						if (_toks[c].kind == STok::Punct)
+						{
+							const std::wstring& t = _toks[c].text;
+							if (t == L"(" || t == L"[") ++depth;
+							else if (t == L")" || t == L"]") --depth;
+							else if (t == L":" && depth == 0) break;
+						}
+						++c;
+					}
+					if (c >= close)
+					{
+						error(k, L"missing ':' after case value");
+						k = close;
+						break;
+					}
+					if (c == k + 1)
+					{
+						error(k, L"case has no value");
+						k = c + 1;
+						g.labelEnd = c;
+						continue;
+					}
+					std::wstring val = _text.substr(_toks[k + 1].pos, _toks[c - 1].end - _toks[k + 1].pos);
+					std::wstring norm;
+					for (size_t t = k + 1; t < c; ++t)
+						norm += _toks[t].text;
+					if (std::find(seen.begin(), seen.end(), norm) != seen.end())
+						warn(k, norm);
+					else
+						seen.push_back(norm);
+					g.values.push_back(val);
+					g.labelEnd = c;
+					k = c + 1;
+				}
+			}
+			if (k >= close && g.labelEnd == 0)
+				break;
+			// body: until the next case/default at depth 0
+			g.bodyStart = k;
+			int depth = 0;
+			size_t e = k;
+			while (e < close)
+			{
+				if (_toks[e].kind == STok::Punct)
+				{
+					const std::wstring& t = _toks[e].text;
+					if (t == L"(" || t == L"{" || t == L"[") ++depth;
+					else if (t == L")" || t == L"}" || t == L"]") --depth;
+				}
+				else if (depth == 0 && _toks[e].kind == STok::Ident && (_toks[e].text == L"case" || _toks[e].text == L"default")
+					&& e > 0 && (is(e - 1, L";") || is(e - 1, L"}") || is(e - 1, L":") || is(e - 1, L"{")))
+					break;
+				++e;
+			}
+			g.bodyEnd = e;
+			groups.push_back(g);
+			k = e;
+		}
+
+		// validate each group
+		bool anyCase = false;
+		for (size_t gi = 0; gi < groups.size(); ++gi)
+		{
+			Group& g = groups[gi];
+			if (!g.values.empty()) anyCase = true;
+			if (g.isDefault && gi + 1 != groups.size())
+				error(g.labelStart, L"default must be the last block of the switch");
+
+			// nested switches first, so their breaks are marked as handled
+			scan(g.bodyStart, g.bodyEnd, edits);
+
+			// first top-level break
+			size_t brk = std::wstring::npos;
+			{
+				int depth = 0;
+				for (size_t t = g.bodyStart; t < g.bodyEnd; ++t)
+				{
+					if (_toks[t].kind == STok::Punct)
+					{
+						const std::wstring& s = _toks[t].text;
+						if (s == L"(" || s == L"{" || s == L"[") ++depth;
+						else if (s == L")" || s == L"}" || s == L"]") --depth;
+					}
+					else if (depth == 0 && isIdent(t, L"break") && !_toks[t].done && is(t + 1, L";")
+						&& (t == g.bodyStart || is(t - 1, L";") || is(t - 1, L"}") || is(t - 1, L"{")))
+					{
+						brk = t;
+						break;
+					}
+				}
+			}
+			bool hasTerminal = g.bodyEnd >= g.bodyStart + 2 && isIdent(g.bodyEnd - 2, L"break") && is(g.bodyEnd - 1, L";");
+			if (brk != std::wstring::npos && !(hasTerminal && brk == g.bodyEnd - 2))
+			{
+				_toks[brk].done = true;
+				error(brk + 2 < g.bodyEnd ? brk + 2 : brk, L"code found between 'break;' and the next case");
+			}
+			else if (!hasTerminal)
+				error(g.labelEnd, L"case block does not end with 'break;'");
+			else
+			{
+				_toks[g.bodyEnd - 2].done = true;
+				blank(g.bodyEnd - 2, g.bodyEnd - 1, edits);
+			}
+
+			// any other break inside the body would break an enclosing loop once converted
+			for (size_t t = g.bodyStart; t < g.bodyEnd; ++t)
+			{
+				if (!isIdent(t, L"break") || _toks[t].done)
+					continue;
+				_toks[t].done = true;
+				if (!breakInsideLoop(t, g.bodyStart))
+					error(t, L"'break' inside a case must be the last statement of the case (it is not inside a loop)");
+			}
+		}
+		if (!anyCase && diags.size() == before)
+			error(sw, L"switch has no case");
+
+		if (diags.size() != before)
+		{
+			// at least one real error - drop the whole switch to avoid cascading errors
+			bool realError = false;
+			for (size_t d = before; d < diags.size(); ++d)
+				if (!diags[d].warning) realError = true;
+			if (realError)
+			{
+				blank(firstTok, close, outEdits);
+				return close;
+			}
+		}
+
+		// build the replacement
+		edits.push_back({ _toks[sw].pos, _toks[open].end, header });
+		for (size_t gi = 0; gi < groups.size(); ++gi)
+		{
+			const Group& g = groups[gi];
+			std::wstring text;
+			if (gi > 0)
+				text = L"} ";
+			if (g.isDefault)
+				text += (gi == 0) ? L"if (1 == 1) {" : L"else {";
+			else
+			{
+				std::wstring cond;
+				for (const auto& v : g.values)
+				{
+					if (!cond.empty()) cond += L" || ";
+					cond += valueVar + L" == " + v;
+				}
+				text += (gi == 0) ? L"if (" : L"else if (";
+				text += cond + L") {";
+			}
+			edits.push_back({ _toks[g.labelStart].pos, _toks[g.labelEnd].end, text });
+		}
+		outEdits.insert(outEdits.end(), edits.begin(), edits.end());
+		return close;
+	}
+};
+
+bool CScriptParser::loadSourceLines(const std::wstring& filename, std::vector<std::wstring>& lines)
+{
+	WIFSTREAM_OPEN(infile, filename);
+	if (!infile.is_open())
+		return false;
+	lines.clear();
+	std::wstring line;
+	bool hasSwitch = false;
+	while (std::getline(infile, line))
+	{
+		lines.push_back(line);
+		if (!hasSwitch && line.find(L"switch") != std::wstring::npos)
+			hasSwitch = true;
+	}
+	infile.close();
+	if (!hasSwitch)
+		return true;
+
+	std::wstring text;
+	for (size_t i = 0; i < lines.size(); ++i)
+	{
+		text += lines[i];
+		text += L'\n';
+	}
+	SwitchTranslator tr(text, _data);
+	std::wstring out = tr.run();
+
+	for (const auto& d : tr.diags)
+	{
+		const SToken& t = tr.tokens()[d.tok];
+		SwitchDiag sd;
+		sd.isWarning = d.warning;
+		sd.line = t.line;
+		sd.col = t.col;
+		sd.endCol = t.col + (t.end - t.pos);
+		sd.file = filename;
+		sd.lineText = (t.line >= 1 && t.line <= lines.size()) ? lines[t.line - 1] : L"";
+		sd.data = d.data;
+		_switchDiags.push_back(sd);
+	}
+
+	// split back into lines
+	std::vector<std::wstring> result;
+	size_t p = 0;
+	while (p < out.size() && result.size() < lines.size())
+	{
+		size_t e = out.find(L'\n', p);
+		if (e == std::wstring::npos) e = out.size();
+		result.push_back(out.substr(p, e - p));
+		p = e + 1;
+	}
+	while (result.size() < lines.size())
+		result.push_back(L"");
+	lines = result;
+	return true;
+}
+
+void CScriptParser::flushSwitchDiagnostics()
+{
+	std::vector<SwitchDiag> diags;
+	diags.swap(_switchDiags);
+	for (const auto& d : diags)
+	{
+		ParseKeyword stub(d.lineText, d.data);
+		stub.setLinePosition(d.line);
+		stub.setFile(d.file);
+		stub.setPosition(d.col, d.endCol);
+		stub.setData(d.data);
+		if (d.isWarning)
+		{
+			Warnings& w = _addWarning(ParseWarnings::DuplicateCase, &stub);
+			if (w.data.empty())
+				w.data.push_back(d.data);
+		}
+		else
+			_addError(ParseErrors::InvalidSwitch, &stub);
+	}
 }
