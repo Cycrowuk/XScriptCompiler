@@ -10285,6 +10285,7 @@ private:
 	// opened at token 'open' (closed at 'close'). Nested braces use generated variables.
 	bool buildArray(const std::wstring& target, size_t open, size_t close, std::wstring& out, size_t& counter)
 	{
+		bool isTable = is(open, L"[");
 		auto elems = splitElements(open + 1, close);
 		if (elems.size() == 1 && elems[0].first == elems[0].second)
 			elems.clear();
@@ -10292,28 +10293,69 @@ private:
 		{
 			if (e.first == e.second)
 			{
-				arrayError(e.first > 0 ? e.first - 1 : open, L"empty array element (extra or trailing comma)");
+				arrayError(e.first > 0 ? e.first - 1 : open, L"empty element (extra or trailing comma)");
 				return false;
 			}
 		}
-		out += target + L" = arrayAlloc(" + std::to_wstring(elems.size()) + L"); ";
-		for (size_t n = 0; n < elems.size(); ++n)
+		out += target + (isTable ? L" = tableAlloc(); " : L" = arrayAlloc(" + std::to_wstring(elems.size()) + L"); ");
+		auto isWhole = [&](size_t a, size_t b) { return (is(a, L"{") || is(a, L"[")) && matching(a, close) == b - 1; };
+		// value expression (or nested literal) -> text usable on the right of '='
+		auto value = [&](size_t a, size_t b, std::wstring& text) -> bool
 		{
-			size_t a = elems[n].first, b = elems[n].second;
-			std::wstring slot = target + L"[" + std::to_wstring(n) + L"]";
-			if (is(a, L"{") && matching(a, close) == b - 1)
+			if (a >= b) { arrayError(a > 0 ? a - 1 : open, L"missing value"); return false; }
+			if (isWhole(a, b))
 			{
 				std::wstring tmp = L"$array_" + std::to_wstring(_toks[open].line) + L"_" + std::to_wstring(_toks[open].col) + L"_" + std::to_wstring(counter++);
 				if (!buildArray(tmp, a, b - 1, out, counter))
 					return false;
-				out += slot + L" = " + tmp + L"; ";
+				text = tmp;
+				return true;
+			}
+			for (size_t t = a; t < b; ++t)
+				if (is(t, L"{")) { arrayError(t, L"'{' is only allowed as a whole element"); return false; }
+			text = _text.substr(_toks[a].pos, _toks[b - 1].end - _toks[a].pos);
+			return true;
+		};
+		for (size_t n = 0; n < elems.size(); ++n)
+		{
+			size_t a = elems[n].first, b = elems[n].second;
+			std::wstring slot, text;
+			if (isTable)
+			{
+				// key : value  (first top level colon)
+				size_t colon = std::wstring::npos;
+				int depth = 0;
+				for (size_t t = a; t < b; ++t)
+				{
+					if (_toks[t].kind != STok::Punct) continue;
+					const std::wstring& p = _toks[t].text;
+					if (p == L"(" || p == L"{" || p == L"[") ++depth;
+					else if (p == L")" || p == L"}" || p == L"]") --depth;
+					else if (p == L":" && depth == 0) { colon = t; break; }
+				}
+				if (colon == std::wstring::npos)
+				{
+					arrayError(a, L"table entry needs a key and a value, written \"key\": value");
+					return false;
+				}
+				if (colon == a)
+				{
+					arrayError(a, L"table entry is missing its key");
+					return false;
+				}
+				for (size_t t = a; t < colon; ++t)
+					if (is(t, L"{") || is(t, L"[")) { arrayError(t, L"a table key cannot be an array or table"); return false; }
+				slot = target + L"[" + _text.substr(_toks[a].pos, _toks[colon - 1].end - _toks[a].pos) + L"]";
+				if (!value(colon + 1, b, text))
+					return false;
 			}
 			else
 			{
-				for (size_t t = a; t < b; ++t)
-					if (is(t, L"{")) { arrayError(t, L"'{' is only allowed as a whole array element"); return false; }
-				out += slot + L" = " + _text.substr(_toks[a].pos, _toks[b - 1].end - _toks[a].pos) + L"; ";
+				slot = target + L"[" + std::to_wstring(n) + L"]";
+				if (!value(a, b, text))
+					return false;
 			}
+			out += slot + L" = " + text + L"; ";
 		}
 		return true;
 	}
@@ -10357,12 +10399,12 @@ private:
 		}
 		if (!ok)
 		{
-			arrayError(ts, L"an inline array can only be assigned to a variable or array element, as a statement of its own (inside a { } block when after if/else/while)");
+			arrayError(ts, L"an inline array or table can only be assigned to a variable or array element, as a statement of its own (inside a { } block when after if/else/while)");
 			return fail();
 		}
 		if (!is(close + 1, L";"))
 		{
-			arrayError(close, L"missing ';' after the inline array");
+			arrayError(close, L"missing ';' after the inline array or table");
 			return fail();
 		}
 		std::wstring target = _text.substr(_toks[ts].pos, _toks[eq - 1].end - _toks[ts].pos);
@@ -10387,7 +10429,7 @@ private:
 	{
 		for (size_t i = from; i < to; ++i)
 		{
-			if (is(i, L"=") && is(i + 1, L"{") && i + 1 < to)
+			if (is(i, L"=") && (is(i + 1, L"{") || is(i + 1, L"[")) && i + 1 < to)
 			{
 				size_t endTok = doInlineArray(i, to, edits);
 				if (endTok != std::wstring::npos)

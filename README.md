@@ -604,6 +604,21 @@ This is converted to `arrayAlloc(size)` followed by an assignment for each eleme
 - It must be a statement of its own: inside a `{ }` block when it follows `if`, `else` or `while`.
 - If an element uses the target variable itself (`$a = { $a[0], 1 };`) the new array is built in a generated variable first, so the old value is still available.
 
+### Inline Tables
+
+A table can be created and filled in one statement, using `[ key: value, ... ]`:
+
+```xscript
+$settings = [ "name": $name, "count": random(10), $id + 1: "next" ];
+$empty = [ ];
+```
+
+This is converted to `tableAlloc()` followed by `$settings[key] = value;` for each entry.
+
+- Every entry needs a key, a colon and a value. A missing colon, key or value, or an extra or trailing comma, is an error.
+- Keys and values can be any expression. Values can themselves be `{ ... }` arrays or `[ ... ]` tables, and inline arrays can contain inline tables.
+- The same rules as inline arrays apply: the target is a variable or array/table element, the statement ends with `;` and can span several lines, and it must be a statement of its own.
+
 ### Conditions
 
 ```xscript
@@ -866,6 +881,7 @@ Place the `.dat` file in your workspace root and the extension loads function de
 - **User-defined local-scoped functions** — `function name(params) { ... }` with full variable isolation via automatic name mangling; forward declarations; recursion warning; name-collision checking
 - **`sub name() { ... }` block syntax** — readable wrapper for native label/gosub/endsub; subs share global variable scope; `endsub;` for early exit
 - **Function overloads and namespaces** — multiple functions sharing a name resolved by argument count; `Utils::random(...)` and namespaced constants; namespace-qualified object method calls (`$obj->namespace::method(...)`)
+- **Inline tables** — `$t = [ "key": $data, "key2": 5 ];` converted to `tableAlloc` plus an assignment per entry
 - **Inline arrays** — `$a = { "one", "two" };` converted to `arrayAlloc` plus an assignment per element; nested arrays supported
 - **`switch` statement** — `switch`/`case`/`default` with several cases per block and no fall through, converted to an `if` / `else if` / `else` chain; duplicate-case warning
 - **Function macros** — `foreach($value, $array) { ... }` and custom macros defined in the game definition XML; correct behaviour when nested or used inside subs

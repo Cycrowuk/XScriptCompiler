@@ -107,6 +107,7 @@ v1.2.0
 	Added errors for a missing break, code after break, code before the first case, misplaced default and a break outside a loop inside a case
 	Added warning for duplicate case values
 	Added inline array statements ($a = { "one", "two" };) converted to arrayAlloc plus element assignments
+	Added inline table statements ($t = [ "key": $data ];) converted to tableAlloc plus entry assignments
 	Added forTable macro
 	Added command categories to the data file (format version 4) and the definition XML; --data:category in --viewdata
 	Fixed function calls used as macro arguments being evaluated before the enclosing if/while
