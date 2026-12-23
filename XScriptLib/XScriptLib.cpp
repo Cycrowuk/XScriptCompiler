@@ -373,6 +373,9 @@ int displayError(XScript::CScriptParser& parser, const std::wstring& line)
 		case ParseErrors::MissingDefine:
 			std::cout << "- Missing define keyword";
 			break;
+		case ParseErrors::InvalidInlineArray:
+			std::cout << "- Invalid inline array: " << converter.to_bytes((*itr)->data(0));
+			break;
 		case ParseErrors::InvalidSwitch:
 			std::cout << "- Invalid switch: " << converter.to_bytes((*itr)->data(0));
 			break;

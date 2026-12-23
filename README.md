@@ -586,6 +586,24 @@ $keys  = tableKeys($table);
 $array[$i++] = 10;              // post-increment in subscript
 ```
 
+### Inline Arrays
+
+An array can be created and filled in one statement:
+
+```xscript
+$options = { "option 1", "option 2" };
+$values = { 1, $count + 1, $obj->getValue() };
+$grid = { { 1, 2 }, { 3, 4 } };
+$none = { };
+```
+
+This is converted to `arrayAlloc(size)` followed by an assignment for each element, for example `$options = arrayAlloc(2); $options[0] = "option 1"; $options[1] = "option 2";`.
+
+- Elements can be any expression, and can themselves be `{ ... }` arrays (a generated variable is used for each inner array). A trailing or doubled comma is an error.
+- The target must be a variable or array element (`$a`, `$a[1]`), and the statement must end with `;`. It can span several lines.
+- It must be a statement of its own: inside a `{ }` block when it follows `if`, `else` or `while`.
+- If an element uses the target variable itself (`$a = { $a[0], 1 };`) the new array is built in a generated variable first, so the old value is still available.
+
 ### Conditions
 
 ```xscript
@@ -848,6 +866,7 @@ Place the `.dat` file in your workspace root and the extension loads function de
 - **User-defined local-scoped functions** — `function name(params) { ... }` with full variable isolation via automatic name mangling; forward declarations; recursion warning; name-collision checking
 - **`sub name() { ... }` block syntax** — readable wrapper for native label/gosub/endsub; subs share global variable scope; `endsub;` for early exit
 - **Function overloads and namespaces** — multiple functions sharing a name resolved by argument count; `Utils::random(...)` and namespaced constants; namespace-qualified object method calls (`$obj->namespace::method(...)`)
+- **Inline arrays** — `$a = { "one", "two" };` converted to `arrayAlloc` plus an assignment per element; nested arrays supported
 - **`switch` statement** — `switch`/`case`/`default` with several cases per block and no fall through, converted to an `if` / `else if` / `else` chain; duplicate-case warning
 - **Function macros** — `foreach($value, $array) { ... }` and custom macros defined in the game definition XML; correct behaviour when nested or used inside subs
 - **Preprocessor** — `#define`/`#undef`, `#ifdef`/`#ifndef`/`#elseif`/`#else`/`#endif` with optional comparison operators, `#include`, `#datatype`, multi-line defines, command-line `--define:NAME`

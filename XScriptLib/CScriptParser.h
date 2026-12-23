@@ -281,6 +281,7 @@ namespace XScript {
 		struct SwitchDiag
 		{
 			bool isWarning;
+			bool isArray = false;
 			size_t line;
 			size_t col;
 			size_t endCol;
@@ -367,6 +368,7 @@ namespace XScript {
 		bool _runExpressionList(const ParseExpression* expression, bool topLevel, const ParseExpression* previous, bool isInCondition);
 		bool _runParse(const BaseParse* parse, const BaseParse* previous, const ParseCondition* condition, bool topLevel, InlineState inlineState);
 		bool _parseMacro(std::vector<const BaseParse*>& list);
+		bool _macroDrainRan = false; // the body drain in _parseDataList already counted this list's braces
 		bool _parseDataList(std::vector<const BaseParse*>& list);
 		void _addExpressionItem(const BaseParse* parse);
 		bool _addLabel(const ParseKeyword* keyword);

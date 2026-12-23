@@ -6662,6 +6662,35 @@ bool CScriptParser::_parseMacro(std::vector<const BaseParse*>& list)
 			// statement that has not been run yet. It must not be lost, keep it so it can be
 			// processed in front of the expansion.
 			std::vector<const BaseParse*> prefix(list.begin(), list.begin() + i);
+			// A macro nested inside an open macro body: the statements in front of it
+			// (for example "if ($x) {") are not part of the inner macro. Finish parsing them
+			// and keep them as items of the outer macro, ahead of the inner macro node.
+			if (!_macroParseStack.empty() && _macroParseStack.back()->isBlock() && !prefix.empty())
+			{
+				ParseMacro* outer = _macroParseStack.back();
+				std::vector<const BaseParse*> pf(prefix);
+				prefix.clear();
+				if (!_macroDrainRan)
+				{
+					for (const BaseParse* p : pf)
+					{
+						if (p->type() != ParseType::Symbol) continue;
+						SymbolType sym = dynamic_cast<const ParseSymbol*>(p)->symbol();
+						if (sym == SymbolType::StartBlock) outer->setDepth(outer->depth() + 1);
+						else if (sym == SymbolType::EndBlock) outer->setDepth(outer->depth() - 1);
+					}
+				}
+				std::vector<const BaseParse*> tmp;
+				if (!_findArrays(pf, true)) return false;
+				tmp.swap(pf);
+				if (!parseProperties(tmp, pf)) return false;
+				if (!_parseArrays(pf, true)) return false;
+				if (!_checkListOrder(pf, ParseErrors::MissingSemiColon)) return false;
+				tmp.clear();
+				if (!_parseExpressions(pf, tmp)) return false;
+				for (const BaseParse* p : tmp)
+					outer->addItem(p);
+			}
 			list.erase(list.begin() + i, list.end());
 			delete keyword;
 			delete brackets;
@@ -6724,7 +6753,7 @@ bool CScriptParser::_parseMacro(std::vector<const BaseParse*>& list)
 			macroNode->setDepth(1);
 			if (_functionDefDepth > 1) _functionDefDepth--;
 			if (_subDefDepth > 1)      _subDefDepth--;
-			if (_macroParseStack.size() >= 2)
+			if (_macroParseStack.size() >= 2 && _macroDrainRan)
 			{
 				ParseMacro* outerMacro = _macroParseStack[_macroParseStack.size() - 2];
 				if (outerMacro->isBlock() && outerMacro->depth() > 1)
@@ -6749,6 +6778,7 @@ bool CScriptParser::_parseDataList(std::vector<const BaseParse*>& list)
 	// Track whether the depth-drain ran for this call (it runs when isBlock() is true
 	// at the drain site — line ~6039).  Used below to avoid double-counting {/}.
 	bool macroDepthDrainRan = false;
+	_macroDrainRan = false;
 
 	// If a macro is waiting for its opening {, try to consume it now.
 	// This handles the case where { arrives on its own line after the macro keyword.
@@ -6767,6 +6797,7 @@ bool CScriptParser::_parseDataList(std::vector<const BaseParse*>& list)
 	if (!_macroParseStack.empty() && _macroParseStack.back()->isBlock())
 	{
 		macroDepthDrainRan = true;
+		_macroDrainRan = true;
 		ParseMacro* macroNode = _macroParseStack.back();
 		for (auto it = list.begin(); it != list.end(); )
 		{
@@ -10034,6 +10065,7 @@ namespace
 		bool         warning;
 		size_t       tok;		// token index used for the position
 		std::wstring data;
+		bool         array = false;
 	};
 
 	bool sIsIdStart(wchar_t c) { return (c >= L'a' && c <= L'z') || (c >= L'A' && c <= L'Z') || c == L'_'; }
@@ -10225,10 +10257,143 @@ private:
 	void error(size_t tok, const std::wstring& msg) { diags.push_back({ false, tok, msg }); }
 	void warn(size_t tok, const std::wstring& msg) { diags.push_back({ true, tok, msg }); }
 
+	void arrayError(size_t tok, const std::wstring& msg) { diags.push_back({ false, tok, msg, true }); }
+
+	// Splits the tokens between a and b (exclusive) at top level commas.
+	std::vector<std::pair<size_t, size_t>> splitElements(size_t a, size_t b) const
+	{
+		std::vector<std::pair<size_t, size_t>> out;
+		int depth = 0;
+		size_t start = a;
+		for (size_t i = a; i < b; ++i)
+		{
+			if (_toks[i].kind != STok::Punct) continue;
+			const std::wstring& t = _toks[i].text;
+			if (t == L"(" || t == L"{" || t == L"[") ++depth;
+			else if (t == L")" || t == L"}" || t == L"]") --depth;
+			else if (t == L"," && depth == 0)
+			{
+				out.push_back({ start, i });
+				start = i + 1;
+			}
+		}
+		out.push_back({ start, b });
+		return out;
+	}
+
+	// Builds the statements that fill 'target' from the elements in the braces
+	// opened at token 'open' (closed at 'close'). Nested braces use generated variables.
+	bool buildArray(const std::wstring& target, size_t open, size_t close, std::wstring& out, size_t& counter)
+	{
+		auto elems = splitElements(open + 1, close);
+		if (elems.size() == 1 && elems[0].first == elems[0].second)
+			elems.clear();
+		for (const auto& e : elems)
+		{
+			if (e.first == e.second)
+			{
+				arrayError(e.first > 0 ? e.first - 1 : open, L"empty array element (extra or trailing comma)");
+				return false;
+			}
+		}
+		out += target + L" = arrayAlloc(" + std::to_wstring(elems.size()) + L"); ";
+		for (size_t n = 0; n < elems.size(); ++n)
+		{
+			size_t a = elems[n].first, b = elems[n].second;
+			std::wstring slot = target + L"[" + std::to_wstring(n) + L"]";
+			if (is(a, L"{") && matching(a, close) == b - 1)
+			{
+				std::wstring tmp = L"$array_" + std::to_wstring(_toks[open].line) + L"_" + std::to_wstring(_toks[open].col) + L"_" + std::to_wstring(counter++);
+				if (!buildArray(tmp, a, b - 1, out, counter))
+					return false;
+				out += slot + L" = " + tmp + L"; ";
+			}
+			else
+			{
+				for (size_t t = a; t < b; ++t)
+					if (is(t, L"{")) { arrayError(t, L"'{' is only allowed as a whole array element"); return false; }
+				out += slot + L" = " + _text.substr(_toks[a].pos, _toks[b - 1].end - _toks[a].pos) + L"; ";
+			}
+		}
+		return true;
+	}
+
+	// "$target = { a, b, c };"  ->  "$target = arrayAlloc(3); $target[0] = a; ..."
+	size_t doInlineArray(size_t eq, size_t limit, std::vector<SEdit>& edits)
+	{
+		// ignore ==, !=, <=, >=, += etc.
+		if (eq > 0 && _toks[eq - 1].kind == STok::Punct && _toks[eq - 1].end == _toks[eq].pos)
+		{
+			const std::wstring& p = _toks[eq - 1].text;
+			if (p == L"=" || p == L"!" || p == L"<" || p == L">" || p == L"+" || p == L"-" || p == L"*" || p == L"/")
+				return std::wstring::npos;
+		}
+		size_t open = eq + 1;
+		size_t close = matching(open, limit);
+		if (close == std::wstring::npos)
+		{
+			arrayError(open, L"missing closing '}'");
+			return std::wstring::npos;
+		}
+		// the target: tokens back to the previous statement boundary
+		size_t ts = eq;
+		while (ts > 0 && !(is(ts - 1, L";") || is(ts - 1, L"{") || is(ts - 1, L"}") || is(ts - 1, L":")))
+			--ts;
+		size_t stmtEnd = is(close + 1, L";") ? close + 1 : close;
+		size_t blankFrom = ts == eq ? eq : ts;
+		auto fail = [&]() { edits.push_back({ _toks[blankFrom].pos, _toks[stmtEnd].end, L"" }); return stmtEnd; };
+		if (ts == eq)
+		{
+			arrayError(eq, L"missing target before '='");
+			return fail();
+		}
+		bool ok = _toks[ts].kind == STok::Var;
+		for (size_t t = ts + 1; ok && t < eq; )
+		{
+			if (!is(t, L"[")) { ok = false; break; }
+			size_t m = matching(t, eq);
+			if (m == std::wstring::npos) { ok = false; break; }
+			t = m + 1;
+		}
+		if (!ok)
+		{
+			arrayError(ts, L"an inline array can only be assigned to a variable or array element, as a statement of its own (inside a { } block when after if/else/while)");
+			return fail();
+		}
+		if (!is(close + 1, L";"))
+		{
+			arrayError(close, L"missing ';' after the inline array");
+			return fail();
+		}
+		std::wstring target = _text.substr(_toks[ts].pos, _toks[eq - 1].end - _toks[ts].pos);
+		size_t counter = 0;
+		std::wstring out;
+		// elements may use the target itself, so build into a temporary then assign
+		bool usesTarget = false;
+		for (size_t t = open + 1; t < close; ++t)
+			if (_toks[t].kind == STok::Var && _toks[ts].kind == STok::Var && _toks[t].text == _toks[ts].text)
+				usesTarget = true;
+		std::wstring tmpName = L"$array_" + std::to_wstring(_toks[ts].line) + L"_" + std::to_wstring(_toks[ts].col);
+		if (!buildArray(usesTarget ? tmpName : target, open, close, out, counter))
+			return fail();
+		if (usesTarget)
+			out += target + L" = " + tmpName + L"; ";
+		while (!out.empty() && out.back() == L' ') out.pop_back();
+		edits.push_back({ _toks[ts].pos, _toks[close + 1].end, out });
+		return close + 1;
+	}
+
 	void scan(size_t from, size_t to, std::vector<SEdit>& edits)
 	{
 		for (size_t i = from; i < to; ++i)
 		{
+			if (is(i, L"=") && is(i + 1, L"{") && i + 1 < to)
+			{
+				size_t endTok = doInlineArray(i, to, edits);
+				if (endTok != std::wstring::npos)
+					i = endTok;
+				continue;
+			}
 			if (!isIdent(i, L"switch") || !is(i + 1, L"("))
 				continue;
 			if (i > 0 && (is(i - 1, L"->") || is(i - 1, L".") || is(i - 1, L"::")))
@@ -10541,7 +10706,7 @@ bool CScriptParser::loadSourceLines(const std::wstring& filename, std::vector<st
 	while (std::getline(infile, line))
 	{
 		lines.push_back(line);
-		if (!hasSwitch && line.find(L"switch") != std::wstring::npos)
+		if (!hasSwitch && (line.find(L"switch") != std::wstring::npos || line.find(L'{') != std::wstring::npos))
 			hasSwitch = true;
 	}
 	infile.close();
@@ -10562,6 +10727,7 @@ bool CScriptParser::loadSourceLines(const std::wstring& filename, std::vector<st
 		const SToken& t = tr.tokens()[d.tok];
 		SwitchDiag sd;
 		sd.isWarning = d.warning;
+		sd.isArray = d.array;
 		sd.line = t.line;
 		sd.col = t.col;
 		sd.endCol = t.col + (t.end - t.pos);
@@ -10605,6 +10771,6 @@ void CScriptParser::flushSwitchDiagnostics()
 				w.data.push_back(d.data);
 		}
 		else
-			_addError(ParseErrors::InvalidSwitch, &stub);
+			_addError(d.isArray ? ParseErrors::InvalidInlineArray : ParseErrors::InvalidSwitch, &stub);
 	}
 }
