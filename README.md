@@ -750,7 +750,9 @@ forTable($key, $data, $table)
 
 It expands to a `tableNext` loop; `$key` and `$data` are set at the start of each pass, so `continue` and `break` work as expected. The loop ends when `tableNext` returns 0, so a table with the key `0` stops early.
 
-Macro arguments may be function or method calls (`foreach($obj, $sector->getWrecks())`); the call is evaluated once into a generated variable.
+Macro arguments may be function or method calls (`foreach($obj, $sector->getWrecks())`); the call is evaluated once into a generated variable. The call runs at the point of the macro, so inside any enclosing `if` or `while` block, never before it.
+
+A macro expands to several statements, so put a macro inside `{ }` when it follows an `if` or `while`; without braces the condition only applies to the first generated statement.
 
 Macros expand at compile time to native XScript. Additional macros may be defined in the game definition XML under `<Macros>`. Mod-added custom commands can be grouped under a namespace with the `namespace` attribute on the `<CustomEntry>` group and `namespaceAlias` on each `<Entry>`.
 

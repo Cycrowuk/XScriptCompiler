@@ -256,24 +256,7 @@ bool CScriptParser::_expandMacro(const MacroData* macro, const std::vector<std::
 	const std::wstring depthStr = nestedDeferred
 		? std::to_wstring(_conditionStack.size())
 		: std::to_wstring(_macroParseStack.size());
-	// Arguments that are calls (e.g. foreach($w in getWrecks())) can't be pasted
-	// textually into the template: names such as %ARG1%_counter would be built
-	// from the call text, and the call would be re-evaluated on every use.
-	// Evaluate the call once into a generated variable and pass that instead.
 	std::vector<std::wstring> args = argsIn;
-	if (!_prePassMode)
-	{
-		for (size_t i = 0; i < args.size(); i++)
-		{
-			const std::wstring& a = args[i];
-			if (a.empty() || a[0] == L'"' || a.find(L'(') == std::wstring::npos)
-				continue;
-			std::wstring tmpName = L"$macro.arg" + depthStr + L"_" + std::to_wstring(linePos) + L"_" + std::to_wstring(i);
-			if (!parseLine(linePos, tmpName + L" = " + a + L";"))
-				return false;
-			args[i] = tmpName;
-		}
-	}
 
 	auto substitute = [&](const std::wstring& tmpl) -> std::wstring
 		{
@@ -312,6 +295,43 @@ bool CScriptParser::_expandMacro(const MacroData* macro, const std::vector<std::
 	_macroCallArgNames = args;
 	_macroCallArgNodes = argNodes;
 
+	// The statements in front of the macro ("if ($x) {") are put in front of the first expanded line,
+	// and call arguments are evaluated into temp variables AFTER them, so the call runs inside that
+	// block. Both must run with the macro call context set: the block depth scan in _parseDataList
+	// is skipped while _macroCallNode is set, otherwise the { of the prefix would be counted twice.
+	// Statements that stood in front of the macro keyword are run together with the first
+	// expanded line, so they come out in front of the macro and keep their own block.
+	if (macroNode && !nestedDeferred && !macroNode->prefix().empty())
+	{
+		const auto& pre = macroNode->prefix();
+		_currentDataList.insert(_currentDataList.begin(), pre.begin(), pre.end());
+		const_cast<ParseMacro*>(macroNode)->clearPrefix();
+	}
+
+	// Arguments that are calls (e.g. foreach($w in getWrecks())) can't be pasted
+	// textually into the template: names such as %ARG1%_counter would be built
+	// from the call text, and the call would be re-evaluated on every use.
+	// Evaluate the call once into a generated variable and pass that instead.
+	if (!_prePassMode)
+	{
+		for (size_t i = 0; i < args.size(); i++)
+		{
+			const std::wstring& a = args[i];
+			if (a.empty() || a[0] == L'"' || a.find(L'(') == std::wstring::npos)
+				continue;
+			std::wstring tmpName = L"$macro.arg" + depthStr + L"_" + std::to_wstring(linePos) + L"_" + std::to_wstring(i);
+			if (!parseLine(linePos, tmpName + L" = " + a + L";"))
+			{
+				_macroCallNode = prevMacroCallNode;
+				_macroCallArgNames = prevMacroCallArgNames;
+				_macroCallArgNodes = prevMacroCallArgNodes;
+				return false;
+			}
+			args[i] = tmpName;
+		}
+	}
+	_macroCallArgNames = args; // the arguments after the calls were replaced by temp variables
+
 	// For top-level (non-nested) macro expansion, the routine emits:
 	//   Expression(funcArgs assign) → Expression(while) → StartBlock({) →
 	//   Expression(inner macro while) → BlockCommands(macroNode) → EndBlock(})
@@ -330,15 +350,6 @@ bool CScriptParser::_expandMacro(const MacroData* macro, const std::vector<std::
 	//
 	// For nested expansion (_macroParseStack non-empty + isBlock), route as before
 	// into the outer macro's items — the nesting logic is unchanged.
-
-	// Statements that stood in front of the macro keyword are run together with the first
-	// expanded line, so they come out in front of the macro and keep their own block.
-	if (macroNode && !nestedDeferred && !macroNode->prefix().empty())
-	{
-		const auto& pre = macroNode->prefix();
-		_currentDataList.insert(_currentDataList.begin(), pre.begin(), pre.end());
-		const_cast<ParseMacro*>(macroNode)->clearPrefix();
-	}
 
 	// Items deferred from StartBlock/BlockCommands/EndBlock for top-level expansion.
 	std::vector<const BaseParse*> _deferredBlockItems;
