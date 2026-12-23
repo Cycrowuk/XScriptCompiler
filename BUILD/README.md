@@ -739,6 +739,17 @@ foreach($item, $myArray)
 }
 ```
 
+`forTable` loops over every entry of a table (key/value map):
+
+```xscript
+forTable($key, $data, $table)
+{
+    incomingMessage($data, PlayerLog::Alert, TRUE);
+}
+```
+
+It expands to a `tableNext` loop; `$key` and `$data` are set at the start of each pass, so `continue` and `break` work as expected. The loop ends when `tableNext` returns 0, so a table with the key `0` stops early.
+
 Macro arguments may be function or method calls (`foreach($obj, $sector->getWrecks())`); the call is evaluated once into a generated variable.
 
 Macros expand at compile time to native XScript. Additional macros may be defined in the game definition XML under `<Macros>`. Mod-added custom commands can be grouped under a namespace with the `namespace` attribute on the `<CustomEntry>` group and `namespaceAlias` on each `<Entry>`.

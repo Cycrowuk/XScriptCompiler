@@ -6620,6 +6620,17 @@ bool CScriptParser::_parseMacro(std::vector<const BaseParse*>& list)
 				macroArgNodes.push_back(currentArgTokens.size() == 1 ? CopyParse(currentArgTokens[0]) : nullptr);
 			}
 
+			// A macro that declares its arguments must be called with exactly that many
+			// (otherwise the template is left with a raw %ARGn% placeholder and the error is confusing).
+			if (!macro->argNames.empty() && macroArgs.size() != macro->argNames.size())
+			{
+				ParseFail* fail = new ParseFail(keyword, ParseErrors::InvalidArgumentCount);
+				fail->addData(std::to_wstring(macroArgs.size()));
+				fail->addData(std::to_wstring(macro->argNames.size()));
+				_errors.push_back(fail);
+				return false;
+			}
+
 			size_t macroLinePos          = keyword->linePos();
 			std::wstring macroSourceLine = keyword->line();
 

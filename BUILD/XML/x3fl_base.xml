@@ -24608,6 +24608,23 @@
 				</Block>
 			</Routine>
 		</Macro>
+		<Macro name="forTable">
+			<Arguments>
+				<Argument name="key"/>
+				<Argument name="data"/>
+				<Argument name="table"/>
+			</Arguments>
+			<Routine>
+				<Expression value="%ARG0%_next = tableNext(%ARG2%, null)"/>
+				<Expression value="while(%ARG0%_next)"/>
+				<Block>
+					<Expression value="%ARG0% = %ARG0%_next"/>
+					<Expression value="%ARG1% = %ARG2%[%ARG0%]"/>
+					<Expression value="%ARG0%_next = tableNext(%ARG2%, %ARG0%)"/>
+					<BlockCommands/>
+				</Block>
+			</Routine>
+		</Macro>
 		<FunctionMacro name="arrayPopBack" function="136" description="Removes the last entry from the array">
 			<Arguments>
 				<Argument pardef="ARRAY" description="The array to remove from"/>
