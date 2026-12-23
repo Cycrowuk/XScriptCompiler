@@ -287,6 +287,7 @@ struct Function
 	unsigned int undefinedCount;
 	bool allowNullObject; // when true, a missing ref object is auto-filled with NULL
 	std::wstring commandText;    // display template from text page 2003 (populated during builddata)
+	std::vector<unsigned int> categories; // in-game menu categories this command belongs to (CategoryData ids)
 };
 
 

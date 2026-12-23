@@ -23,6 +23,8 @@ namespace XScript
 		void _readParDefs(rapidxml::xml_node<wchar_t>* root_node);
 		void _readConstants(rapidxml::xml_node<wchar_t>* root_node);
 		void _readConstant(rapidxml::xml_node<wchar_t>* root_node, ConstGroup *group);
+		void _readCategories(rapidxml::xml_node<wchar_t>* root_node);
+		void _readCategoryNodes(rapidxml::xml_node<wchar_t>* parentNode, unsigned int parentId);
 		void _readFunctions(rapidxml::xml_node<wchar_t>* root_node);
 		void _readCommands(rapidxml::xml_node<wchar_t>* root_node, int language, void* textDB);
 		void _readWareTypes(rapidxml::xml_node<wchar_t>* root_node, int language, void* textDB);

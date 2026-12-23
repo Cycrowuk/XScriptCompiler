@@ -762,6 +762,7 @@ void CScriptData::resetData()
 	_customNsCache.clear();
 	_customNsDirty = true;
 	_races.clear();
+	_categories.clear();
 	_raceData.clear();
 	_constantNamespaces.clear();
 	_objectProperties.clear();
@@ -841,7 +842,7 @@ bool CScriptData::saveData(const std::wstring& filename)
 		return false;
 
 	// write the header
-	unsigned int dataCount = 20;
+	unsigned int dataCount = 22;
 	if (!_writeHeader(outfile, "XSCRIPTDATA", DATAVERSION, dataCount))
 		return false;
 
@@ -1464,8 +1465,62 @@ bool CScriptData::saveData(const std::wstring& filename)
 		}
 	}
 
+	// ── CATEGORY / CATMAP sections ────────────────────────────────────────────
+	// CATEGORY: the menu tree, in menu order (parents before children).
+	// CATMAP:   per command, the ids of the categories it is listed in.
+	{
+		if (!_writeHeader(outfile, "CATEGORY", 1, static_cast<unsigned int>(_categories.size())))
+			return false;
+
+		for (const auto& c : _categories)
+		{
+			CategoryFileData data;
+			data.id = c.id;
+			data.parent = c.parent;
+			data.nameSize = static_cast<unsigned short>(c.name.size());
+			data.reserved = 0;
+			outfile.write(reinterpret_cast<char*>(&data), sizeof(data));
+			if (outfile.bad() || !WriteWideString(outfile, c.name))
+				return false;
+		}
+
+		unsigned int mapCount = 0;
+		for (const auto& f : _functionData)
+			if (!f.name.empty() && !f.categories.empty())
+				mapCount++;
+
+		if (!_writeHeader(outfile, "CATMAP", 1, mapCount))
+			return false;
+
+		for (const auto& f : _functionData)
+		{
+			if (f.name.empty() || f.categories.empty())
+				continue;
+			CategoryMapFileData data;
+			data.funcId = f.id;
+			data.count = static_cast<unsigned short>(f.categories.size());
+			data.reserved = 0;
+			outfile.write(reinterpret_cast<char*>(&data), sizeof(data));
+			for (unsigned int cid : f.categories)
+			{
+				uint32_t v = cid;
+				outfile.write(reinterpret_cast<char*>(&v), sizeof(v));
+			}
+			if (outfile.bad())
+				return false;
+		}
+	}
+
 	outfile.close();
 	return true;
+}
+
+const CategoryData* CScriptData::findCategory(unsigned int id) const
+{
+	for (const auto& c : _categories)
+		if (c.id == id)
+			return &c;
+	return nullptr;
 }
 
 bool CScriptData::loadBinaryData(const std::wstring& filename)
@@ -1885,6 +1940,41 @@ bool CScriptData::loadBinaryData(const std::wstring& filename)
 				std::wstring name = ReadWideString(infile, data.nameSize);
 				std::wstring desc = ReadWideString(infile, data.descSize);
 				_objectProperties[name] = { data.getterID, data.setterID, desc };
+			}
+			else if (header.header == "CATEGORY")
+			{
+				CategoryFileData data;
+				infile.read(reinterpret_cast<char*>(&data), sizeof(data));
+				if (infile.fail())
+					return false;
+
+				CategoryData cat;
+				cat.id = data.id;
+				cat.parent = data.parent;
+				cat.name = ReadWideString(infile, data.nameSize);
+				if (cat.name.empty() && data.nameSize > 0)
+					return false;
+				_categories.push_back(cat);
+			}
+			else if (header.header == "CATMAP")
+			{
+				CategoryMapFileData data;
+				infile.read(reinterpret_cast<char*>(&data), sizeof(data));
+				if (infile.fail())
+					return false;
+
+				std::vector<unsigned int> ids;
+				for (unsigned int k = 0; k < data.count; k++)
+				{
+					uint32_t v;
+					infile.read(reinterpret_cast<char*>(&v), sizeof(v));
+					if (infile.fail())
+						return false;
+					ids.push_back(v);
+				}
+				// CATMAP comes after GFUNC/OFUNC, so the function slot exists already
+				if (data.funcId < _functionData.size())
+					_functionData[data.funcId].categories = ids;
 			}
 			else if (header.header == "CUSTOM")
 			{
@@ -2509,6 +2599,20 @@ bool CScriptData::viewData(const std::wstring& filename, const std::vector<std::
 		sep("RACES (" + std::to_string(tmp._raceData.size()) + ")");
 		for (auto it = tmp._raceData.begin(); it != tmp._raceData.end(); ++it)
 			std::wcout << L"  [" << it->first << L"] " << it->second.code << L" / " << it->second.name << L"\n";
+	}
+
+	// ── CATEGORY (command menu tree, with the number of commands directly in each) ──
+	if (want("CATEGORY") || want("CATMAP"))
+	{
+		sep("CATEGORIES (" + std::to_string(tmp._categories.size()) + ")");
+		for (const auto& c : tmp._categories)
+		{
+			size_t n = 0;
+			for (const auto& f : tmp._functionData)
+				if (std::find(f.categories.begin(), f.categories.end(), c.id) != f.categories.end())
+					n++;
+			std::wcout << L"  [" << c.id << L"] " << c.name << L"  (parent=" << c.parent << L", commands=" << n << L")\n";
+		}
 	}
 
 	// ── PROPERTIES ──

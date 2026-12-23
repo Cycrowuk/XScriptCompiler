@@ -119,6 +119,10 @@ bool ScriptDataReader::readData(const std::wstring& filename)
 	_readConstants(root_node);
 	xscriptLibLog(L"  Constants loaded:  " + std::to_wstring(_pData->_constData.size()));
 
+	// read the command categories (must come before the functions, which refer to them)
+	_readCategories(root_node);
+	xscriptLibLog(L"  Categories loaded: " + std::to_wstring(_pData->_categories.size()));
+
 	// read all the function data
 	_readFunctions(root_node);
 	{
@@ -469,6 +473,50 @@ void ScriptDataReader::_readConstant(rapidxml::xml_node<wchar_t>* root_node, Con
 	}
 }
 
+// <Categories> <Category id="100" name="General Commands"> <Category id="101" name="Flow Control"/> ... </Category> </Categories>
+// Order in the file is the menu order. Nesting gives the parent. Ids must be unique and non-zero.
+void ScriptDataReader::_readCategories(rapidxml::xml_node<wchar_t>* root_node)
+{
+	rapidxml::xml_node<wchar_t>* node = root_node->first_node(L"Categories");
+	if (node)
+		_readCategoryNodes(node, 0);
+}
+
+void ScriptDataReader::_readCategoryNodes(rapidxml::xml_node<wchar_t>* parentNode, unsigned int parentId)
+{
+	for (rapidxml::xml_node<wchar_t>* node = parentNode->first_node(L"Category"); node; node = node->next_sibling(L"Category"))
+	{
+		std::wstring id, name;
+		for (rapidxml::xml_attribute<wchar_t>* attr = node->first_attribute(); attr; attr = attr->next_attribute())
+		{
+			std::wstring attrName = attr->name();
+			if (attrName == L"id")
+				id = attr->value();
+			else if (attrName == L"name")
+				name = attr->value();
+		}
+
+		if (id.empty())
+			throw XScript::Exception(Utils::ws2s(L"XML Read Error, Category, missing id entry").c_str());
+		if (name.empty())
+			throw XScript::Exception(Utils::ws2s(Utils::CombineStrings(L"XML Read Error, Category, missing name entry, id=", id)).c_str());
+
+		unsigned int iID = static_cast<unsigned int>(XScript::Utils::toInt(id));
+		if (iID == 0)
+			throw XScript::Exception(Utils::ws2s(Utils::CombineStrings(L"XML Read Error, Category, id must not be 0, name=", name)).c_str());
+		if (_pData->findCategory(iID))
+			throw XScript::Exception(Utils::ws2s(Utils::CombineStrings(L"XML Read Error, Category, duplicate id ", id, L" '", name, L"'")).c_str());
+
+		CategoryData cat;
+		cat.id = iID;
+		cat.parent = parentId;
+		cat.name = name;
+		_pData->_categories.push_back(cat);
+
+		_readCategoryNodes(node, iID);
+	}
+}
+
 void ScriptDataReader::_readFunctions(rapidxml::xml_node<wchar_t>* root_node)
 {
 	rapidxml::xml_node<wchar_t>* node = root_node->first_node(L"Functions");
@@ -476,7 +524,7 @@ void ScriptDataReader::_readFunctions(rapidxml::xml_node<wchar_t>* root_node)
 	{
 		for (rapidxml::xml_node<wchar_t>* childNode = node->first_node(L"Function"); childNode; childNode = childNode->next_sibling(L"Function"))
 		{
-			std::wstring id, desc, code, object, specialType, alias, nsName, nsAlias;
+			std::wstring id, desc, code, object, specialType, alias, nsName, nsAlias, categories;
 			bool allowKeyword = false;
 			for (rapidxml::xml_attribute<wchar_t>* attr = childNode->first_attribute(); attr; attr = attr->next_attribute())
 			{
@@ -499,6 +547,8 @@ void ScriptDataReader::_readFunctions(rapidxml::xml_node<wchar_t>* root_node)
 					nsName = attr->value();
 				else if (name == L"namespaceAlias")
 					nsAlias = attr->value();
+				else if (name == L"categories")
+					categories = attr->value();
 			}
 
 			if (id.empty())
@@ -526,6 +576,23 @@ void ScriptDataReader::_readFunctions(rapidxml::xml_node<wchar_t>* root_node)
 				_pData->_functionData[iID].id = iID;
 				_pData->_functionData[iID].description = desc;
 				_pData->_functionData[iID].returnValueType = RetVarType::None;
+
+				// categories="101,603" — comma separated ids of <Category> entries
+				{
+					std::wstringstream cs(categories);
+					std::wstring tok;
+					while (std::getline(cs, tok, L','))
+					{
+						size_t b = tok.find_first_not_of(L" \t");
+						if (b == std::wstring::npos)
+							continue;
+						tok = tok.substr(b, tok.find_last_not_of(L" \t") - b + 1);
+						unsigned int cid = static_cast<unsigned int>(XScript::Utils::toInt(tok));
+						if (!_pData->findCategory(cid))
+							throw XScript::Exception(Utils::ws2s(Utils::CombineStrings(L"XML Read Error, Functions, unknown category '", tok, L"' - Function: ", code)).c_str());
+						_pData->_functionData[iID].categories.push_back(cid);
+					}
+				}
 
 				if (!specialType.empty())
 				{

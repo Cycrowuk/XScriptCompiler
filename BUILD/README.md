@@ -109,6 +109,24 @@ When `--gamedir` is not specified the build process expects game data files to b
 | `Data\0001-L044.xml` | Game text file — display names and descriptions for object commands and ware types |
 | `Data\<name>.txt` | Ware type files — one per `<WareType>` entry in the definition XML |
 
+### Command categories
+
+The definition XML can describe the in-game script editor menu, so tools (such as the docs website) can group commands the way the game does. This is optional; a definition file without it builds exactly as before.
+
+```xml
+<Categories>
+    <Category id="100" name="General Commands">
+        <Category id="101" name="Flow Control"/>
+    </Category>
+</Categories>
+...
+<Function id="4" name="end" description="..." categories="101">
+```
+
+- `<Category id name>` entries are nested to give the menu structure; their order is the menu order. Ids must be unique and not 0.
+- `categories` on a `<Function>` is a comma separated list of category ids; a command may be in several categories. An unknown id is an error when the data file is built.
+- They are stored in the `CATEGORY` and `CATMAP` sections of the data file (data format version 4). Data files built by older versions (format 3) must be rebuilt. Use `--viewdata <file> --data:category` to list them.
+
 A typical manual directory layout:
 
 ```

@@ -25,14 +25,14 @@ if not "%~2"=="" (
 if not "%~3"=="" set MODARGS=--gamemod "%~3"
 
 REM X3FL (Unofficial Patch) - also the default data file
-XScriptCompiler.exe --builddata XML/x3fl_up.xml --out default_data.dat %FLUPARGS% %MODARGS%
-XScriptCompiler.exe --builddata XML/x3fl_up.xml --out Data/XScript_X3FL_UP.dat %FLUPARGS% %MODARGS%
+XScriptCompiler.exe --builddata XML/x3fl_up.xml --out default_data.dat --scan_scripts %FLUPARGS% %MODARGS%
+XScriptCompiler.exe --builddata XML/x3fl_up.xml --out Data/XScript_X3FL_UP.dat --scan_scripts %FLUPARGS% %MODARGS%
 
 REM The other games are only built when the second game folder is given
 if not "%~2"=="" (
-    XScriptCompiler.exe --builddata XML/x3fl_base.xml --out Data/XScript_X3FL.dat %FLARGS%
-    XScriptCompiler.exe --builddata XML/x3ap.xml --out Data/XScript_X3AP.dat %APARGS%
-    XScriptCompiler.exe --builddata XML/x3tc.xml --out Data/XScript_X3TC.dat %TCARGS%
+    XScriptCompiler.exe --builddata XML/x3fl_base.xml --out Data/XScript_X3FL.dat --scan_scripts %FLARGS%
+    XScriptCompiler.exe --builddata XML/x3ap.xml --out Data/XScript_X3AP.dat --scan_scripts %APARGS%
+    XScriptCompiler.exe --builddata XML/x3tc.xml --out Data/XScript_X3TC.dat --scan_scripts %TCARGS%
 )
 
 XScriptCompiler.exe --load_data default_data.dat --exportudl

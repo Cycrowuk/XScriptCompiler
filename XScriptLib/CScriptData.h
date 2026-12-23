@@ -7,7 +7,7 @@
 #define SUBTYPE(typecode) ((typecode) & 0xFFFF)							/**< Get the subtype of a type code. */
 #define TYPECODE(maintype,subtype) (((maintype)<<16) | (subtype))		/**< Combine \a maintype and \a subtype in one integer. */
 
-#define DATAVERSION 3
+#define DATAVERSION 4
 
 // Forward declarations
 namespace XScript { class ParseArguments; }
@@ -57,6 +57,15 @@ namespace XScript
 		std::vector<unsigned int> textPrefixes;
 		unsigned int engineMin;
 		unsigned int engineMax;
+	};
+
+	// A command category (the in-game script editor menu). parent == 0 means top level.
+	// Categories are kept in menu order; children follow the XML order.
+	struct CategoryData
+	{
+		unsigned int id = 0;
+		unsigned int parent = 0;
+		std::wstring name;
 	};
 
 	struct RaceData
@@ -255,6 +264,19 @@ namespace XScript
 			unsigned short groupSize;
 			unsigned short flags; // bit 0 = scriptCheck
 		};
+		struct CategoryFileData
+		{
+			uint32_t id;
+			uint32_t parent;
+			unsigned short nameSize;
+			unsigned short reserved; // explicit, so the struct is 12 bytes with no hidden padding
+		};
+		struct CategoryMapFileData
+		{
+			uint32_t funcId;
+			unsigned short count; // followed by count x uint32 category ids
+			unsigned short reserved;
+		};
 		struct SpecialFuncFileData
 		{
 			unsigned short id;
@@ -320,6 +342,7 @@ namespace XScript
 		std::map<const std::wstring, ConstGroup> _constantGroups;
 		std::map<const std::wstring, std::map<const std::wstring, ConstantData>> _constantNamespaces;
 		std::map<const std::wstring, unsigned int> _races;
+		std::vector<CategoryData> _categories; // menu order, parents before children
 
 		std::vector<std::wstring> _internalFunctionLookup;
 		std::vector<Function> _functionData;
@@ -399,6 +422,8 @@ namespace XScript
 		const ObjectCommand* getCommand(DataTypes dt, unsigned int cmd) const;
 		const ParDefData* getParDefData(ParDef id) const;
 		const Function* getFunction(unsigned int id) const;
+		const std::vector<CategoryData>& categories() const { return _categories; }
+		const CategoryData* findCategory(unsigned int id) const;
 
 		const std::map<const std::wstring, unsigned int>& races() const;
 		const std::map<DataTypes, Commands>& commands() const;

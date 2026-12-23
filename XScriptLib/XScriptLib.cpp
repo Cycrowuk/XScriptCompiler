@@ -1216,7 +1216,7 @@ static bool _resolveDataFilter(const std::string& token, std::vector<std::string
     {
         "GAMEDATA", "DATATYPE", "PARDEF", "WARES", "CONSTGROUP", "CONSTANTNS",
         "CONSTANTS", "OBJCMDS", "GFUNC", "GALIAS", "NSFUNC", "OFUNC", "SFUNC",
-        "SPECIALKEY", "OTFUNC", "RACES", "PROPERTIES", "CUSTOM", "MACRO", "SCRIPTS"
+        "SPECIALKEY", "OTFUNC", "RACES", "PROPERTIES", "CUSTOM", "MACRO", "SCRIPTS", "CATEGORY"
     };
 
     // Check aliases first (lower-case match)
