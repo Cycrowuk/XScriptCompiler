@@ -80,6 +80,8 @@ namespace XScript {
 		UnknownScript,
 		UnusedVariable,
 		DuplicateCase,
+		TextConflict,
+		TextNotConstant,
 	};
 
 	struct Warnings
@@ -281,7 +283,7 @@ namespace XScript {
 		struct SwitchDiag
 		{
 			bool isWarning;
-			bool isArray = false;
+			int kind = 0;		// 0 switch, 1 inline array, 2 text conflict, 3 text not constant / text error
 			size_t line;
 			size_t col;
 			size_t endCol;
@@ -290,6 +292,21 @@ namespace XScript {
 			std::wstring data;
 		};
 		std::vector<SwitchDiag> _switchDiags;
+	public:
+		struct TextEntry
+		{
+			std::wstring text;
+			std::wstring file;
+			size_t line = 0;
+		};
+		// Enables collecting a warning for T() calls whose ids are not plain numbers
+		void setTextExport(bool enable) { _textExport = enable; }
+		// Default texts found in T(page, id, "default", ...) calls
+		const std::map<std::pair<long, long>, TextEntry>& textEntries() const { return _textEntries; }
+	private:
+		bool _textExport = false;
+		std::map<std::pair<long, long>, TextEntry> _textEntries;
+	public:
 		std::wstring _translateSwitches(const std::wstring& text, const std::wstring& file, const std::vector<std::wstring>& lines);
 		bool _expandMacro(const MacroData* macro, const std::vector<std::wstring>& args, const std::vector<const BaseParse*>& argNodes, const std::vector<std::wstring>& body, size_t linePos, const std::wstring& sourceLine, const ParseMacro* macroNode = nullptr, bool nestedDeferred = false);
 		const BaseParse* _resolveMacroReportNode(const BaseParse* parse) const;

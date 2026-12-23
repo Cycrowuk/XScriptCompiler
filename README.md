@@ -619,6 +619,40 @@ This is converted to `tableAlloc()` followed by `$settings[key] = value;` for ea
 - Keys and values can be any expression. Values can themselves be `{ ... }` arrays or `[ ... ]` tables, and inline arrays can contain inline tables.
 - The same rules as inline arrays apply: the target is a variable or array/table element, the statement ends with `;` and can span several lines, and it must be a statement of its own.
 
+### Text Lookups — `T()`
+
+`T(page, id, "default text", args...)` reads a text from the game's text database and keeps the default text next to the code that uses it.
+
+```xscript
+$title = T(3000, 1, "Guild Station");
+$msg   = T(3000, 2, "%1 has docked at %2", $ship->getName(), $station->getName());
+```
+
+- With no extra arguments it becomes `readText(page, id)`.
+- With one to five extra arguments it becomes `sprintfReadtext(page, id, args...)`; unused format arguments are filled with `null`.
+- The default text must be a double-quoted string. It is **not** written to the compiled script.
+- `T` is reserved as a function name.
+
+**Exporting the default texts.** Add `--text <file>` when compiling to write every default text into a game text file:
+
+```
+XScriptCompiler --load_data data.dat --compile my.script.xs --out my.script.xml --text 0001-L044.xml
+XScriptCompiler --load_data data.dat --compile my.script.xs --out my.script.xml --text 0001-L044.pck
+```
+
+- The file can be `.xml` or `.pck`. It is created if it does not exist (the language id is taken from a name like `0001-L044.xml`, otherwise 44), otherwise entries are added or replaced and everything else in the file is left as it was. A `.pck` file is unpacked, updated and packed again.
+- Page and text ids must be plain numbers for a text to be exported (a warning is shown otherwise). If the same page and id are used with different default texts, a warning is shown and the first is used.
+- Texts in included files are exported as well. New pages are created with the title "XScript texts".
+
+**`#text` directive.** To add a text to the text file without using it in the script, use `#text page id "text"` on a line of its own:
+
+```xscript
+#text 3000 10 "Texts used by another script"
+#text 3000 11 "Quote \" and more"   // a comment may follow
+```
+
+It produces no code and is only used by `--text`. The page and id must be plain numbers and the text must be in double quotes (`\"` for a quote). `#text` lines are always read, even inside an `#ifdef` that is not active. Conflicts with a `T()` or another `#text` for the same page and id give the same warning as above.
+
 ### Conditions
 
 ```xscript
@@ -881,6 +915,7 @@ Place the `.dat` file in your workspace root and the extension loads function de
 - **User-defined local-scoped functions** — `function name(params) { ... }` with full variable isolation via automatic name mangling; forward declarations; recursion warning; name-collision checking
 - **`sub name() { ... }` block syntax** — readable wrapper for native label/gosub/endsub; subs share global variable scope; `endsub;` for early exit
 - **Function overloads and namespaces** — multiple functions sharing a name resolved by argument count; `Utils::random(...)` and namespaced constants; namespace-qualified object method calls (`$obj->namespace::method(...)`)
+- **`T()` text lookups** — `T(page, id, "default", args...)` becomes `readText` / `sprintfReadtext`; `--text <file.xml|.pck>` exports the default texts
 - **Inline tables** — `$t = [ "key": $data, "key2": 5 ];` converted to `tableAlloc` plus an assignment per entry
 - **Inline arrays** — `$a = { "one", "two" };` converted to `arrayAlloc` plus an assignment per element; nested arrays supported
 - **`switch` statement** — `switch`/`case`/`default` with several cases per block and no fall through, converted to an `if` / `else if` / `else` chain; duplicate-case warning

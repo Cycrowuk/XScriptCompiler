@@ -24,6 +24,8 @@ void setMultiTypeUsesFirst(bool useFirst);
 // want to emit verbose output without holding their own callback copy.
 void xscriptLibLog(const std::wstring& msg);
 
+// Sets the text file (.xml or .pck) that default texts from T(page, id, "text", ...) are written to
+void setTextExportFile(const std::string& file);
 bool compileScriptFile(const std::string& filename, const std::string& out);
 bool compileScriptFile(const std::wstring& filename, const std::wstring& out);
 bool compileScriptFile(const std::string& filename, const std::string& out, const std::vector<std::string>& defines);

@@ -163,6 +163,12 @@ void displayWarning(const Warnings& warning)
 	case ParseWarnings::UnusedVariable:
 		std::cout << "- Variable '" << converter.to_bytes(warning.data[0]) << "' is assigned but never used";
 		break;
+	case ParseWarnings::TextConflict:
+		std::cout << "- T() text " << converter.to_bytes(warning.data[0]) << " has a different default text elsewhere, the first one is used";
+		break;
+	case ParseWarnings::TextNotConstant:
+		std::cout << "- T() page and text ids must be plain numbers to be exported with --text (" << converter.to_bytes(warning.data[0]) << ")";
+		break;
 	case ParseWarnings::DuplicateCase:
 		std::cout << "- Duplicate case value '" << converter.to_bytes(warning.data[0]) << "' in switch";
 		break;
@@ -373,6 +379,9 @@ int displayError(XScript::CScriptParser& parser, const std::wstring& line)
 		case ParseErrors::MissingDefine:
 			std::cout << "- Missing define keyword";
 			break;
+		case ParseErrors::InvalidText:
+			std::cout << "- Invalid text: " << converter.to_bytes((*itr)->data(0));
+			break;
 		case ParseErrors::InvalidInlineArray:
 			std::cout << "- Invalid inline array/table: " << converter.to_bytes((*itr)->data(0));
 			break;
@@ -517,6 +526,181 @@ int displayError(XScript::CScriptParser& parser, const std::wstring& line)
 	return 1;
 }
 
+static long _wtol_safe(const wchar_t* p)
+{
+	long v = 0;
+	while (*p >= L'0' && *p <= L'9') { v = v * 10 + (*p - L'0'); ++p; }
+	return v;
+}
+
+// ---------------------------------------------------------------------------
+// T(page, id, "default", ...) text export (--text <file.xml|file.pck>)
+// ---------------------------------------------------------------------------
+static std::wstring g_textExportFile;
+
+void setTextExportFile(const std::string& file)
+{
+	g_textExportFile = XScript::Utils::s2ws(file);
+}
+
+static std::wstring _xmlEscapeText(const std::wstring& t)
+{
+	std::wstring out;
+	for (wchar_t c : t)
+	{
+		if (c == L'&') out += L"&amp;";
+		else if (c == L'<') out += L"&lt;";
+		else if (c == L'>') out += L"&gt;";
+		else out += c;
+	}
+	return out;
+}
+
+// Adds or replaces one <t> entry. Returns 1 added, 2 replaced, 0 unchanged, -1 on a malformed file.
+static int _setTextEntry(std::wstring& xml, long page, long id, const std::wstring& rawText, const std::wstring& eol)
+{
+	std::wstring text = _xmlEscapeText(rawText);
+	std::wstring pageTag = L"<page id=\"" + std::to_wstring(page) + L"\"";
+	size_t pagePos = xml.find(pageTag);
+	if (pagePos == std::wstring::npos)
+	{
+		// new page: before the first page with a greater id, else before </language>
+		size_t insertAt = std::wstring::npos;
+		size_t p = 0;
+		while ((p = xml.find(L"<page id=\"", p)) != std::wstring::npos)
+		{
+			long other = _wtol_safe(xml.c_str() + p + 10);
+			if (other > page) { insertAt = p; break; }
+			p += 10;
+		}
+		if (insertAt == std::wstring::npos)
+		{
+			insertAt = xml.rfind(L"</language>");
+			if (insertAt == std::wstring::npos) return -1;
+		}
+		std::wstring block = L"<page id=\"" + std::to_wstring(page) + L"\" title=\"XScript texts\" descr=\"Texts added by the XScript compiler\" voice=\"no\">" + eol
+			+ L" <t id=\"" + std::to_wstring(id) + L"\">" + text + L"</t>" + eol + L"</page>" + eol + eol;
+		xml.insert(insertAt, block);
+		return 1;
+	}
+	size_t pageEnd = xml.find(L"</page>", pagePos);
+	if (pageEnd == std::wstring::npos) return -1;
+
+	std::wstring tTag = L"<t id=\"" + std::to_wstring(id) + L"\"";
+	size_t tPos = std::wstring::npos;
+	size_t insertBefore = std::wstring::npos;
+	size_t p = pagePos;
+	while ((p = xml.find(L"<t id=\"", p)) != std::wstring::npos && p < pageEnd)
+	{
+		long other = _wtol_safe(xml.c_str() + p + 7);
+		if (other == id) { tPos = p; break; }
+		if (other > id && insertBefore == std::wstring::npos) insertBefore = p;
+		p += 7;
+	}
+	if (tPos != std::wstring::npos)
+	{
+		size_t open = xml.find(L'>', tPos);
+		size_t close = xml.find(L"</t>", tPos);
+		if (open == std::wstring::npos || close == std::wstring::npos || close < open || close > pageEnd) return -1;
+		if (xml.compare(open + 1, close - open - 1, text) == 0) return 0;
+		xml.replace(open + 1, close - open - 1, text);
+		return 2;
+	}
+	std::wstring entry = L" <t id=\"" + std::to_wstring(id) + L"\">" + text + L"</t>" + eol;
+	size_t at;
+	if (insertBefore != std::wstring::npos)
+	{
+		at = xml.rfind(L'\n', insertBefore);
+		at = (at == std::wstring::npos) ? insertBefore : at + 1;
+	}
+	else
+	{
+		at = xml.rfind(L'\n', pageEnd);
+		at = (at == std::wstring::npos || at < pagePos) ? pageEnd : at + 1;
+	}
+	xml.insert(at, entry);
+	return 1;
+}
+
+static bool exportScriptTexts(const XScript::CScriptParser& parser)
+{
+	if (g_textExportFile.empty())
+		return true;
+	const auto& entries = parser.textEntries();
+	if (entries.empty())
+	{
+		std::cout << "\tNo T() texts found, text file not changed" << std::endl;
+		return true;
+	}
+
+	std::wstring xml;
+	bool exists = false;
+	{
+		std::ifstream probe(XScript::Utils::ws2s(g_textExportFile), std::ios::binary);
+		exists = probe.is_open();
+	}
+	if (exists)
+	{
+		std::vector<wchar_t> buf;
+		if (!VFSHelper_ReadFile(g_textExportFile.c_str(), buf))
+		{
+			// an empty existing file is treated like a new one
+			std::ifstream probe(XScript::Utils::ws2s(g_textExportFile), std::ios::binary | std::ios::ate);
+			if (!probe.is_open() || probe.tellg() != 0)
+			{
+				std::cout << "Error: unable to read text file " << XScript::Utils::ws2s(g_textExportFile) << std::endl;
+				return false;
+			}
+		}
+		else
+			xml.assign(buf.data());
+	}
+	std::wstring eol = xml.find(L"\r\n") != std::wstring::npos ? L"\r\n" : L"\n";
+	if (xml.empty())
+	{
+		// new file; take the language id from a name such as 0001-L044.xml
+		std::wstring name = g_textExportFile;
+		size_t sl = name.find_last_of(L"/\\");
+		if (sl != std::wstring::npos) name = name.substr(sl + 1);
+		long lang = 44;
+		size_t lp = name.find(L"-L");
+		if (lp != std::wstring::npos && lp + 2 < name.size() && name[lp + 2] >= L'0' && name[lp + 2] <= L'9')
+			lang = _wtol_safe(name.c_str() + lp + 2);
+		xml = L"<?xml version=\"1.0\" encoding=\"UTF-8\" ?>" + eol + L"<language id=\"" + std::to_wstring(lang) + L"\">" + eol + eol + L"</language>" + eol;
+	}
+
+	int added = 0, replaced = 0, unchanged = 0;
+	for (const auto& e : entries)
+	{
+		int r = _setTextEntry(xml, e.first.first, e.first.second, e.second.text, eol);
+		if (r < 0)
+		{
+			std::cout << "Error: text file " << XScript::Utils::ws2s(g_textExportFile) << " is not in the expected format" << std::endl;
+			return false;
+		}
+		if (r == 1) ++added; else if (r == 2) ++replaced; else ++unchanged;
+	}
+
+	std::wstring_convert<std::codecvt_utf8<wchar_t>, wchar_t> conv;
+	std::string bytes = conv.to_bytes(xml);
+	{
+		std::ofstream out(XScript::Utils::ws2s(g_textExportFile), std::ios::binary | std::ios::trunc);
+		if (!out.is_open())
+		{
+			std::cout << "Error: unable to write text file " << XScript::Utils::ws2s(g_textExportFile) << std::endl;
+			return false;
+		}
+		out.write(bytes.data(), bytes.size());
+	}
+	if (!VFSHelper_CompressPck(g_textExportFile.c_str()))
+	{
+		std::cout << "Error: unable to pack text file as .pck" << std::endl;
+		return false;
+	}
+	std::cout << "\tText file " << XScript::Utils::ws2s(g_textExportFile) << ": " << added << " added, " << replaced << " replaced, " << unchanged << " unchanged" << std::endl;
+	return true;
+}
+
 bool compileScriptFile(const std::wstring& filename, const std::wstring& out)
 {
 	if (!g_scriptData)
@@ -524,6 +708,7 @@ bool compileScriptFile(const std::wstring& filename, const std::wstring& out)
 
 	// load the script parser
 	XScript::CScriptParser parser(g_scriptData);
+	parser.setTextExport(!g_textExportFile.empty());
 
 	// Pass 1: pre-pass — collect sub variable types into _subVariables so the
 	// real pass can merge them at gosub call sites and suppress false-positive
@@ -579,7 +764,7 @@ bool compileScriptFile(const std::wstring& filename, const std::wstring& out)
 			std::cout << "Error: unable to pack output file as .pck" << std::endl;
 			return false;
 		}
-		return true;
+		return exportScriptTexts(parser);
 	}
 
 	return false;
@@ -596,6 +781,7 @@ bool compileScriptFile(const std::wstring& filename, const std::wstring& out, co
 		throw std::runtime_error("Unable to Compile script, No game data loaded");
 
 	XScript::CScriptParser parser(g_scriptData);
+	parser.setTextExport(!g_textExportFile.empty());
 	for (const auto& d : defines)
 		parser.addDefine(d);
 
@@ -651,7 +837,7 @@ bool compileScriptFile(const std::wstring& filename, const std::wstring& out, co
 		std::cout << "Error: unable to pack output file as .pck" << std::endl;
 		return false;
 	}
-	return true;
+	return exportScriptTexts(parser);
 }
 
 bool compileScriptFile(const std::string& filename, const std::string& out, const std::vector<std::string>& defines)

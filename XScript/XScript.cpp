@@ -123,6 +123,8 @@ int main(int argc, char *argv[])
         std::cout << "\t\t - Also scans each specified directory (current directory always included with --scan_scripts)" << std::endl;
         std::cout << "\t" << exe << " --builddata <game.xml> --out <data.dat> [--gamedir <path>] --verbose" << std::endl;
         std::cout << "\t\t - Prints verbose output: files used, section counts, commandText stats" << std::endl;
+        std::cout << "\t" << exe << " --load_data <datafile> --compile <my.XScript> --out <out.xml> --text <0001-L044.xml|.pck>" << std::endl;
+        std::cout << "\t\t - Writes the default texts of T(page, id, \"text\", ...) calls into the text file (created if missing, entries added or replaced)" << std::endl;
         std::cout << "\t" << exe << " --load_data <datafile> --exportudl" << std::endl;
         std::cout << "\t\t - Exports notepad++ User Defined Language file" << std::endl;
         std::cout << "\t" << exe << " --viewdata <data.dat>" << std::endl;
@@ -130,7 +132,7 @@ int main(int argc, char *argv[])
         std::cout << "\t" << exe << " --viewdata <data.dat> --data:SECTION [--data:SECTION ...]" << std::endl;
         std::cout << "\t\t - Dumps only the specified section(s). Raw names: GAMEDATA, DATATYPE, PARDEF," << std::endl;
         std::cout << "\t\t   WARES, CONSTGROUP, CONSTANTNS, CONSTANTS, OBJCMDS, GFUNC, GALIAS, NSFUNC," << std::endl;
-        std::cout << "\t\t   OFUNC, SFUNC, SPECIALKEY, OTFUNC, RACES, PROPERTIES, CUSTOM, MACRO, SCRIPTS" << std::endl;
+        std::cout << "\t\t   OFUNC, SFUNC, SPECIALKEY, OTFUNC, RACES, PROPERTIES, CUSTOM, MACRO, SCRIPTS, CATEGORY" << std::endl;
         std::cout << "\t\t   Aliases: functions, datatypes, constants, constgroups, pardefs," << std::endl;
         std::cout << "\t\t            properties, macros, scripts, wares, races, gamedata" << std::endl;
         std::cout << "\t" << exe << " --viewdata <data.dat> --data:scripts --verbose" << std::endl;
@@ -178,6 +180,8 @@ int main(int argc, char *argv[])
                 gameDir = itr->second;
             else if (itr->first == "gamemod")
                 gameMod = itr->second;
+            else if (itr->first == "text")
+                setTextExportFile(itr->second);
             else if (itr->first == "scan_scripts")
                 scanScripts = true;
             else if (itr->first == "verbose")

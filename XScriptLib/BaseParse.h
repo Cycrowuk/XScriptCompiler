@@ -133,6 +133,7 @@ namespace XScript
 		IncludeNotFound,					// #include file could not be opened
 		CircularInclude,					// #include file is already being included
 		InvalidInteger,						// Integer literal is too large for a 32 bit value
+		InvalidText,						// Malformed T() text call (message in data 0)
 		InvalidInlineArray,					// Malformed inline array statement (message in data 0)
 		InvalidSwitch,						// Malformed switch statement (message in data 0)
 	};

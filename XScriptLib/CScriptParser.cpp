@@ -10065,7 +10065,7 @@ namespace
 		bool         warning;
 		size_t       tok;		// token index used for the position
 		std::wstring data;
-		bool         array = false;
+		int          kind = 0;		// 0 switch, 1 inline array, 2 text conflict, 3 text
 	};
 
 	bool sIsIdStart(wchar_t c) { return (c >= L'a' && c <= L'z') || (c >= L'A' && c <= L'Z') || c == L'_'; }
@@ -10211,11 +10211,23 @@ public:
 	}
 
 	std::vector<SDiag> diags;
+	struct STextRec
+	{
+		size_t tok;
+		bool literal = false;
+		long page = 0;
+		long id = 0;
+		std::wstring pageStr;
+		std::wstring idStr;
+		std::wstring text;
+	};
+	std::vector<STextRec> texts;
 	const std::vector<SToken>& tokens() const { return _toks; }
 
 private:
 	const std::wstring& _text;
 	const CScriptData*  _data;
+	std::set<size_t>    _recorded;
 	std::vector<SToken> _toks;
 
 	bool is(size_t i, const wchar_t* s) const { return i < _toks.size() && _toks[i].text == s && _toks[i].kind != STok::String; }
@@ -10257,7 +10269,142 @@ private:
 	void error(size_t tok, const std::wstring& msg) { diags.push_back({ false, tok, msg }); }
 	void warn(size_t tok, const std::wstring& msg) { diags.push_back({ true, tok, msg }); }
 
-	void arrayError(size_t tok, const std::wstring& msg) { diags.push_back({ false, tok, msg, true }); }
+	void arrayError(size_t tok, const std::wstring& msg) { diags.push_back({ false, tok, msg, 1 }); }
+	void textError(size_t tok, const std::wstring& msg) { diags.push_back({ false, tok, msg, 3 }); }
+
+	// ---- T(page, id, "default", args...) -------------------------------------------------
+	bool isTCall(size_t i) const
+	{
+		if (!isIdent(i, L"T") || !is(i + 1, L"("))
+			return false;
+		if (i > 0)
+		{
+			if (is(i - 1, L"->") || is(i - 1, L".") || is(i - 1, L"::"))
+				return false;
+			if (_toks[i - 1].kind == STok::Ident)
+			{
+				const std::wstring& p = _toks[i - 1].text;
+				if (p == L"function" || p == L"sub" || p == L"gosub" || p == L"goto")
+					return false;
+			}
+		}
+		return true;
+	}
+
+	// Source text of tokens [a, b) with any T() calls inside converted.
+	std::wstring renderRange(size_t a, size_t b)
+	{
+		std::wstring out;
+		for (size_t t = a; t < b; ++t)
+		{
+			if (isTCall(t))
+			{
+				size_t e = t;
+				std::wstring r;
+				if (renderTCall(t, e, r))
+					out += r;
+				else
+					out += L"null";
+				if (e < t) e = t;
+				t = e;
+			}
+			else
+				out += _toks[t].text;
+			if (t + 1 < b)
+			{
+				size_t gs = _toks[t].end, ge = _toks[t + 1].pos;
+				bool plain = true;
+				for (size_t g = gs; g < ge; ++g)
+					if (_text[g] != L' ' && _text[g] != L'\t') { plain = false; break; }
+				if (ge > gs)
+					out += plain ? _text.substr(gs, ge - gs) : std::wstring(L" ");
+			}
+		}
+		return out;
+	}
+
+	// Converts the T() call at token 'i'. 'endTok' receives the closing parenthesis.
+	bool renderTCall(size_t i, size_t& endTok, std::wstring& out)
+	{
+		size_t close = matching(i + 1, _toks.size());
+		if (close == std::wstring::npos)
+		{
+			textError(i, L"missing closing ')'");
+			endTok = i + 1;
+			return false;
+		}
+		endTok = close;
+		auto args = splitElements(i + 2, close);
+		if (args.size() == 1 && args[0].first == args[0].second)
+			args.clear();
+		if (args.size() < 3)
+		{
+			textError(i, L"T() needs at least a page id, a text id and the default text");
+			return false;
+		}
+		if (args.size() > 8)
+		{
+			textError(i, L"T() takes at most 5 format arguments after the default text");
+			return false;
+		}
+		for (const auto& a : args)
+			if (a.first == a.second)
+			{
+				textError(a.first > 0 ? a.first - 1 : i, L"empty argument");
+				return false;
+			}
+		const auto& def = args[2];
+		if (def.second != def.first + 1 || _toks[def.first].kind != STok::String)
+		{
+			textError(def.first, L"the default text must be a string in double quotes");
+			return false;
+		}
+		std::wstring page = renderRange(args[0].first, args[0].second);
+		std::wstring id = renderRange(args[1].first, args[1].second);
+
+		if (_recorded.insert(i).second)
+		{
+			STextRec rec;
+			rec.tok = i;
+			rec.pageStr = page;
+			rec.idStr = id;
+			auto isNum = [](const std::wstring& v)
+			{
+				if (v.empty() || v.size() > 9) return false;
+				for (wchar_t ch : v) if (ch < L'0' || ch > L'9') return false;
+				return true;
+			};
+			rec.literal = isNum(page) && isNum(id);
+			if (rec.literal)
+			{
+				rec.page = std::stol(page);
+				rec.id = std::stol(id);
+			}
+			std::wstring raw = _toks[def.first].text;
+			raw = raw.substr(1, raw.size() >= 2 && raw.back() == L'"' ? raw.size() - 2 : raw.size() - 1);
+			std::wstring txt;
+			for (size_t c = 0; c < raw.size(); ++c)
+			{
+				if (raw[c] == L'\\' && c + 1 < raw.size() && raw[c + 1] == L'"') { txt += L'"'; ++c; }
+				else txt += raw[c];
+			}
+			rec.text = txt;
+			texts.push_back(rec);
+		}
+
+		if (args.size() == 3)
+			out = L"readText(" + page + L", " + id + L")";
+		else
+		{
+			// sprintfReadtext always takes five format arguments, unused ones are null
+			out = L"sprintfReadtext(" + page + L", " + id;
+			for (size_t n = 3; n < 8; ++n)
+				out += L", " + (n < args.size() ? renderRange(args[n].first, args[n].second) : std::wstring(L"null"));
+			out += L")";
+		}
+		return true;
+	}
+
 
 	// Splits the tokens between a and b (exclusive) at top level commas.
 	std::vector<std::pair<size_t, size_t>> splitElements(size_t a, size_t b) const
@@ -10313,7 +10460,7 @@ private:
 			}
 			for (size_t t = a; t < b; ++t)
 				if (is(t, L"{")) { arrayError(t, L"'{' is only allowed as a whole element"); return false; }
-			text = _text.substr(_toks[a].pos, _toks[b - 1].end - _toks[a].pos);
+			text = renderRange(a, b);
 			return true;
 		};
 		for (size_t n = 0; n < elems.size(); ++n)
@@ -10345,7 +10492,7 @@ private:
 				}
 				for (size_t t = a; t < colon; ++t)
 					if (is(t, L"{") || is(t, L"[")) { arrayError(t, L"a table key cannot be an array or table"); return false; }
-				slot = target + L"[" + _text.substr(_toks[a].pos, _toks[colon - 1].end - _toks[a].pos) + L"]";
+				slot = target + L"[" + renderRange(a, colon) + L"]";
 				if (!value(colon + 1, b, text))
 					return false;
 			}
@@ -10429,6 +10576,16 @@ private:
 	{
 		for (size_t i = from; i < to; ++i)
 		{
+			if (isTCall(i))
+			{
+				size_t e = i;
+				std::wstring r;
+				bool ok = renderTCall(i, e, r);
+				if (e > i && e < _toks.size())
+					edits.push_back({ _toks[i].pos, _toks[e].end, ok ? r : std::wstring(L"null") });
+				i = e > i ? e : i;
+				continue;
+			}
 			if (is(i, L"=") && (is(i + 1, L"{") || is(i + 1, L"[")) && i + 1 < to)
 			{
 				size_t endTok = doInlineArray(i, to, edits);
@@ -10533,7 +10690,7 @@ private:
 		else if (closeParen > sw + 2)
 		{
 			valueVar = L"$switch_" + std::to_wstring(_toks[sw].line) + L"_" + std::to_wstring(_toks[sw].col);
-			header = valueVar + L" = " + _text.substr(_toks[sw + 2].pos, _toks[closeParen - 1].end - _toks[sw + 2].pos) + L";";
+			header = valueVar + L" = " + renderRange(sw + 2, closeParen) + L";";
 		}
 
 		struct Group
@@ -10600,7 +10757,7 @@ private:
 						g.labelEnd = c;
 						continue;
 					}
-					std::wstring val = _text.substr(_toks[k + 1].pos, _toks[c - 1].end - _toks[k + 1].pos);
+					std::wstring val = renderRange(k + 1, c);
 					std::wstring norm;
 					for (size_t t = k + 1; t < c; ++t)
 						norm += _toks[t].text;
@@ -10748,10 +10905,92 @@ bool CScriptParser::loadSourceLines(const std::wstring& filename, std::vector<st
 	while (std::getline(infile, line))
 	{
 		lines.push_back(line);
-		if (!hasSwitch && (line.find(L"switch") != std::wstring::npos || line.find(L'{') != std::wstring::npos))
+		if (!hasSwitch && (line.find(L"switch") != std::wstring::npos || line.find(L'{') != std::wstring::npos || line.find(L"T(") != std::wstring::npos || line.find(L"T (") != std::wstring::npos))
 			hasSwitch = true;
 	}
 	infile.close();
+
+	// "#text <page> <id> "text"" directives: they only add a default text for --text export
+	// and produce no code, so the line is blanked.
+	for (size_t li = 0; li < lines.size(); ++li)
+	{
+		const std::wstring orig = lines[li];
+		size_t st = orig.find_first_not_of(L" \t");
+		if (st == std::wstring::npos || orig.compare(st, 5, L"#text") != 0)
+			continue;
+		size_t p = st + 5;
+		if (p < orig.size() && orig[p] != L' ' && orig[p] != L'\t')
+			continue;
+		lines[li].clear();
+
+		auto diag = [&](bool warning, int kind, size_t col, const std::wstring& msg)
+		{
+			SwitchDiag sd;
+			sd.isWarning = warning;
+			sd.kind = kind;
+			sd.line = li + 1;
+			sd.col = col;
+			sd.endCol = orig.size() > col ? orig.size() : col + 1;
+			sd.file = filename;
+			sd.lineText = orig;
+			sd.data = msg;
+			_switchDiags.push_back(sd);
+		};
+		auto skipWs = [&]() { while (p < orig.size() && (orig[p] == L' ' || orig[p] == L'\t' || orig[p] == L'\r')) ++p; };
+		auto number = [&](long& v) -> bool
+		{
+			skipWs();
+			size_t b = p;
+			v = 0;
+			while (p < orig.size() && orig[p] >= L'0' && orig[p] <= L'9' && p - b < 9) { v = v * 10 + (orig[p] - L'0'); ++p; }
+			return p > b && !(p < orig.size() && orig[p] >= L'0' && orig[p] <= L'9');
+		};
+		long page = 0, id = 0;
+		if (!number(page) || !number(id))
+		{
+			diag(false, 3, st, L"#text needs a page number and a text number, e.g. #text 1000 12 \"text\"");
+			continue;
+		}
+		skipWs();
+		if (p >= orig.size() || orig[p] != L'"')
+		{
+			diag(false, 3, p < orig.size() ? p : st, L"#text needs the text in double quotes, e.g. #text 1000 12 \"text\"");
+			continue;
+		}
+		++p;
+		std::wstring txt;
+		bool closed = false;
+		while (p < orig.size())
+		{
+			if (orig[p] == L'\\' && p + 1 < orig.size() && orig[p + 1] == L'"') { txt += L'"'; p += 2; continue; }
+			if (orig[p] == L'"') { closed = true; ++p; break; }
+			txt += orig[p++];
+		}
+		if (!closed)
+		{
+			diag(false, 3, st, L"#text is missing the closing quote");
+			continue;
+		}
+		skipWs();
+		if (p < orig.size() && !(orig[p] == L'/' && p + 1 < orig.size() && orig[p + 1] == L'/'))
+		{
+			diag(false, 3, p, L"unexpected text after the #text string");
+			continue;
+		}
+		auto key = std::make_pair(page, id);
+		auto found = _textEntries.find(key);
+		if (found == _textEntries.end())
+		{
+			TextEntry te;
+			te.text = txt;
+			te.file = filename;
+			te.line = li + 1;
+			_textEntries[key] = te;
+		}
+		else if (found->second.text != txt)
+			diag(true, 2, st, std::to_wstring(page) + L"," + std::to_wstring(id));
+	}
+
 	if (!hasSwitch)
 		return true;
 
@@ -10764,12 +11003,50 @@ bool CScriptParser::loadSourceLines(const std::wstring& filename, std::vector<st
 	SwitchTranslator tr(text, _data);
 	std::wstring out = tr.run();
 
+	for (const auto& r : tr.texts)
+	{
+		const SToken& t = tr.tokens()[r.tok];
+		SwitchDiag sd;
+		sd.isWarning = true;
+		sd.line = t.line;
+		sd.col = t.col;
+		sd.endCol = t.col + 1;
+		sd.file = filename;
+		sd.lineText = (t.line >= 1 && t.line <= lines.size()) ? lines[t.line - 1] : L"";
+		if (!r.literal)
+		{
+			if (_textExport)
+			{
+				sd.kind = 3;
+				sd.data = r.pageStr + L", " + r.idStr;
+				_switchDiags.push_back(sd);
+			}
+			continue;
+		}
+		auto key = std::make_pair(r.page, r.id);
+		auto found = _textEntries.find(key);
+		if (found == _textEntries.end())
+		{
+			TextEntry te;
+			te.text = r.text;
+			te.file = filename;
+			te.line = t.line;
+			_textEntries[key] = te;
+		}
+		else if (found->second.text != r.text)
+		{
+			sd.kind = 2;
+			sd.data = std::to_wstring(r.page) + L"," + std::to_wstring(r.id);
+			_switchDiags.push_back(sd);
+		}
+	}
+
 	for (const auto& d : tr.diags)
 	{
 		const SToken& t = tr.tokens()[d.tok];
 		SwitchDiag sd;
 		sd.isWarning = d.warning;
-		sd.isArray = d.array;
+		sd.kind = d.kind;
 		sd.line = t.line;
 		sd.col = t.col;
 		sd.endCol = t.col + (t.end - t.pos);
@@ -10808,11 +11085,12 @@ void CScriptParser::flushSwitchDiagnostics()
 		stub.setData(d.data);
 		if (d.isWarning)
 		{
-			Warnings& w = _addWarning(ParseWarnings::DuplicateCase, &stub);
+			ParseWarnings wt = d.kind == 2 ? ParseWarnings::TextConflict : d.kind == 3 ? ParseWarnings::TextNotConstant : ParseWarnings::DuplicateCase;
+			Warnings& w = _addWarning(wt, &stub);
 			if (w.data.empty())
 				w.data.push_back(d.data);
 		}
 		else
-			_addError(d.isArray ? ParseErrors::InvalidInlineArray : ParseErrors::InvalidSwitch, &stub);
+			_addError(d.kind == 1 ? ParseErrors::InvalidInlineArray : d.kind == 3 ? ParseErrors::InvalidText : ParseErrors::InvalidSwitch, &stub);
 	}
 }
