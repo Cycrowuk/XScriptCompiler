@@ -75,6 +75,12 @@ function getDoubled($value)
     return($value * 2);
 }
 
+// Returning a function call, an array read or an expression
+function getRandomSector()
+{
+    return sector::get(0, 0);
+}
+
 // Function with multiple parameters, mixed typed and untyped
 function DATATYPE_INT clampValue($value, DATATYPE_INT $lo, DATATYPE_INT $hi)
 {
@@ -192,6 +198,8 @@ function main(VARSECTOR $sector "Sector to process", SHIP $ship "Ship to use", N
 
     // Call with return value
     $doubled = getDoubled($count);
+    $randomSector = getRandomSector();
+    if ($randomSector) { $doubled = $doubled + 0; }
 
     // Call used in expression context (assignment)
     $clamped = clampValue($count, 0, MAX_COUNT);

@@ -9881,6 +9881,43 @@ bool CScriptParser::_expandUserFunctionReturn(ParseFunction* function)
 		}
 	}
 
+	// return func(); / return $a[0]; / return $a + func(); — evaluate the call, array read or
+	// expression first, otherwise it is never run and the saved script is invalid (crash)
+	if (function->arguments() && function->arguments()->count() > 0)
+	{
+		const BaseParse* retArg = function->arguments()->get(0);
+		if (retArg->type() == ParseType::Function)
+		{
+			if (!_runFunction(const_cast<ParseFunction*>(dynamic_cast<const ParseFunction*>(retArg)), InlineState::Inline))
+				return false;
+		}
+		else if (retArg->type() == ParseType::Array)
+		{
+			if (!_runArrayFunction(const_cast<ParseArray*>(dynamic_cast<const ParseArray*>(retArg)), InlineState::Inline, false))
+				return false;
+		}
+		else if (retArg->type() == ParseType::Property)
+		{
+			if (!_runProperty(const_cast<ParseProperty*>(dynamic_cast<const ParseProperty*>(retArg)), InlineState::Inline, false))
+				return false;
+		}
+		else if (retArg->type() == ParseType::Expression)
+		{
+			ParseExpression* expr = const_cast<ParseExpression*>(dynamic_cast<const ParseExpression*>(retArg));
+			if (!expr->assignment())
+			{
+				ParseVariable* var = new ParseVariable(function->line(), _makeTempVarName(), nullptr);
+				var->setLinePosition(expr->linePos());
+				var->setFile(_currentFile.back());
+				var->setPosition(expr->startingPos(), expr->endingPos());
+				(*_pVariables)[var->name()] = { DataTypes::Unknown };
+				expr->setAssignment(var);
+			}
+			if (!_runExpressionList(expr, false, nullptr, false))
+				return false;
+		}
+	}
+
 	// $fn.funcName.return = <argument>;
 	if (function->arguments() && function->arguments()->count() > 0)
 	{
