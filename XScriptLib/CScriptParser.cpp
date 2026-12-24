@@ -1478,6 +1478,15 @@ bool CScriptParser::_parseArrays(std::vector<const BaseParse*>& list, bool topLe
 				const ParseArray* arr = dynamic_cast<const ParseArray*>(*itr);
 				if (!arr->assign() && !arr->assignment())
 				{
+					// An array read in the middle of an expression ($x = $b + $a[1]) is read into
+					// a generated variable first: $VarGen.N = $a[1]; $x = $b + $VarGen.N
+					// A lone array with nothing around it is still an error.
+					if (list.size() > 1)
+					{
+						ParseArray* mutableArr = const_cast<ParseArray*>(arr);
+						mutableArr->setAssignment(_generateTempVariable(arr));
+						continue;
+					}
 					_addError(ParseErrors::InvalidArray, arr);
 					error = true;
 					break;

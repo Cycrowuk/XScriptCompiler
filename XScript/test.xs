@@ -8,6 +8,10 @@
 //         descriptions, multi-type main arguments,
 //         #pragma warning, unused-variable warning,
 //         user function calls with call arguments
+//  v1.2:  switch, inline arrays and tables, forTable,
+//         function calls as macro arguments, foreach inside
+//         if inside foreach, T() texts and #text directives
+//         (compile with --text <file> to export the texts)
 // ============================================================
 
 #DESCRIPTION "XScript v1.0 Feature Test Script"
@@ -98,6 +102,47 @@ sub initCounters()
 {
     $initCount = 0;
     $initFlag = TRUE;
+}
+
+// ── v1.2: #text directive ─────────────────────────────────────
+// Adds texts to the --text export without using them in the script.
+// They produce no code.
+#text 9100 1 "Text that is only exported"
+#text 9100 2 "Quotes \" and <markup> & ampersands are escaped"
+
+// ── v1.2: switch in a user function that is defined before main ──
+// Several cases can share a block, there is no fall through, and every
+// block (including default) ends with break; which is not written out.
+function DATATYPE_STRING describeLevel(DATATYPE_INT $level)
+{
+    $text = "unknown";
+    switch ($level)
+    {
+        case 0:
+        case 1:
+            $text = "low";
+            break;
+        case 2:
+            $text = "medium";
+            break;
+        default:
+            $text = "high";
+            break;
+    }
+    // else / else if inside a function defined before main
+    if ($level > 10)
+    {
+        $text = "very high";
+    }
+    else if ($level < 0)
+    {
+        $text = "negative";
+    }
+    else
+    {
+        $text = $text;
+    }
+    return($text);
 }
 
 // ── main function (required, v0.8) ────────────────────────────
@@ -500,8 +545,163 @@ function main(VARSECTOR $sector "Sector to process", SHIP $ship "Ship to use", N
         }
     }
 
+
+    // ══════════════════════════════════════════════════════════
+    //  v1.2 features
+    // ══════════════════════════════════════════════════════════
+
+    // (the examples below assign variables without reading them)
+    #pragma warning disable UnusedVariable
+
+    // ── switch: strings, constants, expressions, nesting ──────
+    $choice = "stop";
+    $code = 0;
+    switch ($choice)
+    {
+        case "go":
+            $code = 1;
+            break;
+        case "stop":
+        case "halt":
+            $code = 2;
+            break;
+        default:
+            $code = -1;
+            break;
+    }
+
+    // The value can be an expression: it is evaluated once into a generated variable
+    switch ($code + 1)
+    {
+        case 1:
+            $code = 10;
+            break;
+        case 3:
+            // nested switch
+            switch ($choice)
+            {
+                case "stop":
+                    $code = 30;
+                    break;
+                case "go":
+                    $code = 31;
+                    break;
+            }
+            break;
+    }
+
+    // continue is allowed inside a case; a break is only allowed inside a loop in the case
+    $spin = 0;
+    while ($spin < 5)
+    {
+        $spin += 1;
+        switch ($spin)
+        {
+            case 2:
+                continue;
+                break;
+            case 4:
+                while ($spin < 10)
+                {
+                    $spin += 1;
+                    if ($spin == 8) { break; }
+                }
+                break;
+        }
+    }
+
+    // ── Inline arrays: $a = { ... }; ──────────────────────────
+    $options = { "option 1", "option 2" };
+    $numbers = { 1, $count + 2, random(10) };
+    $nestedArray = { { "a", "b" }, { 1 }, "c" };
+    $emptyArray = { };
+    $multiLine = {
+        "line 1",
+        "line 2"
+    };
+    // the old value can be used while building the new one
+    $options = { $options[1], $options[0] };
+
+    // ── Inline tables: $t = [ key: value, ... ]; ──────────────
+    $settings = [ "name": "test", "count": $count, "roll": random(10) ];
+    $mixed = [ "list": { 1, 2, 3 }, "inner": [ "x": 1 ], $count + 1: "computed key" ];
+    $emptyTable = [ ];
+
+    // ── forTable macro: key, data, table ──────────────────────
+    $tableTotal = 0;
+    forTable($tKey, $tData, $settings)
+    {
+        if ($tKey == "count")
+        {
+            continue;
+        }
+        $tableTotal += 1;
+    }
+
+    // ── Function call as a macro argument runs inside the if ──
+    $guard = 1;
+    if ($guard == 1)
+    {
+        foreach($wreck, $sector->getWrecks())
+        {
+            $tableTotal += 1;
+        }
+    }
+
+    // ── foreach inside an if inside a foreach ─────────────────
+    foreach($outerWreck, $sector->getWrecks())
+    {
+        if ($outerWreck == $ship)
+        {
+            foreach($innerWreck, $sector->getWrecks())
+            {
+                $tableTotal += 1;
+            }
+        }
+        else
+        {
+            $tableTotal += 2;
+        }
+    }
+
+    // ── T(page, id, "default", args...): text lookups ─────────
+    // 3 arguments -> readText(page, id)
+    // 4 to 8 arguments -> sprintfReadtext(page, id, args...), unused arguments are null
+    // The default text is not written to the script; --text exports it.
+    $title = T(9100, 10, "Test script title");
+    $message = T(9100, 11, "%1 is level %2", $ship->getName(), describeLevel($code));
+    $textList = { T(9100, 12, "First"), T(9100, 13, "Second %1", $count) };
+    switch (T(9100, 14, "Text as switch value"))
+    {
+        case T(9100, 15, "Text as case value"):
+            $code = 99;
+            break;
+    }
+
+    // ── Everything together ───────────────────────────────────
+    $lookup = [ "levels": { describeLevel(0), describeLevel(5), describeLevel(50) } ];
+    $levelNames = $lookup["levels"];
+    // Array reads can be used anywhere in an expression: each one is read into a
+    // generated variable first ($VarGen.N = $array[i]), also in if/while conditions
+    $textCount = arraySize($textList);
+    $summary = $title + $message + $levelNames[2] + $options[0] + $textCount + $tableTotal + $numbers[0] * $numbers[1];
+
+    #pragma warning enable UnusedVariable
+
     return($count);
 }
+
+// ── Error cases (uncomment one at a time to check the messages) ──
+//   switch ($x) { case 1: $y = 1; case 2: $y = 2; break; }            // case block does not end with break
+//   switch ($x) { case 1: $y = 1; break; $z = 1; case 2: break; }     // code between break and next case
+//   switch ($x) { default: $y = 1; break; case 1: break; }            // default must be last
+//   switch ($x) { case 1: if ($y) { break; } break; }                 // break not inside a loop
+//   switch ($x) { case 1: break; case 1: break; }                     // warning: duplicate case value
+//   $a = { 1, 2, };                                                   // trailing comma
+//   $t = [ "key", 1 ];                                                // table entry needs "key": value
+//   $s = T(9100, 1);                                                  // T() needs a default text
+//   $s = T(9100, 1, $name);                                           // default text must be a string
+//   forTable($k, $table);                                             // macro needs 3 arguments
 
 // ── Sub after main (v0.8 block syntax) ───────────────────────
 sub doWork()

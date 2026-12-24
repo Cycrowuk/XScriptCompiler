@@ -106,6 +106,7 @@ v1.2.0
 	Added switch statement (case/default, several cases per block, no fall through, converted to if/else if/else)
 	Added errors for a missing break, code after break, code before the first case, misplaced default and a break outside a loop inside a case
 	Added warning for duplicate case values
+	Fixed array elements failing when used in the middle of an expression ($x = $b + $a[1]); they are now read into a generated variable first
 	Added inline array statements ($a = { "one", "two" };) converted to arrayAlloc plus element assignments
 	Added T(page, id, "default", args...) text function, converted to readText / sprintfReadtext
 	Added --text <file.xml|.pck> to export the default texts from T() into a game text file
