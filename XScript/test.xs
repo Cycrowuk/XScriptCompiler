@@ -684,7 +684,7 @@ function main(VARSECTOR $sector "Sector to process", SHIP $ship "Ship to use", N
     // Array reads can be used anywhere in an expression: each one is read into a
     // generated variable first ($VarGen.N = $array[i]), also in if/while conditions
     $textCount = arraySize($textList);
-    $summary = $title + $message + $levelNames[2] + $options[0] + $textCount + $tableTotal + $numbers[0] * $numbers[1];
+    $summary = $title + $message + $levelNames[2] + $options[0] + $textCount + $tableTotal + $numbers[0] + $numbers[1];
 
     #pragma warning enable UnusedVariable
 

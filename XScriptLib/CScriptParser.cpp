@@ -6151,6 +6151,15 @@ bool CScriptParser::_doGlobalFunction(const Function* func, ParseFunction* funct
 				const_cast<ParseExpression*>(expr)->setAssignment(var);
 			}
 
+			// an array read has no known type (its own type would be the type of the index)
+			bool isArrayRead = false;
+			for (const BaseParse* item : expr->list())
+			{
+				if (item->type() == ParseType::Array)
+					isArrayRead = true;
+				else if (item->type() == ParseType::Symbol && dynamic_cast<const ParseSymbol*>(item)->symbol() == SymbolType::OpenArray)
+					isArrayRead = true;
+			}
 			if (!_runExpressionList(expr, false, nullptr, _isCondition(inlineState)))
 				return false;
 
@@ -6166,7 +6175,7 @@ bool CScriptParser::_doGlobalFunction(const Function* func, ParseFunction* funct
 					(*_pVariables)[name] = func->returnValue;
 			}
 
-			if (expr->dataType() != DataTypes::Unknown)
+			if (expr->dataType() != DataTypes::Unknown && !isArrayRead)
 			{
 				if (!_isValidDataType(expr->dataType(), d->datatypes))
 				{
@@ -6243,6 +6252,94 @@ bool CScriptParser::_doGlobalFunction(const Function* func, ParseFunction* funct
 			fail->addData(_getPardefFlagString(d->flags));
 			_errors.push_back(fail);
 			return false;
+		}
+	}
+
+	// The extra arguments of a call() style function are not covered by the loop above, so
+	// evaluate any function call, array read or property in them now, into a generated
+	// variable, otherwise they are saved as raw source text: this->call("x", $t["a"], random(5))
+	if (func->undefinedCount)
+	{
+		for (size_t i = func->arguments.size(); i < functionData->arguments()->count(); i++)
+		{
+			const BaseParse* extra = functionData->arguments()->get(i);
+			if (extra->type() == ParseType::Function)
+			{
+				if (!_runFunction(const_cast<ParseFunction*>(dynamic_cast<const ParseFunction*>(extra)), InlineState::Inline))
+					return false;
+			}
+			else if (extra->type() == ParseType::Array)
+			{
+				if (!_runArrayFunction(const_cast<ParseArray*>(dynamic_cast<const ParseArray*>(extra)), InlineState::Inline, false))
+					return false;
+			}
+			else if (extra->type() == ParseType::Property)
+			{
+				if (!_runProperty(const_cast<ParseProperty*>(dynamic_cast<const ParseProperty*>(extra)), InlineState::Inline, false))
+					return false;
+			}
+			else if (extra->type() == ParseType::Expression)
+			{
+				// a call, array read or longer expression: evaluate it into a generated variable
+				ParseExpression* expr = const_cast<ParseExpression*>(dynamic_cast<const ParseExpression*>(extra));
+
+				// a single call / array read / property: run it as normal and use its result variable
+				if (!expr->assignment() && expr->list().size() == 1)
+				{
+					const BaseParse* inner = expr->list()[0];
+					const ParseVariable* result = nullptr;
+					bool ran = false;
+					if (inner->type() == ParseType::Function)
+					{
+						ParseFunction* innerFunc = const_cast<ParseFunction*>(dynamic_cast<const ParseFunction*>(inner));
+						if (!_runFunction(innerFunc, InlineState::Inline))
+							return false;
+						result = innerFunc->returnVariable();
+						ran = true;
+					}
+					else if (inner->type() == ParseType::Array)
+					{
+						ParseArray* innerArr = const_cast<ParseArray*>(dynamic_cast<const ParseArray*>(inner));
+						if (!_runArrayFunction(innerArr, InlineState::Inline, false))
+							return false;
+						if (innerArr->assignment() && innerArr->assignment()->type() == ParseType::Variable)
+							result = dynamic_cast<const ParseVariable*>(innerArr->assignment());
+						ran = true;
+					}
+					else if (inner->type() == ParseType::Property)
+					{
+						ParseProperty* innerProp = const_cast<ParseProperty*>(dynamic_cast<const ParseProperty*>(inner));
+						if (!_runProperty(innerProp, InlineState::Inline, false))
+							return false;
+						if (innerProp->getterFunction())
+						{
+							const ParseFunction* getter = dynamic_cast<const ParseFunction*>(innerProp->getterFunction());
+							if (getter)
+								result = getter->returnVariable();
+						}
+						ran = true;
+					}
+					if (ran && result)
+					{
+						ParseVariable* copy = new ParseVariable(*result);
+						copy->setFromParse(result);
+						expr->setAssignment(copy);
+						continue;
+					}
+				}
+
+				if (!expr->assignment())
+				{
+					ParseVariable* var = new ParseVariable(functionData->line(), _makeTempVarName(), nullptr);
+					var->setLinePosition(expr->linePos());
+					var->setFile(_currentFile.back());
+					var->setPosition(expr->startingPos(), expr->endingPos());
+					(*_pVariables)[var->name()] = { DataTypes::Unknown };
+					expr->setAssignment(var);
+				}
+				if (!_runExpressionList(expr, false, nullptr, _isCondition(inlineState)))
+					return false;
+			}
 		}
 	}
 
@@ -8221,6 +8318,18 @@ std::unordered_set<DataTypes> CScriptParser::_getActualDataTypes(const BaseParse
 		}
 
 		std::unordered_set<DataTypes> dt;
+		return dt;
+	}
+	else if (parse->type() == ParseType::Array)
+	{
+		// the type of an array read is the type of the variable it is read into,
+		// not the type of its index
+		const ParseArray* arr = dynamic_cast<const ParseArray*>(parse);
+		if (arr->assignment() && arr->assignment()->type() == ParseType::Variable)
+			return _getActualDataTypes(arr->assignment());
+
+		std::unordered_set<DataTypes> dt;
+		dt.insert(DataTypes::Unknown);
 		return dt;
 	}
 	else if (parse->type() == ParseType::Brackets)

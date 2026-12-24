@@ -588,7 +588,7 @@ $array[$i++] = 10;              // post-increment in subscript
 
 ### Arrays in Expressions
 
-An array element can be used anywhere in an expression, not only at the start: `$x = $b + $a[1] * $a[2];`, `if ($t["key"] == 3)`, `random($a[$i])`. Each element is read into a generated variable first (`$VarGen.1 = $a[1];`), and in a `while` condition the read is repeated on every pass. An array element on its own with nothing around it (`$a[0];`) is still an error.
+An array element can be used anywhere in an expression, not only at the start: `$x = $b + $a[1] * $a[2];`, `if ($t["key"] == 3)`, `random($a[$i])`. Each element is read into a generated variable first (`$VarGen.1 = $a[1];`), and in a `while` condition the read is repeated on every pass. An array element on its own with nothing around it (`$a[0];`) is still an error. Array elements, function calls and properties can also be passed as the extra arguments of `call()`: `this->call("plugin.x", $options["max"], random(5));`.
 
 ### Inline Arrays
 
