@@ -111,11 +111,12 @@ int main(int argc, char *argv[])
     if (commands.empty() && dataFilters.empty())
     {
         std::cout << "Syntax:" << std::endl;
-        std::cout << "\t" << exe << " --load_data <datafile> --compile <script.XScript> --out <my.script.xml>" << std::endl;
+        std::cout << "\t" << exe << " --load_data <datafile> --compile <script.XScript> [--out <my.script.xml>]" << std::endl;
+        std::cout << "\t\t - --out is optional: without it the input name with the extension changed (.xml / .xs) is saved in the current directory" << std::endl;
         std::cout << "\t\t - Compiles an XScript file into a game script" << std::endl;
         std::cout << "\t" << exe << " --load_data <datafile> --compile <script.XScript> --out <my.script.xml> --define:MYSYMBOL" << std::endl;
         std::cout << "\t\t - Compiles with a pre-defined symbol (multiple --define:NAME arguments supported)" << std::endl;
-        std::cout << "\t" << exe << " --load_data <datafile> --decompile <my.script.xml> --out <out.XScript>" << std::endl;
+        std::cout << "\t" << exe << " --load_data <datafile> --decompile <my.script.xml> [--out <out.XScript>]" << std::endl;
         std::cout << "\t\t - Decompiles a game script file into an XScript file" << std::endl;
         std::cout << "\t" << exe << " --load_data <datafile> --decompile <my.script.xml> --out <out.XScript> --usenamespace" << std::endl;
         std::cout << "\t\t - Decompiles using namespace syntax (e.g. Utils::random instead of random, race::Argon instead of Argon)" << std::endl;
@@ -274,6 +275,26 @@ int main(int argc, char *argv[])
             return 1;
         }
         setMultiTypeUsesFirst(multiTypeFirst);
+        // --out is optional for --compile / --decompile: the input's file name with the extension
+        // changed (.xml when compiling, .xs when decompiling), saved in the current directory
+        if ((type == CommandType::Compile || type == CommandType::Decompile) && output.empty() && !file.empty())
+        {
+            std::string name = file;
+            size_t slash = name.find_last_of("/\\");
+            if (slash != std::string::npos)
+                name = name.substr(slash + 1);
+            size_t dot = name.find_last_of('.');
+            if (dot != std::string::npos && dot > 0)
+                name = name.substr(0, dot);
+            output = name + (type == CommandType::Compile ? ".xml" : ".xs");
+
+            if (output == file)
+            {
+                std::cout << "Syntax Error, the default output file would overwrite the input file, use --out <filename>" << std::endl;
+                return 1;
+            }
+            std::cout << "No --out given, writing " << output << std::endl;
+        }
         if (outputNeeded && output.empty())
         {
             std::cout << "Syntax Error, missing output file, use --out <filename>" << std::endl;

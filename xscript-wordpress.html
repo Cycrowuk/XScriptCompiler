@@ -249,7 +249,7 @@ XScriptCompiler.exe --builddata x3fl.xml --out default_data.dat --gamedir "C:\Ga
     </tr>
     <tr>
       <td><code>--out &lt;file&gt;</code></td>
-      <td>Output file path. Required for all commands.</td>
+      <td>Output file path. Optional for <code>--compile</code> and <code>--decompile</code>: when left out, the input file name with the extension changed (<code>.xml</code> when compiling, <code>.xs</code> when decompiling) is saved in the <strong>current directory</strong>, not next to the source. Required for <code>--builddata</code>.</td>
     </tr>
     <tr>
       <td><code>--define:NAME</code></td>

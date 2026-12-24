@@ -16,3 +16,4 @@
 *.user
 /build/
 /XScriptCompiler
+lib/XScriptLib.lib
