@@ -623,6 +623,35 @@ This is converted to `tableAlloc()` followed by `$settings[key] = value;` for ea
 - Keys and values can be any expression. Values can themselves be `{ ... }` arrays or `[ ... ]` tables, and inline arrays can contain inline tables.
 - The same rules as inline arrays apply: the target is a variable or array/table element, the statement ends with `;` and can span several lines, and it must be a statement of its own.
 
+### Data Hints — `#datahint`
+
+`data::get("key")` can return anything, so the compiler can't check what is done with the result. A `#datahint` line tells it what a key holds:
+
+```xscript
+#datahint "guilds.config" Table
+#datahint "guilds.run" Integer
+#datahint "main.universe" Sector
+#datahint "pageid.guilds" Integer 9620
+```
+
+The format is `#datahint "key" Type [value]`:
+
+- **Type** is a data type name: `Integer` (also `Number`), `String`, `Table`, `Array`, `Sector`, `Ship`, `Station`, `Ware`, … Several types can be given with `|` (`Integer|String`), and `Any` means no hint. Names are not case sensitive.
+- **value** is optional, a number or a string in double quotes. It is only documentation, except for a number on a text page id (see below).
+- A `// comment` can follow.
+
+Variables that receive `data::get("key")` get that type, so the usual checks apply: an `Array` read with a string index warns, a `Sector` passed where a ware is expected warns, and so on. A key without a hint behaves as before.
+
+The line produces no code and is read even inside an inactive `#ifdef`. It is also read from files that are included, so common keys can go in a library file that every script includes:
+
+```xscript
+#include "lib/lib.datahints.xs"
+```
+
+A hint that is defined twice with different contents gives a warning, and the first one is used.
+
+**Text pages.** When a number is given, `T()` can use it: with `$page.id = data::get("pageid.guilds");` in the same file, `T($page.id, 12, "Hello")` is exported with `--text` to page 9620, instead of giving the "must be plain numbers" warning. This works while every assignment to `$page.id` in that file is a `data::get` of a key with a number, and they all give the same number. The compiled script still reads the page from the variable.
+
 ### Text Lookups — `T()`
 
 `T(page, id, "default text", args...)` reads a text from the game's text database and keeps the default text next to the code that uses it.

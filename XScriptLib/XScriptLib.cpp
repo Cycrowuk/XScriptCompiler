@@ -166,6 +166,9 @@ void displayWarning(const Warnings& warning)
 	case ParseWarnings::TextConflict:
 		std::cout << "- T() text " << converter.to_bytes(warning.data[0]) << " has a different default text elsewhere, the first one is used";
 		break;
+	case ParseWarnings::DataHintConflict:
+		std::cout << "- #datahint for \"" << converter.to_bytes(warning.data[0]) << "\" is already defined differently, the first one is used";
+		break;
 	case ParseWarnings::TextNotConstant:
 		std::cout << "- T() page and text ids must be plain numbers to be exported with --text (" << converter.to_bytes(warning.data[0]) << ")";
 		break;
@@ -378,6 +381,9 @@ int displayError(XScript::CScriptParser& parser, const std::wstring& line)
 			break;
 		case ParseErrors::MissingDefine:
 			std::cout << "- Missing define keyword";
+			break;
+		case ParseErrors::InvalidDataHint:
+			std::cout << "- Invalid data hint: " << converter.to_bytes((*itr)->data(0));
 			break;
 		case ParseErrors::InvalidText:
 			std::cout << "- Invalid text: " << converter.to_bytes((*itr)->data(0));

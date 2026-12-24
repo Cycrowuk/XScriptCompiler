@@ -15,6 +15,8 @@
 #include "BaseParse.h"
 #include "ParseMacro.h"
 #include <unordered_map>
+#include <map>
+#include <set>
 
 // Forward declarations for types used by pointer only in this header
 namespace XScript { struct MacroData; }
@@ -82,6 +84,7 @@ namespace XScript {
 		DuplicateCase,
 		TextConflict,
 		TextNotConstant,
+		DataHintConflict,
 	};
 
 	struct Warnings
@@ -283,7 +286,7 @@ namespace XScript {
 		struct SwitchDiag
 		{
 			bool isWarning;
-			int kind = 0;		// 0 switch, 1 inline array, 2 text conflict, 3 text not constant / text error
+			int kind = 0;		// 0 switch, 1 inline array, 2 text conflict, 3 text not constant / text error, 4 data hint error, 5 data hint conflict
 			size_t line;
 			size_t col;
 			size_t endCol;
@@ -306,6 +309,19 @@ namespace XScript {
 	private:
 		bool _textExport = false;
 		std::map<std::pair<long, long>, TextEntry> _textEntries;
+
+		// #datahint "key" Type [value]: what data::get("key") returns
+		struct DataHint
+		{
+			std::unordered_set<DataTypes> types;
+			bool hasValue = false;
+			bool numeric = false;
+			long number = 0;
+			std::wstring text;
+		};
+		std::map<std::wstring, DataHint> _dataHints;
+		void _scanDataHints(const std::wstring& filename, std::vector<std::wstring>& lines, std::set<std::wstring>& visited, bool diagnose);
+		const DataHint* _findDataHint(const BaseParse* keyArg) const;
 	public:
 		std::wstring _translateSwitches(const std::wstring& text, const std::wstring& file, const std::vector<std::wstring>& lines);
 		bool _expandMacro(const MacroData* macro, const std::vector<std::wstring>& args, const std::vector<const BaseParse*>& argNodes, const std::vector<std::wstring>& body, size_t linePos, const std::wstring& sourceLine, const ParseMacro* macroNode = nullptr, bool nestedDeferred = false);

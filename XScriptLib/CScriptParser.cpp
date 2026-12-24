@@ -6398,8 +6398,21 @@ bool CScriptParser::_doGlobalFunction(const Function* func, ParseFunction* funct
 
 			if (!scriptDefHasReturnType)
 			{
-				functionData->returnVariable()->setDataTypes(func->returnValue);
-				(*_pVariables)[functionData->returnVariable()->name()] = func->returnValue;
+				// data::get("key") has the type given by a #datahint for that key
+				const std::unordered_set<DataTypes>* returnTypes = &func->returnValue;
+				if (functionData->arguments() && functionData->arguments()->count() > 0)
+				{
+					std::wstring fname = func->name;
+					for (auto& ch : fname) ch = static_cast<wchar_t>(towlower(ch));
+					if (fname == L"getglobaldata")
+					{
+						const DataHint* hint = _findDataHint(functionData->arguments()->get(0));
+						if (hint && !hint->types.empty())
+							returnTypes = &hint->types;
+					}
+				}
+				functionData->returnVariable()->setDataTypes(*returnTypes);
+				(*_pVariables)[functionData->returnVariable()->name()] = *returnTypes;
 			}
 		}
 
@@ -6547,7 +6560,20 @@ bool CScriptParser::_doGlobalFunction(const Function* func, ParseFunction* funct
 			else if (functionData->returnVariable())
 			{
 				const ParseVariable* vari = dynamic_cast<const ParseVariable*>(functionData->returnVariable());
-				if (func->returnValue.empty())
+				// data::get("key") with a #datahint keeps the hinted type
+				const DataHint* retHint = nullptr;
+				if (functionData->arguments() && functionData->arguments()->count() > 0)
+				{
+					std::wstring fname = func->name;
+					for (auto& ch : fname) ch = static_cast<wchar_t>(towlower(ch));
+					if (fname == L"getglobaldata")
+						retHint = _findDataHint(functionData->arguments()->get(0));
+				}
+				if (retHint && !retHint->types.empty())
+				{
+					(*_pVariables)[vari->name()] = retHint->types;
+				}
+				else if (func->returnValue.empty())
 				{
 					(*_pVariables)[vari->name()].clear();
 					(*_pVariables)[vari->name()].insert(DataTypes::Unknown);
@@ -10328,6 +10354,9 @@ public:
 		return out;
 	}
 
+	// numeric values of #datahint lines, by data key
+	std::map<std::wstring, long> pageKeys;
+
 	std::vector<SDiag> diags;
 	struct STextRec
 	{
@@ -10441,6 +10470,52 @@ private:
 		return out;
 	}
 
+	// The page of a T() call written as a variable, ie $page.id = data::get("pageid.guilds");
+	// It is known when every assignment to the variable in this file reads a data key that has
+	// a number in its #datahint, and they all give the same number.
+	bool resolveVarPage(size_t varTok, long& out) const
+	{
+		auto lower = [](std::wstring v) { for (auto& c : v) c = static_cast<wchar_t>(towlower(c)); return v; };
+		auto is = [&](size_t i, STok kind, const wchar_t* text)
+		{
+			return i < _toks.size() && _toks[i].kind == kind && (text == nullptr || lower(_toks[i].text) == text);
+		};
+		const std::wstring& name = _toks[varTok].text;
+		bool found = false;
+		long value = 0;
+		for (size_t i = 0; i + 1 < _toks.size(); ++i)
+		{
+			if (_toks[i].kind != STok::Var || _toks[i].text != name)
+				continue;
+			if (!is(i + 1, STok::Punct, L"="))
+				continue;
+			if (is(i + 2, STok::Punct, L"="))
+				continue;	// a comparison
+			size_t r = i + 2;
+			size_t keyTok = std::wstring::npos;
+			if (is(r, STok::Ident, L"data") && is(r + 1, STok::Punct, L"::") && is(r + 2, STok::Ident, L"get") &&
+				is(r + 3, STok::Punct, L"(") && is(r + 4, STok::String, nullptr) && is(r + 5, STok::Punct, L")") && is(r + 6, STok::Punct, L";"))
+				keyTok = r + 4;
+			else if (is(r, STok::Ident, L"getglobaldata") && is(r + 1, STok::Punct, L"(") && is(r + 2, STok::String, nullptr) &&
+				is(r + 3, STok::Punct, L")") && is(r + 4, STok::Punct, L";"))
+				keyTok = r + 2;
+			if (keyTok == std::wstring::npos)
+				return false;
+			std::wstring key = _toks[keyTok].text;
+			if (key.size() >= 2 && key.front() == L'"' && key.back() == L'"')
+				key = key.substr(1, key.size() - 2);
+			auto hint = pageKeys.find(key);
+			if (hint == pageKeys.end())
+				return false;
+			if (found && hint->second != value)
+				return false;
+			found = true;
+			value = hint->second;
+		}
+		out = value;
+		return found;
+	}
+
 	// Converts the T() call at token 'i'. 'endTok' receives the closing parenthesis.
 	bool renderTCall(size_t i, size_t& endTok, std::wstring& out)
 	{
@@ -10492,10 +10567,14 @@ private:
 				for (wchar_t ch : v) if (ch < L'0' || ch > L'9') return false;
 				return true;
 			};
-			rec.literal = isNum(page) && isNum(id);
+			long hintedPage = 0;
+			bool pageHinted = false;
+			if (!pageKeys.empty() && args[0].second == args[0].first + 1 && _toks[args[0].first].kind == STok::Var)
+				pageHinted = resolveVarPage(args[0].first, hintedPage);
+			rec.literal = (isNum(page) || pageHinted) && isNum(id);
 			if (rec.literal)
 			{
-				rec.page = std::stol(page);
+				rec.page = pageHinted ? hintedPage : std::stol(page);
 				rec.id = std::stol(id);
 			}
 			std::wstring raw = _toks[def.first].text;
@@ -11012,6 +11091,238 @@ private:
 	}
 };
 
+// Reads the "#datahint "key" Type [value]" lines of a file, and of the files it includes (so the
+// hints are known before the file is translated or parsed). The lines of the file itself are
+// blanked, they produce no code.
+void CScriptParser::_scanDataHints(const std::wstring& filename, std::vector<std::wstring>& lines, std::set<std::wstring>& visited, bool diagnose)
+{
+	auto lower = [](std::wstring v) { for (auto& c : v) c = static_cast<wchar_t>(towlower(c)); return v; };
+
+	for (size_t li = 0; li < lines.size(); ++li)
+	{
+		const std::wstring orig = lines[li];
+		size_t st = orig.find_first_not_of(L" \t");
+		if (st == std::wstring::npos || orig[st] != L'#')
+			continue;
+
+		// follow includes
+		if (orig.compare(st, 8, L"#include") == 0)
+		{
+			size_t q1 = orig.find(L'"', st + 8);
+			size_t q2 = q1 == std::wstring::npos ? q1 : orig.find(L'"', q1 + 1);
+			if (q2 == std::wstring::npos)
+				continue;
+			std::wstring name = orig.substr(q1 + 1, q2 - q1 - 1);
+			std::wstring path = name;
+			size_t slash = filename.find_last_of(L"\\/");
+			if (slash != std::wstring::npos)
+			{
+				WIFSTREAM_OPEN(probe, filename.substr(0, slash + 1) + name);
+				if (probe.is_open())
+					path = filename.substr(0, slash + 1) + name;
+			}
+			if (!visited.insert(path).second)
+				continue;
+			WIFSTREAM_OPEN(inc, path);
+			if (!inc.is_open())
+				continue;
+			std::vector<std::wstring> incLines;
+			std::wstring l;
+			while (std::getline(inc, l))
+				incLines.push_back(l);
+			inc.close();
+			_scanDataHints(path, incLines, visited, false);
+			continue;
+		}
+
+		if (orig.compare(st, 9, L"#datahint") != 0)
+			continue;
+		size_t p = st + 9;
+		if (p < orig.size() && orig[p] != L' ' && orig[p] != L'\t')
+			continue;
+		if (diagnose)
+			lines[li].clear();
+
+		auto fail = [&](size_t col, const std::wstring& msg)
+		{
+			if (!diagnose)
+				return;
+			SwitchDiag sd;
+			sd.isWarning = false;
+			sd.kind = 4;
+			sd.line = li + 1;
+			sd.col = col;
+			sd.endCol = orig.size() > col ? orig.size() : col + 1;
+			sd.file = filename;
+			sd.lineText = orig;
+			sd.data = msg;
+			_switchDiags.push_back(sd);
+		};
+		auto skipWs = [&]() { while (p < orig.size() && (orig[p] == L' ' || orig[p] == L'\t' || orig[p] == L'\r')) ++p; };
+
+		skipWs();
+		if (p >= orig.size() || orig[p] != L'"')
+		{
+			fail(p < orig.size() ? p : st, L"#datahint needs the data key in double quotes, e.g. #datahint \"guilds.config\" Table");
+			continue;
+		}
+		size_t keyEnd = orig.find(L'"', p + 1);
+		if (keyEnd == std::wstring::npos)
+		{
+			fail(p, L"#datahint is missing the closing quote of the key");
+			continue;
+		}
+		std::wstring key = orig.substr(p + 1, keyEnd - p - 1);
+		p = keyEnd + 1;
+		skipWs();
+
+		// data types, separated by |
+		size_t tb = p;
+		while (p < orig.size() && orig[p] != L' ' && orig[p] != L'\t' && orig[p] != L'\r' && orig[p] != L'"' && !(orig[p] == L'/' && p + 1 < orig.size() && orig[p + 1] == L'/'))
+			++p;
+		std::wstring typeText = orig.substr(tb, p - tb);
+		if (typeText.empty())
+		{
+			fail(tb < orig.size() ? tb : st, L"#datahint needs a data type after the key, e.g. Table, Number, String or Sector");
+			continue;
+		}
+		static const DataTypes known[] = { DataTypes::Null, DataTypes::Unknown, DataTypes::Number, DataTypes::String, DataTypes::Ship,
+			DataTypes::Station, DataTypes::Sector, DataTypes::Ware, DataTypes::Race, DataTypes::StationSerial, DataTypes::ObjectClass,
+			DataTypes::TransportClass, DataTypes::Relation, DataTypes::Object, DataTypes::ObjectCommand, DataTypes::FlightReturn,
+			DataTypes::DataType, DataTypes::Array, DataTypes::Quest, DataTypes::Wing, DataTypes::WingCommand, DataTypes::Passenger,
+			DataTypes::Agent, DataTypes::AgentCommand, DataTypes::Table, DataTypes::Merchant, DataTypes::Dealer, DataTypes::CarrierRole,
+			DataTypes::CommandMenu, DataTypes::GalaxySubType, DataTypes::MainType, DataTypes::Time, DataTypes::XMLData };
+		DataHint hint;
+		bool typeOk = true;
+		size_t tp = 0;
+		while (typeOk && tp <= typeText.size())
+		{
+			size_t bar = typeText.find(L'|', tp);
+			std::wstring one = typeText.substr(tp, bar == std::wstring::npos ? std::wstring::npos : bar - tp);
+			tp = bar == std::wstring::npos ? typeText.size() + 1 : bar + 1;
+			std::wstring want = lower(one);
+			if (want == L"any")
+			{
+				hint.types.insert(DataTypes::Unknown);
+				continue;
+			}
+			// friendly names for the types that are named differently in the game data
+			if (want == L"number" || want == L"int" || want == L"bool" || want == L"boolean")
+				want = L"integer";
+			else if (want == L"ship")
+				want = L"shipobject";
+			else if (want == L"station")
+				want = L"stationobject";
+			else if (want == L"text")
+				want = L"string";
+			bool matched = false;
+			for (DataTypes dt : known)
+			{
+				auto clean = [&](std::wstring v)
+				{
+					v = lower(v);
+					v.erase(std::remove(v.begin(), v.end(), L' '), v.end());
+					return v;
+				};
+				std::wstring name = clean(_data->getDataTypeName(dt));
+				std::wstring code = clean(_data->getDataTypeCode(dt));
+				std::wstring shortCode = code.compare(0, 9, L"datatype_") == 0 ? code.substr(9) : code;
+				if (want == name || (!code.empty() && (want == code || want == shortCode)))
+				{
+					hint.types.insert(dt);
+					matched = true;
+					break;
+				}
+			}
+			if (!matched)
+			{
+				fail(tb, L"unknown data type '" + one + L"' in #datahint");
+				typeOk = false;
+			}
+		}
+		if (!typeOk)
+			continue;
+
+		// the optional value
+		skipWs();
+		bool bad = false;
+		if (p < orig.size() && orig[p] == L'"')
+		{
+			size_t ve = orig.find(L'"', p + 1);
+			if (ve == std::wstring::npos)
+			{
+				fail(p, L"#datahint is missing the closing quote of the value");
+				bad = true;
+			}
+			else
+			{
+				hint.hasValue = true;
+				hint.text = orig.substr(p + 1, ve - p - 1);
+				p = ve + 1;
+			}
+		}
+		else if (p < orig.size() && (iswdigit(orig[p]) || orig[p] == L'-'))
+		{
+			size_t vb = p;
+			if (orig[p] == L'-') ++p;
+			size_t digits = p;
+			while (p < orig.size() && iswdigit(orig[p])) ++p;
+			if (p == digits || p - digits > 9)
+			{
+				fail(vb, L"the #datahint value must be a number of up to 9 digits or a string in double quotes");
+				bad = true;
+			}
+			else
+			{
+				hint.hasValue = true;
+				hint.numeric = true;
+				hint.text = orig.substr(vb, p - vb);
+				hint.number = std::stol(hint.text);
+			}
+		}
+		if (bad)
+			continue;
+		skipWs();
+		if (p < orig.size() && !(orig[p] == L'/' && p + 1 < orig.size() && orig[p + 1] == L'/'))
+		{
+			fail(p, L"unexpected text after the #datahint");
+			continue;
+		}
+
+		auto found = _dataHints.find(key);
+		if (found == _dataHints.end())
+			_dataHints[key] = hint;
+		else if (diagnose)
+		{
+			const DataHint& old = found->second;
+			if (old.types != hint.types || old.hasValue != hint.hasValue || old.text != hint.text)
+			{
+				SwitchDiag sd;
+				sd.isWarning = true;
+				sd.kind = 5;
+				sd.line = li + 1;
+				sd.col = st;
+				sd.endCol = orig.size();
+				sd.file = filename;
+				sd.lineText = orig;
+				sd.data = key;
+				_switchDiags.push_back(sd);
+			}
+		}
+	}
+}
+
+const CScriptParser::DataHint* CScriptParser::_findDataHint(const BaseParse* keyArg) const
+{
+	if (!keyArg || keyArg->type() != ParseType::String || _dataHints.empty())
+		return nullptr;
+	std::wstring key = keyArg->data();
+	if (key.size() >= 2 && key.front() == L'"' && key.back() == L'"')
+		key = key.substr(1, key.size() - 2);
+	auto found = _dataHints.find(key);
+	return found == _dataHints.end() ? nullptr : &found->second;
+}
+
 bool CScriptParser::loadSourceLines(const std::wstring& filename, std::vector<std::wstring>& lines)
 {
 	WIFSTREAM_OPEN(infile, filename);
@@ -11027,6 +11338,13 @@ bool CScriptParser::loadSourceLines(const std::wstring& filename, std::vector<st
 			hasSwitch = true;
 	}
 	infile.close();
+
+	// "#datahint" lines (also from the included files): what data::get("key") returns
+	{
+		std::set<std::wstring> visited;
+		visited.insert(filename);
+		_scanDataHints(filename, lines, visited, true);
+	}
 
 	// "#text <page> <id> "text"" directives: they only add a default text for --text export
 	// and produce no code, so the line is blanked.
@@ -11119,6 +11437,9 @@ bool CScriptParser::loadSourceLines(const std::wstring& filename, std::vector<st
 		text += L'\n';
 	}
 	SwitchTranslator tr(text, _data);
+	for (const auto& h : _dataHints)
+		if (h.second.numeric)
+			tr.pageKeys[h.first] = h.second.number;
 	std::wstring out = tr.run();
 
 	for (const auto& r : tr.texts)
@@ -11203,12 +11524,12 @@ void CScriptParser::flushSwitchDiagnostics()
 		stub.setData(d.data);
 		if (d.isWarning)
 		{
-			ParseWarnings wt = d.kind == 2 ? ParseWarnings::TextConflict : d.kind == 3 ? ParseWarnings::TextNotConstant : ParseWarnings::DuplicateCase;
+			ParseWarnings wt = d.kind == 2 ? ParseWarnings::TextConflict : d.kind == 3 ? ParseWarnings::TextNotConstant : d.kind == 5 ? ParseWarnings::DataHintConflict : ParseWarnings::DuplicateCase;
 			Warnings& w = _addWarning(wt, &stub);
 			if (w.data.empty())
 				w.data.push_back(d.data);
 		}
 		else
-			_addError(d.kind == 1 ? ParseErrors::InvalidInlineArray : d.kind == 3 ? ParseErrors::InvalidText : ParseErrors::InvalidSwitch, &stub);
+			_addError(d.kind == 1 ? ParseErrors::InvalidInlineArray : d.kind == 3 ? ParseErrors::InvalidText : d.kind == 4 ? ParseErrors::InvalidDataHint : ParseErrors::InvalidSwitch, &stub);
 	}
 }

@@ -110,6 +110,12 @@ sub initCounters()
 #text 9100 1 "Text that is only exported"
 #text 9100 2 "Quotes \" and <markup> & ampersands are escaped"
 
+// ── v1.2: #datahint directive ─────────────────────────────────
+// Tells the compiler what data::get returns for a key. No code is produced.
+#datahint "test.hint.table" Table
+#datahint "test.hint.number" Integer|String
+#datahint "test.hint.page" Integer 9100
+
 // ── v1.2: switch in a user function that is defined before main ──
 // Several cases can share a block, there is no fall through, and every
 // block (including default) ends with break; which is not written out.
@@ -678,13 +684,19 @@ function main(VARSECTOR $sector "Sector to process", SHIP $ship "Ship to use", N
             break;
     }
 
+    // ── #datahint: typed data::get, and a page id read from a hinted key ──
+    $hintTable = data::get("test.hint.table");
+    $hintPage = data::get("test.hint.page");
+    $hintText = T($hintPage, 16, "Text on the page from the data hint");
+    $hintCount = $hintTable["count"] + 1;
+
     // ── Everything together ───────────────────────────────────
     $lookup = [ "levels": { describeLevel(0), describeLevel(5), describeLevel(50) } ];
     $levelNames = $lookup["levels"];
     // Array reads can be used anywhere in an expression: each one is read into a
     // generated variable first ($VarGen.N = $array[i]), also in if/while conditions
     $textCount = arraySize($textList);
-    $summary = $title + $message + $levelNames[2] + $options[0] + $textCount + $tableTotal + $numbers[0] + $numbers[1];
+    $summary = $title + $message + $levelNames[2] + $options[0] + $textCount + $tableTotal + $numbers[0] + $numbers[1] + $hintText + $hintCount;
 
     #pragma warning enable UnusedVariable
 
