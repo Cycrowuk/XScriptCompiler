@@ -217,6 +217,8 @@ namespace XScript {
 		std::vector<const BaseParse*> _macroCallArgNodes;
 		int			 _prePassDepth;  // brace depth during pre-pass, endsub/return only terminates sub at depth 0
 		std::vector<std::wstring> _currentFile;
+		std::vector<std::wstring> _globalIncludes;
+		std::set<std::wstring> _globalIncluded; // --include files already included (a script's own #include of one is skipped)
 		std::vector<std::vector<const BaseParse*>> _deferredLists;
 
 		// Per-label variable type maps built during pass 1 (prePassLine).
@@ -277,6 +279,8 @@ namespace XScript {
 
 		void addCurrentFile(const std::wstring& file);
 		void removeCurrentFile();
+		void setGlobalIncludes(const std::vector<std::wstring>& files) { _globalIncludes = files; } // --include files, added to every script
+		const std::vector<std::wstring>& globalIncludes() const { return _globalIncludes; }
 		void addDefine(const std::wstring& name); // add a pre-defined symbol (e.g. from command line)
 		bool includeFile(const std::wstring& filename); // process an #include file inline
 		// Reads a script file, converting any switch statements into if/else chains.

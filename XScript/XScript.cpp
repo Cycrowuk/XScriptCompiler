@@ -27,6 +27,7 @@ int main(int argc, char *argv[])
 
     std::map<std::string, std::string> commands;
     std::vector<std::string> workingDirs; // collected separately — --working may appear multiple times
+    std::vector<std::string> includeFiles; // collected separately — --include may appear multiple times
     std::vector<std::string> dataFilters; // collected separately — --data: may appear multiple times
 
     std::string currentCmd;
@@ -45,6 +46,12 @@ int main(int argc, char *argv[])
                     std::string val = currentRest.str();
                     if (!val.empty())
                         workingDirs.push_back(val);
+                }
+                else if (currentCmd == "include")
+                {
+                    std::string val = currentRest.str();
+                    if (!val.empty())
+                        includeFiles.push_back(val);
                 }
                 else if (currentCmd.substr(0, 5) == "data:")
                 {
@@ -86,6 +93,12 @@ int main(int argc, char *argv[])
             if (!val.empty())
                 workingDirs.push_back(val);
         }
+        else if (currentCmd == "include")
+        {
+            std::string val = currentRest.str();
+            if (!val.empty())
+                includeFiles.push_back(val);
+        }
         else
             commands[currentCmd] = currentRest.str();
     }
@@ -123,6 +136,8 @@ int main(int argc, char *argv[])
         std::cout << "\t\t - Also scans each specified directory (current directory always included with --scan_scripts)" << std::endl;
         std::cout << "\t" << exe << " --builddata <game.xml> --out <data.dat> [--gamedir <path>] --verbose" << std::endl;
         std::cout << "\t\t - Prints verbose output: files used, section counts, commandText stats" << std::endl;
+        std::cout << "\t" << exe << " --load_data <datafile> --compile <script.XScript> --out <out.xml> --include <lib.xs> [--include <lib2.xs> ...]" << std::endl;
+        std::cout << "\t\t - Includes the file in every compiled script, as if each script started with #include \"<lib.xs>\"" << std::endl;
         std::cout << "\t" << exe << " --load_data <datafile> --compile <my.XScript> --out <out.xml> --text <0001-L044.xml|.pck>" << std::endl;
         std::cout << "\t\t - Writes the default texts of T(page, id, \"text\", ...) calls into the text file (created if missing, entries added or replaced)" << std::endl;
         std::cout << "\t" << exe << " --load_data <datafile> --exportudl" << std::endl;
@@ -182,6 +197,8 @@ int main(int argc, char *argv[])
                 gameMod = itr->second;
             else if (itr->first == "text")
                 setTextExportFile(itr->second);
+            else if (itr->first == "include")
+                ; // collected above
             else if (itr->first == "scan_scripts")
                 scanScripts = true;
             else if (itr->first == "verbose")
@@ -293,6 +310,9 @@ int main(int argc, char *argv[])
                 scanScriptFiles(wscanDir, L""); // empty output = memory-only, no re-save
             }
         }
+
+        for (const auto& inc : includeFiles)
+            addGlobalInclude(inc);
 
         switch (type)
         {

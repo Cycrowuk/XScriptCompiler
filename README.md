@@ -53,6 +53,7 @@ Differences from the Windows build:
 ```
 XScriptCompiler.exe --load_data <datafile> --compile <input.xs> --out <output.xml>
 XScriptCompiler.exe --load_data <datafile> --compile <input.xs> --out <output.xml> --define:MYSYMBOL
+XScriptCompiler.exe --load_data <datafile> --compile <input.xs> --out <output.xml> --include src/libs/lib.datahints.xs
 XScriptCompiler.exe --builddata <x3fl.xml> --out <output.dat>
 XScriptCompiler.exe --builddata <x3fl.xml> --out <output.dat> --gamedir <x3fl_dir> --scan_scripts --working <scripts_dir>
 XScriptCompiler.exe --load_data <datafile> --decompile <input.xml> --out <output.xs>
@@ -74,6 +75,7 @@ XScriptCompiler.exe --load_data default_data.dat --compile myscript.xs --out mys
 | `--compile <file>` | Path to the XScript source file (`.xs`) to compile |
 | `--out <file>` | Path for the compiled XML script output |
 | `--define:NAME` | Pre-define a symbol for use with `#ifdef`. Multiple `--define:` arguments are supported. |
+| `--include <file>` | Include a library file in every compiled script, as if each script started with `#include "<file>"`. May be given several times; the files are included in the order given. The path is relative to the current directory. A script that also has its own `#include` of the same file is not included twice. Handy for shared `#datahint` libraries and common functions. |
 | `--multitype first\|value` | How a `main` argument that lists several types (`NUMBER\|STRING $x`) is written to the script: `value` (default) uses `VALUE`, `first` uses the first listed type. |
 
 If `--out` specifies a `.pck` path, the compiled XML is automatically compressed into PCK format after writing.

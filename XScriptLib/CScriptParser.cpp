@@ -202,6 +202,39 @@ void CScriptParser::addDefine(const std::wstring& name)
 
 bool CScriptParser::includeFile(const std::wstring& filename)
 {
+	// A file given with --include is only included once, even when the script also has an #include for it
+	if (!_globalIncludes.empty())
+	{
+		auto norm = [](std::wstring w)
+		{
+			for (auto& c : w)
+				if (c == L'\\')
+					c = L'/';
+			while (w.compare(0, 2, L"./") == 0)
+				w.erase(0, 2);
+			return w;
+		};
+		auto sameFile = [](const std::wstring& a, const std::wstring& b)
+		{
+			if (a == b)
+				return true;
+			if (a.size() > b.size())
+				return a.compare(a.size() - b.size() - 1, std::wstring::npos, L"/" + b) == 0;
+			if (b.size() > a.size())
+				return b.compare(b.size() - a.size() - 1, std::wstring::npos, L"/" + a) == 0;
+			return false;
+		};
+		const std::wstring n = norm(filename);
+		for (const auto& g : _globalIncludes)
+		{
+			if (!sameFile(n, norm(g)))
+				continue;
+			if (!_globalIncluded.insert(norm(g)).second)
+				return true;
+			break;
+		}
+	}
+
 	// Detect circular includes — if this file is already in the stack, bail
 	for (const auto& f : _currentFile)
 	{
@@ -5055,6 +5088,7 @@ void CScriptParser::resetForRealPass()
 	_macroParseStack.clear();
 	_prePassDepth = 0;
 	_prePassMode = false;
+	_globalIncluded.clear();
 	_isInComment = false;
 	_generatedVariables = 0;
 	_whileGeneratedVariables = 0;
@@ -11343,6 +11377,14 @@ bool CScriptParser::loadSourceLines(const std::wstring& filename, std::vector<st
 	{
 		std::set<std::wstring> visited;
 		visited.insert(filename);
+		// files given with --include on the command line (top-level script only)
+		if (!_globalIncludes.empty() && _currentFile.size() <= 1)
+		{
+			std::vector<std::wstring> incLines;
+			for (const auto& g : _globalIncludes)
+				incLines.push_back(L"#include \"" + g + L"\"");
+			_scanDataHints(filename, incLines, visited, true);
+		}
 		_scanDataHints(filename, lines, visited, true);
 	}
 

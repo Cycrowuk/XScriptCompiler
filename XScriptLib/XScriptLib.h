@@ -26,6 +26,7 @@ void xscriptLibLog(const std::wstring& msg);
 
 // Sets the text file (.xml or .pck) that default texts from T(page, id, "text", ...) are written to
 void setTextExportFile(const std::string& file);
+void addGlobalInclude(const std::string& file); // --include: file included at the start of every compiled script
 bool compileScriptFile(const std::string& filename, const std::string& out);
 bool compileScriptFile(const std::wstring& filename, const std::wstring& out);
 bool compileScriptFile(const std::string& filename, const std::string& out, const std::vector<std::string>& defines);

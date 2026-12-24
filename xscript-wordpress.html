@@ -256,6 +256,10 @@ XScriptCompiler.exe --builddata x3fl.xml --out default_data.dat --gamedir "C:\Ga
       <td>Pre-define a symbol for use with <code>#ifdef</code>. Multiple <code>--define:</code> flags are supported.</td>
     </tr>
     <tr>
+      <td><code>--include &lt;file&gt;</code></td>
+      <td>Include a library file in every compiled script, as if each script started with <code>#include "&lt;file&gt;"</code>. Can be given several times. A script that also has its own <code>#include</code> of the same file is not included twice. Useful for shared <code>#datahint</code> libraries.</td>
+    </tr>
+    <tr>
       <td><code>--builddata &lt;file&gt;</code></td>
       <td>Build the binary data file from an XScript definition XML (e.g. <code>x3fl.xml</code>) and game data.</td>
     </tr>

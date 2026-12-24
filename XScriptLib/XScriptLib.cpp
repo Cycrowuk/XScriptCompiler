@@ -543,6 +543,29 @@ static long _wtol_safe(const wchar_t* p)
 // T(page, id, "default", ...) text export (--text <file.xml|file.pck>)
 // ---------------------------------------------------------------------------
 static std::wstring g_textExportFile;
+static std::vector<std::wstring> g_globalIncludes;
+
+void addGlobalInclude(const std::string& file)
+{
+	std::wstring w = XScript::Utils::s2ws(file);
+	for (auto& c : w)
+		if (c == L'\\')
+			c = L'/';
+	g_globalIncludes.push_back(w);
+}
+
+// Runs the --include files through the parser, as if the script started with #include lines
+static void parseGlobalIncludes(XScript::CScriptParser& parser, bool prePass)
+{
+	for (const auto& g : g_globalIncludes)
+	{
+		std::wstring l = L"#include \"" + g + L"\"";
+		if (prePass)
+			parser.prePassLine(0, l);
+		else if (!parser.parseLine(0, l))
+			break;
+	}
+}
 
 void setTextExportFile(const std::string& file)
 {
@@ -728,6 +751,7 @@ bool compileScriptFile(const std::wstring& filename, const std::wstring& out)
 	// load the script parser
 	XScript::CScriptParser parser(g_scriptData);
 	parser.setTextExport(!g_textExportFile.empty());
+	parser.setGlobalIncludes(g_globalIncludes);
 
 	// Pass 1: pre-pass — collect sub variable types into _subVariables so the
 	// real pass can merge them at gosub call sites and suppress false-positive
@@ -738,6 +762,7 @@ bool compileScriptFile(const std::wstring& filename, const std::wstring& out)
 		throw XScript::Exception(Utils::ws2s(Utils::CombineStrings(L"Unable to open script file: ", filename)).c_str());
 	{
 		int iLine = 0;
+		parseGlobalIncludes(parser, true);
 		for (const auto& l : srcLines)
 		{
 			++iLine;
@@ -749,6 +774,7 @@ bool compileScriptFile(const std::wstring& filename, const std::wstring& out)
 	// Pass 2: real compile pass.
 	std::wstring line;
 	int iLine = 0;
+	parseGlobalIncludes(parser, false);
 	for (const auto& l : srcLines)
 	{
 		line = l;
@@ -801,6 +827,7 @@ bool compileScriptFile(const std::wstring& filename, const std::wstring& out, co
 
 	XScript::CScriptParser parser(g_scriptData);
 	parser.setTextExport(!g_textExportFile.empty());
+	parser.setGlobalIncludes(g_globalIncludes);
 	for (const auto& d : defines)
 		parser.addDefine(d);
 
@@ -811,6 +838,7 @@ bool compileScriptFile(const std::wstring& filename, const std::wstring& out, co
 		throw XScript::Exception(Utils::ws2s(Utils::CombineStrings(L"Unable to open script file: ", filename)).c_str());
 	{
 		int iLine = 0;
+		parseGlobalIncludes(parser, true);
 		for (const auto& l : srcLines)
 		{
 			++iLine;
@@ -822,6 +850,7 @@ bool compileScriptFile(const std::wstring& filename, const std::wstring& out, co
 	// Pass 2: real compile pass.
 	std::wstring line;
 	int iLine = 0;
+	parseGlobalIncludes(parser, false);
 	for (const auto& l : srcLines)
 	{
 		line = l;
