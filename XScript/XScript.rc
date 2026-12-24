@@ -1,0 +1,5 @@
+// Resource script: gives XScriptCompiler.exe its icon (shown in Explorer, taskbar, shortcuts)
+#include <windows.h>
+
+// The first icon in the exe is the one Windows shows
+IDI_ICON1 ICON "XScript.ico"

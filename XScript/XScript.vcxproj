@@ -176,6 +176,9 @@ XCopy /Y "$(ProjectDir)XML\*.*" "$(SolutionDir)BUILD\XML"</Command>
     <Text Include="Data\TWareN.txt" />
     <Text Include="Data\TWareT.txt" />
   </ItemGroup>
+  <ItemGroup>
+    <ResourceCompile Include="XScript.rc" />
+  </ItemGroup>
   <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />
   <ImportGroup Label="ExtensionTargets">
   </ImportGroup>
