@@ -51,7 +51,7 @@ Differences from the Windows build:
 ## Usage
 
 ```
-XScriptCompiler.exe --load_data <datafile> --compile <input.xs> [--out <output.xml>]
+XScriptCompiler.exe --load_data <datafile> --compile <input.xs> [--out <output.xml>] [--outdir <dir>]
 XScriptCompiler.exe --load_data <datafile> --compile <input.xs> --out <output.xml> --define:MYSYMBOL
 XScriptCompiler.exe --load_data <datafile> --compile <input.xs> --out <output.xml> --include src/libs/lib.datahints.xs
 XScriptCompiler.exe --builddata <x3fl.xml> --out <output.dat>
@@ -74,6 +74,7 @@ XScriptCompiler.exe --load_data default_data.dat --compile myscript.xs --out mys
 | `--load_data <file>` | Path to the compiled game data file |
 | `--compile <file>` | Path to the XScript source file (`.xs`) to compile |
 | `--out <file>` | Output file. Optional for `--compile` / `--decompile`: when left out, the input file name with the extension changed (`.xml` when compiling, `.xs` when decompiling) is saved in the **current directory**, not next to the source. Required for `--builddata` |
+| `--outdir <dir>` | Destination directory for the output (created if it does not exist). Together with `--out` the two are combined: `--outdir build --out sub/a.xml` writes `build/sub/a.xml`. Without `--out` the default name (see above) is saved in this directory instead of the current one. An absolute `--out` is used as it is and `--outdir` is ignored |
 | `--define:NAME` | Pre-define a symbol for use with `#ifdef`. Multiple `--define:` arguments are supported. |
 | `--include <file>` | Include a library file in every compiled script, as if each script started with `#include "<file>"`. May be given several times; the files are included in the order given. The path is relative to the current directory. A script that also has its own `#include` of the same file is not included twice. Handy for shared `#datahint` libraries and common functions. |
 | `--multitype first\|value` | How a `main` argument that lists several types (`NUMBER\|STRING $x`) is written to the script: `value` (default) uses `VALUE`, `first` uses the first listed type. |

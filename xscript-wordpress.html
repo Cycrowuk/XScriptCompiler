@@ -252,6 +252,10 @@ XScriptCompiler.exe --builddata x3fl.xml --out default_data.dat --gamedir "C:\Ga
       <td>Output file path. Optional for <code>--compile</code> and <code>--decompile</code>: when left out, the input file name with the extension changed (<code>.xml</code> when compiling, <code>.xs</code> when decompiling) is saved in the <strong>current directory</strong>, not next to the source. Required for <code>--builddata</code>.</td>
     </tr>
     <tr>
+      <td><code>--outdir &lt;dir&gt;</code></td>
+      <td>Destination directory for the output; it is created if it does not exist. Together with <code>--out</code> the two are combined: <code>--outdir build --out sub/a.xml</code> writes <code>build/sub/a.xml</code>. Without <code>--out</code> the default name is saved in this directory instead of the current one. An absolute <code>--out</code> is used as it is and <code>--outdir</code> is ignored.</td>
+    </tr>
+    <tr>
       <td><code>--define:NAME</code></td>
       <td>Pre-define a symbol for use with <code>#ifdef</code>. Multiple <code>--define:</code> flags are supported.</td>
     </tr>

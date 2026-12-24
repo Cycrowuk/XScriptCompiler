@@ -112,6 +112,7 @@ v1.2.0
 	Added inline array statements ($a = { "one", "two" };) converted to arrayAlloc plus element assignments
 	Added T(page, id, "default", args...) text function, converted to readText / sprintfReadtext
 	Fixed a crash when a user function returned a function call, array read or expression (return sector::get(0, 0);): the value was never evaluated
+	Added --outdir <dir> command line option: destination directory for the output (created if missing); combined with --out when both are given (--outdir build --out sub/a.xml = build/sub/a.xml)
 	--out is now optional for --compile and --decompile: without it the input file name with the extension changed (.xml / .xs) is saved in the current directory (not the source directory)
 	Added --include <file> command line option: includes a library file (e.g. shared #datahint files) in every compiled script without an #include in each one. Can be used several times; a file the script also includes itself is only included once
 	Added --text <file.xml|.pck> to export the default texts from T() into a game text file

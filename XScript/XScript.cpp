@@ -3,10 +3,14 @@
 
 #include <iostream>
 #include <sstream>
+#include <cerrno>
 #ifdef _WIN32
 #include <windows.h>
 #endif
 #include "../XScriptLib/XScriptCompat.h"
+#ifndef _WIN32
+#include <sys/stat.h>
+#endif
 
 #include "../XScriptLib/XScriptLib.h"
 #ifdef _WIN32
@@ -16,6 +20,42 @@
 #endif
 
 #pragma warning(disable:4996)
+
+// --outdir helpers ---------------------------------------------------------------------------
+
+static bool isAbsolutePath(const std::string& p)
+{
+    if (p.empty())
+        return false;
+    if (p[0] == '/' || p[0] == '\\')
+        return true;
+    return p.size() > 1 && p[1] == ':'; // C:\...
+}
+
+// Creates the directory and any missing parents, returns false if it could not be created
+static bool makeDirectories(const std::string& dir)
+{
+    std::string path;
+    for (size_t i = 0; i <= dir.size(); ++i)
+    {
+        if (i == dir.size() || dir[i] == '/' || dir[i] == '\\')
+        {
+            if (!path.empty() && path != "." && path != ".." && !(path.size() == 2 && path[1] == ':'))
+            {
+#ifdef _WIN32
+                if (!CreateDirectoryA(path.c_str(), NULL) && GetLastError() != ERROR_ALREADY_EXISTS)
+                    return false;
+#else
+                if (mkdir(path.c_str(), 0777) != 0 && errno != EEXIST)
+                    return false;
+#endif
+            }
+        }
+        if (i < dir.size())
+            path += dir[i];
+    }
+    return true;
+}
 
 int main(int argc, char *argv[])
 {
@@ -111,8 +151,9 @@ int main(int argc, char *argv[])
     if (commands.empty() && dataFilters.empty())
     {
         std::cout << "Syntax:" << std::endl;
-        std::cout << "\t" << exe << " --load_data <datafile> --compile <script.XScript> [--out <my.script.xml>]" << std::endl;
+        std::cout << "\t" << exe << " --load_data <datafile> --compile <script.XScript> [--out <my.script.xml>] [--outdir <dir>]" << std::endl;
         std::cout << "\t\t - --out is optional: without it the input name with the extension changed (.xml / .xs) is saved in the current directory" << std::endl;
+        std::cout << "\t\t - --outdir <dir> is the destination directory (created if missing); used together with --out the two are combined" << std::endl;
         std::cout << "\t\t - Compiles an XScript file into a game script" << std::endl;
         std::cout << "\t" << exe << " --load_data <datafile> --compile <script.XScript> --out <my.script.xml> --define:MYSYMBOL" << std::endl;
         std::cout << "\t\t - Compiles with a pre-defined symbol (multiple --define:NAME arguments supported)" << std::endl;
@@ -173,6 +214,7 @@ int main(int argc, char *argv[])
 
         bool outputNeeded = false;
         std::string output;
+        std::string outputDir;  // --outdir: destination directory, combined with --out
         std::string file;
         std::string data = "default_data.dat";
         // workingDirs collected above from --working (may appear multiple times)
@@ -192,6 +234,8 @@ int main(int argc, char *argv[])
                 data = itr->second;
             else if (itr->first == "out")
                 output = itr->second;
+            else if (itr->first == "outdir")
+                outputDir = itr->second;
             else if (itr->first == "gamedir")
                 gameDir = itr->second;
             else if (itr->first == "gamemod")
@@ -287,13 +331,43 @@ int main(int argc, char *argv[])
             if (dot != std::string::npos && dot > 0)
                 name = name.substr(0, dot);
             output = name + (type == CommandType::Compile ? ".xml" : ".xs");
+            // saved in the --outdir directory when given, the current directory otherwise (joined below)
 
-            if (output == file)
+            if (outputDir.empty() && output == file)
             {
                 std::cout << "Syntax Error, the default output file would overwrite the input file, use --out <filename>" << std::endl;
                 return 1;
             }
-            std::cout << "No --out given, writing " << output << std::endl;
+        }
+        // --outdir: the output goes in that directory (created when missing). With --out as well the
+        // two are combined: --outdir build --out sub/a.xml writes build/sub/a.xml
+        if (!outputDir.empty() && !output.empty() && outputNeeded)
+        {
+            if (isAbsolutePath(output))
+            {
+                std::cout << "Warning: --out '" << output << "' is an absolute path, --outdir is ignored" << std::endl;
+            }
+            else
+            {
+                char last = outputDir[outputDir.size() - 1];
+                if (last != '/' && last != '\\')
+                    outputDir += '/';
+                output = outputDir + output;
+            }
+        }
+        else if (!outputDir.empty() && output.empty() && outputNeeded)
+        {
+            std::cout << "Syntax Error, --outdir needs a file name, use --out <filename>" << std::endl;
+            return 1;
+        }
+        if (outputNeeded && !output.empty() && !outputDir.empty())
+        {
+            size_t slash = output.find_last_of("/\\");
+            if (slash != std::string::npos && !makeDirectories(output.substr(0, slash)))
+            {
+                std::cout << "Error: could not create the output directory '" << output.substr(0, slash) << "'" << std::endl;
+                return 1;
+            }
         }
         if (outputNeeded && output.empty())
         {
