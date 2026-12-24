@@ -675,10 +675,20 @@ static bool exportScriptTexts(const XScript::CScriptParser& parser)
 		xml = L"<?xml version=\"1.0\" encoding=\"UTF-8\" ?>" + eol + L"<language id=\"" + std::to_wstring(lang) + L"\">" + eol + eol + L"</language>" + eol;
 	}
 
+	// The game adds a prefix to the text page ids (39 for X3FL, taken from the data file's
+	// TextPrefix): page 9620 is stored as page 399620. Page ids that already have
+	// the prefix (10000 or more) are left as they are.
+	long textPrefix = 0;
+	if (g_scriptData && !g_scriptData->gameData().textPrefixes.empty())
+		textPrefix = static_cast<long>(g_scriptData->gameData().textPrefixes.front());
+
 	int added = 0, replaced = 0, unchanged = 0;
 	for (const auto& e : entries)
 	{
-		int r = _setTextEntry(xml, e.first.first, e.first.second, e.second.text, eol);
+		long page = e.first.first;
+		if (textPrefix > 0 && page >= 0 && page < 10000)
+			page += textPrefix * 10000;
+		int r = _setTextEntry(xml, page, e.first.second, e.second.text, eol);
 		if (r < 0)
 		{
 			std::cout << "Error: text file " << XScript::Utils::ws2s(g_textExportFile) << " is not in the expected format" << std::endl;
@@ -703,7 +713,10 @@ static bool exportScriptTexts(const XScript::CScriptParser& parser)
 		std::cout << "Error: unable to pack text file as .pck" << std::endl;
 		return false;
 	}
-	std::cout << "\tText file " << XScript::Utils::ws2s(g_textExportFile) << ": " << added << " added, " << replaced << " replaced, " << unchanged << " unchanged" << std::endl;
+	std::cout << "\tText file " << XScript::Utils::ws2s(g_textExportFile) << ": " << added << " added, " << replaced << " replaced, " << unchanged << " unchanged";
+	if (textPrefix > 0)
+		std::cout << " (page ids prefixed with " << textPrefix << ")";
+	std::cout << std::endl;
 	return true;
 }
 

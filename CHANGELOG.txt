@@ -114,6 +114,7 @@ v1.2.0
 	Added --text <file.xml|.pck> to export the default texts from T() into a game text file
 	Added #datahint "key" Type [value] directive: sets the data type of the variable that receives data::get("key"), also from included library files. A numeric value gives T() the page id of a variable read with data::get, so it can be exported with --text
 	Added warning for a #datahint that is defined twice differently, and an error for a malformed #datahint
+	Text pages written by --text now get the game's text prefix from the data file (39 for X3FL): page 9620 is exported as page 399620. Page ids of 10000 or more are left as they are
 	Added #text <page> <id> "text" directive to add texts to the --text export without using them
 	Added inline table statements ($t = [ "key": $data ];) converted to tableAlloc plus entry assignments
 	Added forTable macro

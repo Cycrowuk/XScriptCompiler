@@ -650,7 +650,7 @@ The line produces no code and is read even inside an inactive `#ifdef`. It is al
 
 A hint that is defined twice with different contents gives a warning, and the first one is used.
 
-**Text pages.** When a number is given, `T()` can use it: with `$page.id = data::get("pageid.guilds");` in the same file, `T($page.id, 12, "Hello")` is exported with `--text` to page 9620, instead of giving the "must be plain numbers" warning. This works while every assignment to `$page.id` in that file is a `data::get` of a key with a number, and they all give the same number. The compiled script still reads the page from the variable.
+**Text pages.** When a number is given, `T()` can use it: with `$page.id = data::get("pageid.guilds");` in the same file, `T($page.id, 12, "Hello")` is exported with `--text` to page 9620 (399620 in the text file, see below), instead of giving the "must be plain numbers" warning. This works while every assignment to `$page.id` in that file is a `data::get` of a key with a number, and they all give the same number. The compiled script still reads the page from the variable.
 
 ### Text Lookups — `T()`
 
@@ -666,7 +666,7 @@ $msg   = T(3000, 2, "%1 has docked at %2", $ship->getName(), $station->getName()
 - The default text must be a double-quoted string. It is **not** written to the compiled script.
 - `T` is reserved as a function name.
 
-**Exporting the default texts.** Add `--text <file>` when compiling to write every default text into a game text file:
+**Exporting the default texts.** Add `--text <file>` when compiling to write every default text into a game text file. The game adds a prefix to its text page ids, which is the `TextPrefix` of the data file (39 for X3FL), so page 9620 is written as page `399620` (the prefix times 10000, plus the page). Scripts keep using the plain page number, and a page id of 10000 or more is taken as already prefixed and is not changed.
 
 ```
 XScriptCompiler --load_data data.dat --compile my.script.xs --out my.script.xml --text 0001-L044.xml
