@@ -106,8 +106,27 @@ v1.2.0
 	Added switch statement (case/default, several cases per block, no fall through, converted to if/else if/else)
 	Added errors for a missing break, code after break, code before the first case, misplaced default and a break outside a loop inside a case
 	Added warning for duplicate case values
+	Fixed function calls, array reads and properties used as the extra arguments of a call() (this->call("script", $table["key"], random(5))) being saved as raw source text, which gave an invalid XML file; they are now evaluated into generated variables first
+	Fixed a false 'Argument datatype mismatch' warning when an array element is passed as an argument ($ship->addWare($a[1], $ware))
+	Fixed array elements failing when used in the middle of an expression ($x = $b + $a[1]); they are now read into a generated variable first
+	Added inline array statements ($a = { "one", "two" };) converted to arrayAlloc plus element assignments
+	Added T(page, id, "default", args...) text function, converted to readText / sprintfReadtext
+	Fixed a crash when a user function returned a function call, array read or expression (return sector::get(0, 0);): the value was never evaluated
+	Added --outdir <dir> command line option: destination directory for the output (created if missing); combined with --out when both are given (--outdir build --out sub/a.xml = build/sub/a.xml)
+	--out is now optional for --compile and --decompile: without it the input file name with the extension changed (.xml / .xs) is saved in the current directory (not the source directory)
+	Added --include <file> command line option: includes a library file (e.g. shared #datahint files) in every compiled script without an #include in each one. Can be used several times; a file the script also includes itself is only included once
+	Added --text <file.xml|.pck> to export the default texts from T() into a game text file
+	Added #datahint "key" Type [value] directive: sets the data type of the variable that receives data::get("key"), also from included library files. A numeric value gives T() the page id of a variable read with data::get, so it can be exported with --text
+	Added warning for a #datahint that is defined twice differently, and an error for a malformed #datahint
+	Text pages written by --text now get the game's text prefix from the data file (39 for X3FL): page 9620 is exported as page 399620. Page ids of 10000 or more are left as they are
+	Added #text <page> <id> "text" directive to add texts to the --text export without using them
+	Added inline table statements ($t = [ "key": $data ];) converted to tableAlloc plus entry assignments
 	Added forTable macro
 	Added command categories to the data file (format version 4) and the definition XML; --data:category in --viewdata
 	Fixed function calls used as macro arguments being evaluated before the enclosing if/while
 	Added an error for a macro called with the wrong number of arguments
 	Fixed else/else if inside a user function or sub defined before main reporting "Missing 'if' to match the else"
+	Fixed a block macro (foreach) inside an if inside another foreach giving "Missing start of block"
+	Added multiple files for --compile / --decompile: the option can be repeated and accepts wildcards (--compile src/*.xs, expanded by the compiler so it works in Windows cmd). Only one command type per run; --out is only allowed with a single file (use --outdir); a failing file does not stop the others, a summary is printed and the exit code is 1 if any failed
+	Inline arrays and tables can be passed directly as function/method/macro arguments, e.g. addEquipmentPack(ID, [ SS_WARE_X: 1 ]) or foreach($v, { 1, 2 }): built into shared generated variables ($VarGen.Array.N, $VarGen.Nested.N) before the statement (not allowed in while conditions or else if)
+	Errors and warnings on a line rewritten by the compiler (inline arrays/tables, switch, T()) now show the line as written in the source instead of the expanded code; an inline array/table argument not followed by ',' or ')' is reported as an inline array error

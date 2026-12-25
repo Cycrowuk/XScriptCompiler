@@ -1,5 +1,5 @@
 # XScript Compiler
-### Version 1.1.2
+### Version 1.2.0
 #### X3 Farnham's Legacy Script Compiler
 
 Website: https://www.xpluginmanager.co.uk/xscript/
@@ -51,11 +51,14 @@ Differences from the Windows build:
 ## Usage
 
 ```
-XScriptCompiler.exe --load_data <datafile> --compile <input.xs> --out <output.xml>
+XScriptCompiler.exe --load_data <datafile> --compile <input.xs> [--out <output.xml>] [--outdir <dir>]
 XScriptCompiler.exe --load_data <datafile> --compile <input.xs> --out <output.xml> --define:MYSYMBOL
+XScriptCompiler.exe --load_data <datafile> --compile <input.xs> --out <output.xml> --include src/libs/lib.datahints.xs
+XScriptCompiler.exe --load_data <datafile> --compile src/*.xs --outdir build
+XScriptCompiler.exe --load_data <datafile> --decompile a.xml --decompile b.xml --outdir decompiled
 XScriptCompiler.exe --builddata <x3fl.xml> --out <output.dat>
 XScriptCompiler.exe --builddata <x3fl.xml> --out <output.dat> --gamedir <x3fl_dir> --scan_scripts --working <scripts_dir>
-XScriptCompiler.exe --load_data <datafile> --decompile <input.xml> --out <output.xs>
+XScriptCompiler.exe --load_data <datafile> --decompile <input.xml> [--out <output.xs>]
 XScriptCompiler.exe --viewdata <datafile>
 XScriptCompiler.exe --viewdata <datafile> --data:SECTION [--data:SECTION ...] [--verbose]
 ```
@@ -71,10 +74,14 @@ XScriptCompiler.exe --load_data default_data.dat --compile myscript.xs --out mys
 | Argument | Description |
 |----------|-------------|
 | `--load_data <file>` | Path to the compiled game data file |
-| `--compile <file>` | Path to the XScript source file (`.xs`) to compile |
-| `--out <file>` | Path for the compiled XML script output |
+| `--compile <file>` | Path to the XScript source file (`.xs`) to compile. Can be given several times and accepts wildcards (`*`, `?`), e.g. `--compile src/*.xs`. See *Several files* below |
+| `--out <file>` | Output file. Optional for `--compile` / `--decompile`: when left out, the input file name with the extension changed (`.xml` when compiling, `.xs` when decompiling) is saved in the **current directory**, not next to the source. Required for `--builddata` |
+| `--outdir <dir>` | Destination directory for the output (created if it does not exist). Together with `--out` the two are combined: `--outdir build --out sub/a.xml` writes `build/sub/a.xml`. Without `--out` the default name (see above) is saved in this directory instead of the current one. An absolute `--out` is used as it is and `--outdir` is ignored |
 | `--define:NAME` | Pre-define a symbol for use with `#ifdef`. Multiple `--define:` arguments are supported. |
+| `--include <file>` | Include a library file in every compiled script, as if each script started with `#include "<file>"`. May be given several times; the files are included in the order given. The path is relative to the current directory. A script that also has its own `#include` of the same file is not included twice. Handy for shared `#datahint` libraries and common functions. |
 | `--multitype first\|value` | How a `main` argument that lists several types (`NUMBER\|STRING $x`) is written to the script: `value` (default) uses `VALUE`, `first` uses the first listed type. |
+
+**Several files.** `--compile` and `--decompile` can be given more than once and accept the wildcards `*` and `?` (expanded by the compiler itself, so it also works in Windows `cmd`): `--compile a.xs --compile b.xs` or `--compile src/*.xs`. Only one kind of command can be used per run (no mixing `--compile` with `--decompile`). Each file is written under its default name (input name with `.xml` / `.xs`) in the current directory or in `--outdir`; `--out` is only allowed with a single file, and two inputs that would produce the same output name are refused. A file that fails does not stop the others: a summary is printed (`2 of 3 files compiled, 1 failed`) and the exit code is 1 if any file failed. `--text` is applied to every compiled script.
 
 If `--out` specifies a `.pck` path, the compiled XML is automatically compressed into PCK format after writing.
 
@@ -586,6 +593,124 @@ $keys  = tableKeys($table);
 $array[$i++] = 10;              // post-increment in subscript
 ```
 
+### Arrays in Expressions
+
+An array element can be used anywhere in an expression, not only at the start: `$x = $b + $a[1] * $a[2];`, `if ($t["key"] == 3)`, `random($a[$i])`. Each element is read into a generated variable first (`$VarGen.1 = $a[1];`), and in a `while` condition the read is repeated on every pass. An array element on its own with nothing around it (`$a[0];`) is still an error. Array elements, function calls and properties can also be passed as the extra arguments of `call()`: `this->call("plugin.x", $options["max"], random(5));`.
+
+### Inline Arrays
+
+An array can be created and filled in one statement:
+
+```xscript
+$options = { "option 1", "option 2" };
+$values = { 1, $count + 1, $obj->getValue() };
+$grid = { { 1, 2 }, { 3, 4 } };
+$none = { };
+```
+
+This is converted to `arrayAlloc(size)` followed by an assignment for each element, for example `$options = arrayAlloc(2); $options[0] = "option 1"; $options[1] = "option 2";`.
+
+- Elements can be any expression, and can themselves be `{ ... }` arrays (a generated variable is used for each inner array). A trailing or doubled comma is an error.
+- The target must be a variable or array element (`$a`, `$a[1]`), and the statement must end with `;`. It can span several lines.
+- It must be a statement of its own: inside a `{ }` block when it follows `if`, `else` or `while`.
+- If an element uses the target variable itself (`$a = { $a[0], 1 };`) the new array is built in a generated variable first, so the old value is still available.
+
+### Inline Tables
+
+A table can be created and filled in one statement, using `[ key: value, ... ]`:
+
+```xscript
+$settings = [ "name": $name, "count": random(10), $id + 1: "next" ];
+$empty = [ ];
+```
+
+This is converted to `tableAlloc()` followed by `$settings[key] = value;` for each entry.
+
+- Every entry needs a key, a colon and a value. A missing colon, key or value, or an extra or trailing comma, is an error.
+- Keys and values can be any expression. Values can themselves be `{ ... }` arrays or `[ ... ]` tables, and inline arrays can contain inline tables.
+- The same rules as inline arrays apply: the target is a variable or array/table element, the statement ends with `;` and can span several lines, and it must be a statement of its own.
+
+### Inline Arrays and Tables as Arguments
+
+An inline array or table can also be passed straight to a function, method or macro:
+
+```xscript
+addEquipmentPack(SS_WARE_PACK_COMBAT, [ SS_WARE_SW_FIGHT_1: 1, SS_WARE_SW_FIGHT_2: 1 ]);
+$size = array::size({ 1, 2, $count });
+foreach($ware, { SS_WARE_WINE, SS_WARE_GAMES })
+{
+   setWareFlags($ware, WareFlag::Luxury);
+}
+```
+
+The array or table is built into a generated variable just before the statement, and that variable is passed as the argument. The variables are shared to keep the script's variable count down: `$VarGen.Array.1`, `.2`, ... (one per array passed in the same statement) and `$VarGen.Nested.1`, `.2`, ... for arrays inside arrays, all reused by every statement. The exception is a loop macro such as `foreach`, which keeps its array for the whole loop and so gets its own variable.
+
+- It is built once, before the statement, so it cannot be used in a `while` condition, in an `else if`, or in a `switch`/`case` line: assign it to a variable first.
+- Elements are evaluated before the rest of the statement runs, so an element that calls a function runs ahead of calls that come earlier in the same statement.
+
+### Data Hints — `#datahint`
+
+`data::get("key")` can return anything, so the compiler can't check what is done with the result. A `#datahint` line tells it what a key holds:
+
+```xscript
+#datahint "guilds.config" Table
+#datahint "guilds.run" Integer
+#datahint "main.universe" Sector
+#datahint "pageid.guilds" Integer 9620
+```
+
+The format is `#datahint "key" Type [value]`:
+
+- **Type** is a data type name: `Integer` (also `Number`), `String`, `Table`, `Array`, `Sector`, `Ship`, `Station`, `Ware`, … Several types can be given with `|` (`Integer|String`), and `Any` means no hint. Names are not case sensitive.
+- **value** is optional, a number or a string in double quotes. It is only documentation, except for a number on a text page id (see below).
+- A `// comment` can follow.
+
+Variables that receive `data::get("key")` get that type, so the usual checks apply: an `Array` read with a string index warns, a `Sector` passed where a ware is expected warns, and so on. A key without a hint behaves as before.
+
+The line produces no code and is read even inside an inactive `#ifdef`. It is also read from files that are included, so common keys can go in a library file that every script includes:
+
+```xscript
+#include "lib/lib.datahints.xs"
+```
+
+A hint that is defined twice with different contents gives a warning, and the first one is used.
+
+**Text pages.** When a number is given, `T()` can use it: with `$page.id = data::get("pageid.guilds");` in the same file, `T($page.id, 12, "Hello")` is exported with `--text` to page 9620 (399620 in the text file, see below), instead of giving the "must be plain numbers" warning. This works while every assignment to `$page.id` in that file is a `data::get` of a key with a number, and they all give the same number. The compiled script still reads the page from the variable.
+
+### Text Lookups — `T()`
+
+`T(page, id, "default text", args...)` reads a text from the game's text database and keeps the default text next to the code that uses it.
+
+```xscript
+$title = T(3000, 1, "Guild Station");
+$msg   = T(3000, 2, "%1 has docked at %2", $ship->getName(), $station->getName());
+```
+
+- With no extra arguments it becomes `readText(page, id)`.
+- With one to five extra arguments it becomes `sprintfReadtext(page, id, args...)`; unused format arguments are filled with `null`.
+- The default text must be a double-quoted string. It is **not** written to the compiled script.
+- `T` is reserved as a function name.
+
+**Exporting the default texts.** Add `--text <file>` when compiling to write every default text into a game text file. The game adds a prefix to its text page ids, which is the `TextPrefix` of the data file (39 for X3FL), so page 9620 is written as page `399620` (the prefix times 10000, plus the page). Scripts keep using the plain page number, and a page id of 10000 or more is taken as already prefixed and is not changed.
+
+```
+XScriptCompiler --load_data data.dat --compile my.script.xs --out my.script.xml --text 0001-L044.xml
+XScriptCompiler --load_data data.dat --compile my.script.xs --out my.script.xml --text 0001-L044.pck
+```
+
+- The file can be `.xml` or `.pck`. It is created if it does not exist (the language id is taken from a name like `0001-L044.xml`, otherwise 44), otherwise entries are added or replaced and everything else in the file is left as it was. A `.pck` file is unpacked, updated and packed again.
+- Page and text ids must be plain numbers for a text to be exported (a warning is shown otherwise). If the same page and id are used with different default texts, a warning is shown and the first is used.
+- Texts in included files are exported as well. New pages are created with the title "XScript texts".
+
+**`#text` directive.** To add a text to the text file without using it in the script, use `#text page id "text"` on a line of its own:
+
+```xscript
+#text 3000 10 "Texts used by another script"
+#text 3000 11 "Quote \" and more"   // a comment may follow
+```
+
+It produces no code and is only used by `--text`. The page and id must be plain numbers and the text must be in double quotes (`\"` for a quote). `#text` lines are always read, even inside an `#ifdef` that is not active. Conflicts with a `T()` or another `#text` for the same page and id give the same warning as above.
+
 ### Conditions
 
 ```xscript
@@ -600,6 +725,39 @@ while ($count < 10)
     $count += 1;
 }
 ```
+
+### Switch
+
+`switch` selects a block by comparing one value against several cases. MSCI has no switch, so the compiler converts it into an `if` / `else if` / `else` chain.
+
+```xscript
+switch ($state)
+{
+    case 1:
+    case 2:
+        $text = "low";
+        break;
+    case "none":
+        $text = "nothing";
+        break;
+    case PlayerLog::Alert:
+        $text = "alert";
+        break;
+    default:
+        $text = "other";
+        break;
+}
+```
+
+- Several `case` labels can share one block (`case 1: case 2:`).
+- There is **no fall through**: every block, including the last one and `default`, must end with `break;`. The `break;` is not written to the output script.
+- Nothing may sit between a `break;` and the next `case`/`default`, or before the first `case`.
+- `default` is optional but must be last.
+- A `break` anywhere else inside a case is an error unless it is inside a loop (`while`, `foreach`, `forTable`) that is itself inside that case. `continue` is allowed.
+- The value can be any expression. If it is not a plain `$variable` it is evaluated once into a generated variable first.
+- Case values can be numbers, strings (double quotes only), constants or variables.
+- Two cases with the same value give a warning.
+- `switch` must be inside a `{ }` block (not directly after `if`, `else` or `while`), and switches can be nested.
 
 ### While Loop — Increment in Condition
 
@@ -750,7 +908,9 @@ forTable($key, $data, $table)
 
 It expands to a `tableNext` loop; `$key` and `$data` are set at the start of each pass, so `continue` and `break` work as expected. The loop ends when `tableNext` returns 0, so a table with the key `0` stops early.
 
-Macro arguments may be function or method calls (`foreach($obj, $sector->getWrecks())`); the call is evaluated once into a generated variable.
+Macro arguments may be function or method calls (`foreach($obj, $sector->getWrecks())`); the call is evaluated once into a generated variable. The call runs at the point of the macro, so inside any enclosing `if` or `while` block, never before it.
+
+A macro expands to several statements, so put a macro inside `{ }` when it follows an `if` or `while`; without braces the condition only applies to the first generated statement.
 
 Macros expand at compile time to native XScript. Additional macros may be defined in the game definition XML under `<Macros>`. Mod-added custom commands can be grouped under a namespace with the `namespace` attribute on the `<CustomEntry>` group and `namespaceAlias` on each `<Entry>`.
 
@@ -813,6 +973,10 @@ Place the `.dat` file in your workspace root and the extension loads function de
 - **User-defined local-scoped functions** — `function name(params) { ... }` with full variable isolation via automatic name mangling; forward declarations; recursion warning; name-collision checking
 - **`sub name() { ... }` block syntax** — readable wrapper for native label/gosub/endsub; subs share global variable scope; `endsub;` for early exit
 - **Function overloads and namespaces** — multiple functions sharing a name resolved by argument count; `Utils::random(...)` and namespaced constants; namespace-qualified object method calls (`$obj->namespace::method(...)`)
+- **`T()` text lookups** — `T(page, id, "default", args...)` becomes `readText` / `sprintfReadtext`; `--text <file.xml|.pck>` exports the default texts
+- **Inline tables** — `$t = [ "key": $data, "key2": 5 ];` converted to `tableAlloc` plus an assignment per entry
+- **Inline arrays** — `$a = { "one", "two" };` converted to `arrayAlloc` plus an assignment per element; nested arrays supported
+- **`switch` statement** — `switch`/`case`/`default` with several cases per block and no fall through, converted to an `if` / `else if` / `else` chain; duplicate-case warning
 - **Function macros** — `foreach($value, $array) { ... }` and custom macros defined in the game definition XML; correct behaviour when nested or used inside subs
 - **Preprocessor** — `#define`/`#undef`, `#ifdef`/`#ifndef`/`#elseif`/`#else`/`#endif` with optional comparison operators, `#include`, `#datatype`, multi-line defines, command-line `--define:NAME`
 - **`scriptCheck` and `allowNullObject` function flags** — context-sensitive script-name completions in the VS Code extension; `call()` bare-invocation support
