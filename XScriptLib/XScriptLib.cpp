@@ -120,10 +120,12 @@ void displayWarning(const Warnings& warning)
 	std::wstring_convert<convert_type, wchar_t> converter;
 
 	//use converter (.to_bytes: wstr->str, .from_bytes: str->wstr)
-	std::string sLine = converter.to_bytes(warning.line);
+	std::wstring wLine = warning.line;
+	size_t colPos = warning.colPos;
+	XScript::CScriptParser::mapToOriginal(warning.file, warning.linePos, wLine, colPos);
+	std::string sLine = converter.to_bytes(wLine);
 
 	std::stringstream str;
-	size_t colPos = warning.colPos;
 
 	std::stringstream strm;
 	strm << "[" << converter.to_bytes(warning.file) << ":" << warning.linePos << ":" << colPos << "]";
@@ -217,7 +219,7 @@ int displayError(XScript::CScriptParser& parser, const std::wstring& line)
 		using convert_type = std::codecvt_utf8<wchar_t>;
 		std::wstring_convert<convert_type, wchar_t> converter;
 
-		std::string sLine = converter.to_bytes((*itr)->line());
+		std::wstring wLine = (*itr)->line();
 
 		std::stringstream str;
 		size_t colPos = (*itr)->startingPos();
@@ -229,6 +231,8 @@ int displayError(XScript::CScriptParser& parser, const std::wstring& line)
 			colPos = (*itr)->endingPos();
 			break;
 		}
+		XScript::CScriptParser::mapToOriginal((*itr)->file(), (*itr)->linePos(), wLine, colPos);
+		std::string sLine = converter.to_bytes(wLine);
 
 
 		std::stringstream strm;

@@ -286,6 +286,10 @@ namespace XScript {
 		// Reads a script file, converting any switch statements into if/else chains.
 		// The returned lines match the file's lines one-to-one.
 		bool loadSourceLines(const std::wstring& filename, std::vector<std::wstring>& lines);
+	public:
+		static void mapToOriginal(const std::wstring& file, size_t line, std::wstring& text, size_t& col);
+	private:
+		static std::map<std::pair<std::wstring, size_t>, std::wstring> s_originalLines;
 		void flushSwitchDiagnostics();
 		struct SwitchDiag
 		{

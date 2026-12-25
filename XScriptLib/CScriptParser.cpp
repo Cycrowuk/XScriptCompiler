@@ -10879,6 +10879,12 @@ private:
 				break;
 			ts = pv;
 		}
+		if (close + 1 >= _toks.size() || !(is(close + 1, L",") || is(close + 1, L")")))
+		{
+			arrayError(close + 1 < _toks.size() ? close + 1 : close, L"expected ',' or ')' after the inline array or table argument");
+			edits.push_back({ _toks[open].pos, _toks[close].end, L"null" });
+			return close;
+		}
 		auto reject = [&](const wchar_t* why)
 		{
 			arrayError(open, why);
@@ -11665,6 +11671,7 @@ bool CScriptParser::loadSourceLines(const std::wstring& filename, std::vector<st
 	}
 
 	// split back into lines
+	std::vector<std::wstring> before = lines;
 	std::vector<std::wstring> result;
 	size_t p = 0;
 	while (p < out.size() && result.size() < lines.size())
@@ -11677,7 +11684,40 @@ bool CScriptParser::loadSourceLines(const std::wstring& filename, std::vector<st
 	while (result.size() < lines.size())
 		result.push_back(L"");
 	lines = result;
+	// remember the source of the lines that were rewritten, errors show that instead of the expanded code
+	for (size_t i = 0; i < lines.size() && i < before.size(); ++i)
+	{
+		auto key = std::make_pair(filename, i + 1);
+		if (before[i] != lines[i])
+			s_originalLines[key] = before[i];
+		else
+			s_originalLines.erase(key);
+	}
 	return true;
+}
+
+std::map<std::pair<std::wstring, size_t>, std::wstring> CScriptParser::s_originalLines;
+
+// Replaces the text of a line that the translator rewrote (inline arrays/tables, switch, T(), ...) by the line as
+// written in the source. 'col' is moved to the matching place: unchanged text before or after the rewritten part
+// keeps its position, anything inside it points at the start of the rewritten part.
+void CScriptParser::mapToOriginal(const std::wstring& file, size_t line, std::wstring& text, size_t& col)
+{
+	auto found = s_originalLines.find(std::make_pair(file, line));
+	if (found == s_originalLines.end() || found->second == text)
+		return;
+	const std::wstring& o = found->second;
+	size_t pre = 0;
+	while (pre < o.size() && pre < text.size() && o[pre] == text[pre]) ++pre;
+	size_t suf = 0;
+	while (suf < o.size() - pre && suf < text.size() - pre && o[o.size() - 1 - suf] == text[text.size() - 1 - suf]) ++suf;
+	if (col < pre)
+		;
+	else if (col <= text.size() && text.size() - col <= suf)
+		col = o.size() - (text.size() - col);
+	else
+		col = pre;
+	text = o;
 }
 
 void CScriptParser::flushSwitchDiagnostics()
