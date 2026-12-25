@@ -10409,7 +10409,7 @@ public:
 		scan(0, _toks.size(), edits);
 		if (edits.empty())
 			return _text;
-		std::sort(edits.begin(), edits.end(), [](const SEdit& a, const SEdit& b) { return a.start < b.start; });
+		std::stable_sort(edits.begin(), edits.end(), [](const SEdit& a, const SEdit& b) { return a.start < b.start; });
 		std::wstring out;
 		size_t p = 0;
 		for (const auto& e : edits)
@@ -10840,6 +10840,64 @@ private:
 		return close + 1;
 	}
 
+	// f(a, { 1, 2 })  /  f([ "k": 1 ])  ->  the literal is built into a generated variable just before the
+	// statement and the variable is passed instead
+	size_t doArgArray(size_t open, size_t limit, std::vector<SEdit>& edits)
+	{
+		size_t close = matching(open, limit);
+		if (close == std::wstring::npos)
+		{
+			arrayError(open, is(open, L"{") ? L"missing closing '}'" : L"missing closing ']'");
+			return std::wstring::npos;
+		}
+		// start of the statement holding the call (literals already passed over are skipped)
+		size_t ts = open;
+		while (ts > 0)
+		{
+			size_t pv = ts - 1;
+			if (is(pv, L";") || is(pv, L":"))
+				break;
+			if (is(pv, L"}") || is(pv, L"]"))
+			{
+				size_t m = matchingBack(pv, 0);
+				bool literal = m != std::wstring::npos && m > 0 && (is(m - 1, L"(") || is(m - 1, L",") || is(m - 1, L"="));
+				if (m == std::wstring::npos || (is(pv, L"}") && !literal))
+					break;
+				ts = m;
+				continue;
+			}
+			if (is(pv, L"{"))
+				break;
+			ts = pv;
+		}
+		auto reject = [&](const wchar_t* why)
+		{
+			arrayError(open, why);
+			edits.push_back({ _toks[open].pos, _toks[close].end, L"null" });
+			return close;
+		};
+		if (_toks[ts].kind == STok::Ident)
+		{
+			const std::wstring& w = _toks[ts].text;
+			if (w == L"while" || w == L"whilenot")
+				return reject(L"an inline array or table cannot be used inside a while condition, assign it to a variable first");
+			if (w == L"else" || w == L"switch" || w == L"case" || w == L"default")
+				return reject(L"an inline array or table argument needs a statement of its own, assign it to a variable first");
+		}
+		std::wstring tmp = L"$array_" + std::to_wstring(_toks[open].line) + L"_" + std::to_wstring(_toks[open].col);
+		std::wstring out;
+		size_t counter = 0;
+		if (!buildArray(tmp, open, close, out, counter))
+		{
+			edits.push_back({ _toks[open].pos, _toks[close].end, L"null" });
+			return close;
+		}
+		while (!out.empty() && out.back() == L' ') out.pop_back();
+		edits.push_back({ _toks[ts].pos, _toks[ts].pos, out + L" " });
+		edits.push_back({ _toks[open].pos, _toks[close].end, tmp });
+		return close;
+	}
+
 	void scan(size_t from, size_t to, std::vector<SEdit>& edits)
 	{
 		for (size_t i = from; i < to; ++i)
@@ -10852,6 +10910,13 @@ private:
 				if (e > i && e < _toks.size())
 					edits.push_back({ _toks[i].pos, _toks[e].end, ok ? r : std::wstring(L"null") });
 				i = e > i ? e : i;
+				continue;
+			}
+			if ((is(i, L"{") || is(i, L"[")) && i > 0 && (is(i - 1, L"(") || is(i - 1, L",")))
+			{
+				size_t endTok = doArgArray(i, to, edits);
+				if (endTok != std::wstring::npos)
+					i = endTok;
 				continue;
 			}
 			if (is(i, L"=") && (is(i + 1, L"{") || is(i + 1, L"[")) && i + 1 < to)

@@ -630,6 +630,24 @@ This is converted to `tableAlloc()` followed by `$settings[key] = value;` for ea
 - Keys and values can be any expression. Values can themselves be `{ ... }` arrays or `[ ... ]` tables, and inline arrays can contain inline tables.
 - The same rules as inline arrays apply: the target is a variable or array/table element, the statement ends with `;` and can span several lines, and it must be a statement of its own.
 
+### Inline Arrays and Tables as Arguments
+
+An inline array or table can also be passed straight to a function, method or macro:
+
+```xscript
+addEquipmentPack(SS_WARE_PACK_COMBAT, [ SS_WARE_SW_FIGHT_1: 1, SS_WARE_SW_FIGHT_2: 1 ]);
+$size = array::size({ 1, 2, $count });
+foreach($ware, { SS_WARE_WINE, SS_WARE_GAMES })
+{
+   setWareFlags($ware, WareFlag::Luxury);
+}
+```
+
+The array or table is built into a generated variable (`$array_<line>_<col>`) just before the statement, and that variable is passed as the argument. Several can be used in one call.
+
+- It is built once, before the statement, so it cannot be used in a `while` condition, in an `else if`, or in a `switch`/`case` line: assign it to a variable first.
+- Elements are evaluated before the rest of the statement runs, so an element that calls a function runs ahead of calls that come earlier in the same statement.
+
 ### Data Hints — `#datahint`
 
 `data::get("key")` can return anything, so the compiler can't check what is done with the result. A `#datahint` line tells it what a key holds:
