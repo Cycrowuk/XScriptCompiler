@@ -54,6 +54,8 @@ Differences from the Windows build:
 XScriptCompiler.exe --load_data <datafile> --compile <input.xs> [--out <output.xml>] [--outdir <dir>]
 XScriptCompiler.exe --load_data <datafile> --compile <input.xs> --out <output.xml> --define:MYSYMBOL
 XScriptCompiler.exe --load_data <datafile> --compile <input.xs> --out <output.xml> --include src/libs/lib.datahints.xs
+XScriptCompiler.exe --load_data <datafile> --compile src/*.xs --outdir build
+XScriptCompiler.exe --load_data <datafile> --decompile a.xml --decompile b.xml --outdir decompiled
 XScriptCompiler.exe --builddata <x3fl.xml> --out <output.dat>
 XScriptCompiler.exe --builddata <x3fl.xml> --out <output.dat> --gamedir <x3fl_dir> --scan_scripts --working <scripts_dir>
 XScriptCompiler.exe --load_data <datafile> --decompile <input.xml> [--out <output.xs>]
@@ -72,12 +74,14 @@ XScriptCompiler.exe --load_data default_data.dat --compile myscript.xs --out mys
 | Argument | Description |
 |----------|-------------|
 | `--load_data <file>` | Path to the compiled game data file |
-| `--compile <file>` | Path to the XScript source file (`.xs`) to compile |
+| `--compile <file>` | Path to the XScript source file (`.xs`) to compile. Can be given several times and accepts wildcards (`*`, `?`), e.g. `--compile src/*.xs`. See *Several files* below |
 | `--out <file>` | Output file. Optional for `--compile` / `--decompile`: when left out, the input file name with the extension changed (`.xml` when compiling, `.xs` when decompiling) is saved in the **current directory**, not next to the source. Required for `--builddata` |
 | `--outdir <dir>` | Destination directory for the output (created if it does not exist). Together with `--out` the two are combined: `--outdir build --out sub/a.xml` writes `build/sub/a.xml`. Without `--out` the default name (see above) is saved in this directory instead of the current one. An absolute `--out` is used as it is and `--outdir` is ignored |
 | `--define:NAME` | Pre-define a symbol for use with `#ifdef`. Multiple `--define:` arguments are supported. |
 | `--include <file>` | Include a library file in every compiled script, as if each script started with `#include "<file>"`. May be given several times; the files are included in the order given. The path is relative to the current directory. A script that also has its own `#include` of the same file is not included twice. Handy for shared `#datahint` libraries and common functions. |
 | `--multitype first\|value` | How a `main` argument that lists several types (`NUMBER\|STRING $x`) is written to the script: `value` (default) uses `VALUE`, `first` uses the first listed type. |
+
+**Several files.** `--compile` and `--decompile` can be given more than once and accept the wildcards `*` and `?` (expanded by the compiler itself, so it also works in Windows `cmd`): `--compile a.xs --compile b.xs` or `--compile src/*.xs`. Only one kind of command can be used per run (no mixing `--compile` with `--decompile`). Each file is written under its default name (input name with `.xml` / `.xs`) in the current directory or in `--outdir`; `--out` is only allowed with a single file, and two inputs that would produce the same output name are refused. A file that fails does not stop the others: a summary is printed (`2 of 3 files compiled, 1 failed`) and the exit code is 1 if any file failed. `--text` is applied to every compiled script.
 
 If `--out` specifies a `.pck` path, the compiled XML is automatically compressed into PCK format after writing.
 

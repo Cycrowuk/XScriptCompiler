@@ -10,7 +10,11 @@
 #include "../XScriptLib/XScriptCompat.h"
 #ifndef _WIN32
 #include <sys/stat.h>
+#include <glob.h>
 #endif
+#include <algorithm>
+#include <fstream>
+#include <set>
 
 #include "../XScriptLib/XScriptLib.h"
 #ifdef _WIN32
@@ -57,6 +61,115 @@ static bool makeDirectories(const std::string& dir)
     return true;
 }
 
+static bool fileExists(const std::string& name)
+{
+    std::ifstream f(name.c_str(), std::ios::binary);
+    return f.good();
+}
+
+static std::string toLower(std::string s)
+{
+    for (auto& c : s)
+        c = (char)tolower((unsigned char)c);
+    return s;
+}
+
+// Expands * and ? in a file name (the Windows command line does not do it for us).
+// Returns the matching files, sorted; a name without wildcards is returned as it is.
+static std::vector<std::string> expandWildcard(const std::string& pattern)
+{
+    std::vector<std::string> out;
+    if (pattern.find_first_of("*?") == std::string::npos)
+    {
+        out.push_back(pattern);
+        return out;
+    }
+#ifdef _WIN32
+    std::string dir;
+    size_t slash = pattern.find_last_of("/\\");
+    if (slash != std::string::npos)
+        dir = pattern.substr(0, slash + 1);
+    WIN32_FIND_DATAA fd;
+    HANDLE h = FindFirstFileA(pattern.c_str(), &fd);
+    if (h != INVALID_HANDLE_VALUE)
+    {
+        do
+        {
+            if (!(fd.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY))
+                out.push_back(dir + fd.cFileName);
+        } while (FindNextFileA(h, &fd));
+        FindClose(h);
+    }
+#else
+    glob_t g;
+    if (glob(pattern.c_str(), 0, nullptr, &g) == 0)
+    {
+        for (size_t i = 0; i < g.gl_pathc; ++i)
+        {
+            struct stat st;
+            if (stat(g.gl_pathv[i], &st) == 0 && !S_ISDIR(st.st_mode))
+                out.push_back(g.gl_pathv[i]);
+        }
+    }
+    globfree(&g);
+#endif
+    std::sort(out.begin(), out.end(), [](const std::string& a, const std::string& b) { return toLower(a) < toLower(b); });
+    return out;
+}
+
+// Works out the output file of one input: --out as given (a single file only), else the input's name with the
+// extension changed (.xml compiling, .xs decompiling) in the current directory; --outdir is put in front.
+// Creates the output directory when --outdir is used. Returns false (after printing why) on an error.
+static bool resolveOutput(const std::string& input, const std::string& userOut, std::string outDir,
+                          const char* defaultExt, std::string& result)
+{
+    result = userOut;
+    if (result.empty() && defaultExt)
+    {
+        std::string name = input;
+        size_t slash = name.find_last_of("/\\");
+        if (slash != std::string::npos)
+            name = name.substr(slash + 1);
+        size_t dot = name.find_last_of('.');
+        if (dot != std::string::npos && dot > 0)
+            name = name.substr(0, dot);
+        result = name + defaultExt;
+
+        if (outDir.empty() && result == input)
+        {
+            std::cout << "Syntax Error, the default output file would overwrite the input file, use --out <filename>" << std::endl;
+            return false;
+        }
+    }
+
+    if (!outDir.empty())
+    {
+        if (result.empty())
+        {
+            std::cout << "Syntax Error, --outdir needs a file name, use --out <filename>" << std::endl;
+            return false;
+        }
+        if (isAbsolutePath(result))
+        {
+            std::cout << "Warning: --out '" << result << "' is an absolute path, --outdir is ignored" << std::endl;
+        }
+        else
+        {
+            char last = outDir[outDir.size() - 1];
+            if (last != '/' && last != '\\')
+                outDir += '/';
+            result = outDir + result;
+        }
+        size_t slash = result.find_last_of("/\\");
+        if (slash != std::string::npos && !makeDirectories(result.substr(0, slash)))
+        {
+            std::cout << "Error: could not create the output directory '" << result.substr(0, slash) << "'" << std::endl;
+            return false;
+        }
+    }
+    return true;
+}
+
 int main(int argc, char *argv[])
 {
     std::cout << "XScript Compiler V" << XSCRIPT_VERSION;
@@ -69,6 +182,21 @@ int main(int argc, char *argv[])
     std::vector<std::string> workingDirs; // collected separately — --working may appear multiple times
     std::vector<std::string> includeFiles; // collected separately — --include may appear multiple times
     std::vector<std::string> dataFilters; // collected separately — --data: may appear multiple times
+
+    std::vector<std::string> currentTokens; // the values of the current flag, one per command line argument
+    std::map<std::string, std::vector<std::string>> inputLists; // --compile / --decompile may be given several times
+    // Stores the values of --compile / --decompile; the first one goes in 'commands' (selects the command)
+    auto flushInputs = [&](const std::string& cmd, const std::string& joined, const std::vector<std::string>& tokens)
+    {
+        std::vector<std::string>& list = inputLists[cmd];
+        // an unquoted name with spaces (--compile my script.xs) arrives as several arguments
+        if (tokens.size() > 1 && fileExists(joined))
+            list.push_back(joined);
+        else
+            list.insert(list.end(), tokens.begin(), tokens.end());
+        if (commands.find(cmd) == commands.end())
+            commands[cmd] = list.empty() ? std::string() : list.front();
+    };
 
     std::string currentCmd;
     std::stringstream currentRest;
@@ -97,11 +225,14 @@ int main(int argc, char *argv[])
                 {
                     // already captured at parse time — nothing to flush
                 }
+                else if (currentCmd == "compile" || currentCmd == "decompile")
+                    flushInputs(currentCmd, currentRest.str(), currentTokens);
                 else
                     commands[currentCmd] = currentRest.str();
             }
             currentCmd = str.substr(2);
             currentRest.str(std::string());
+            currentTokens.clear();
 
             // --data:SECTION captured immediately (value is the suffix, no separate arg)
             if (currentCmd.substr(0, 5) == "data:")
@@ -117,6 +248,7 @@ int main(int argc, char *argv[])
             if (!currentRest.str().empty())
                 currentRest << " ";
             currentRest << str;
+            currentTokens.push_back(str);
         }
         else
         {
@@ -139,6 +271,8 @@ int main(int argc, char *argv[])
             if (!val.empty())
                 includeFiles.push_back(val);
         }
+        else if (currentCmd == "compile" || currentCmd == "decompile")
+            flushInputs(currentCmd, currentRest.str(), currentTokens);
         else
             commands[currentCmd] = currentRest.str();
     }
@@ -154,6 +288,7 @@ int main(int argc, char *argv[])
         std::cout << "\t" << exe << " --load_data <datafile> --compile <script.XScript> [--out <my.script.xml>] [--outdir <dir>]" << std::endl;
         std::cout << "\t\t - --out is optional: without it the input name with the extension changed (.xml / .xs) is saved in the current directory" << std::endl;
         std::cout << "\t\t - --outdir <dir> is the destination directory (created if missing); used together with --out the two are combined" << std::endl;
+        std::cout << "\t\t - --compile / --decompile can be repeated and accept wildcards (--compile src/*.xs); with several files use --outdir instead of --out" << std::endl;
         std::cout << "\t\t - Compiles an XScript file into a game script" << std::endl;
         std::cout << "\t" << exe << " --load_data <datafile> --compile <script.XScript> --out <my.script.xml> --define:MYSYMBOL" << std::endl;
         std::cout << "\t\t - Compiles with a pre-defined symbol (multiple --define:NAME arguments supported)" << std::endl;
@@ -319,60 +454,66 @@ int main(int argc, char *argv[])
             return 1;
         }
         setMultiTypeUsesFirst(multiTypeFirst);
-        // --out is optional for --compile / --decompile: the input's file name with the extension
-        // changed (.xml when compiling, .xs when decompiling), saved in the current directory
-        if ((type == CommandType::Compile || type == CommandType::Decompile) && output.empty() && !file.empty())
+        // The input files of --compile / --decompile: several flags and wildcards (*.xs) are allowed
+        std::vector<std::string> inputs;
+        std::vector<std::string> outputs;
+        if (type == CommandType::Compile || type == CommandType::Decompile)
         {
-            std::string name = file;
-            size_t slash = name.find_last_of("/\\");
-            if (slash != std::string::npos)
-                name = name.substr(slash + 1);
-            size_t dot = name.find_last_of('.');
-            if (dot != std::string::npos && dot > 0)
-                name = name.substr(0, dot);
-            output = name + (type == CommandType::Compile ? ".xml" : ".xs");
-            // saved in the --outdir directory when given, the current directory otherwise (joined below)
+            const char* cmdName = type == CommandType::Compile ? "compile" : "decompile";
+            std::set<std::string> seen;
+            for (const auto& pattern : inputLists[cmdName])
+            {
+                std::vector<std::string> matches = expandWildcard(pattern);
+                if (matches.empty())
+                {
+                    std::cout << "Error: no files match '" << pattern << "'" << std::endl;
+                    return 1;
+                }
+                for (const auto& m : matches)
+                    if (seen.insert(toLower(m)).second)
+                        inputs.push_back(m);
+            }
+            if (inputs.empty())
+            {
+                std::cout << "Syntax Error, missing input file, use --" << cmdName << " <filename>" << std::endl;
+                return 1;
+            }
+            if (inputs.size() > 1 && !output.empty())
+            {
+                std::cout << "Syntax Error, --out can only be used with a single file, use --outdir <dir> for several files" << std::endl;
+                return 1;
+            }
 
-            if (outputDir.empty() && output == file)
+            // --out is optional: the input's name with the extension changed (.xml / .xs), saved in the
+            // current directory, or in --outdir
+            std::set<std::string> used;
+            for (const auto& in : inputs)
             {
-                std::cout << "Syntax Error, the default output file would overwrite the input file, use --out <filename>" << std::endl;
+                std::string out;
+                if (!resolveOutput(in, output, outputDir, type == CommandType::Compile ? ".xml" : ".xs", out))
+                    return 1;
+                if (!used.insert(toLower(out)).second)
+                {
+                    std::cout << "Error: more than one input would be written to '" << out << "' ("
+                              << in << "), use --outdir or compile them separately" << std::endl;
+                    return 1;
+                }
+                outputs.push_back(out);
+            }
+            file = inputs.front();
+            output = outputs.front();
+        }
+        else if (outputNeeded)
+        {
+            if (output.empty())
+            {
+                std::cout << "Syntax Error, missing output file, use --out <filename>" << std::endl;
                 return 1;
             }
-        }
-        // --outdir: the output goes in that directory (created when missing). With --out as well the
-        // two are combined: --outdir build --out sub/a.xml writes build/sub/a.xml
-        if (!outputDir.empty() && !output.empty() && outputNeeded)
-        {
-            if (isAbsolutePath(output))
-            {
-                std::cout << "Warning: --out '" << output << "' is an absolute path, --outdir is ignored" << std::endl;
-            }
-            else
-            {
-                char last = outputDir[outputDir.size() - 1];
-                if (last != '/' && last != '\\')
-                    outputDir += '/';
-                output = outputDir + output;
-            }
-        }
-        else if (!outputDir.empty() && output.empty() && outputNeeded)
-        {
-            std::cout << "Syntax Error, --outdir needs a file name, use --out <filename>" << std::endl;
-            return 1;
-        }
-        if (outputNeeded && !output.empty() && !outputDir.empty())
-        {
-            size_t slash = output.find_last_of("/\\");
-            if (slash != std::string::npos && !makeDirectories(output.substr(0, slash)))
-            {
-                std::cout << "Error: could not create the output directory '" << output.substr(0, slash) << "'" << std::endl;
+            std::string out;
+            if (!resolveOutput(file, output, outputDir, nullptr, out))
                 return 1;
-            }
-        }
-        if (outputNeeded && output.empty())
-        {
-            std::cout << "Syntax Error, missing output file, use --out <filename>" << std::endl;
-            return 1;
+            output = out;
         }
 
 #ifdef _DEBUG
@@ -392,17 +533,23 @@ int main(int argc, char *argv[])
 
             // For compile, scan scripts in the same directory as the source file
             // (memory-only — no re-save of the .dat) so call() type-checking works.
-            if (type == CommandType::Compile && !file.empty())
+            if (type == CommandType::Compile)
             {
-                std::string scriptDir = file;
-                size_t sep = scriptDir.find_last_of("/\\");
-                if (sep != std::string::npos)
-                    scriptDir = scriptDir.substr(0, sep + 1);
-                else
-                    scriptDir = "";
+                std::set<std::string> scanned;
+                for (const auto& in : inputs)
+                {
+                    std::string scriptDir = in;
+                    size_t sep = scriptDir.find_last_of("/\\");
+                    if (sep != std::string::npos)
+                        scriptDir = scriptDir.substr(0, sep + 1);
+                    else
+                        scriptDir = "";
 
-                std::wstring wscanDir(scriptDir.begin(), scriptDir.end());
-                scanScriptFiles(wscanDir, L""); // empty output = memory-only, no re-save
+                    if (!scanned.insert(toLower(scriptDir)).second)
+                        continue;
+                    std::wstring wscanDir(scriptDir.begin(), scriptDir.end());
+                    scanScriptFiles(wscanDir, L""); // empty output = memory-only, no re-save
+                }
             }
         }
 
@@ -412,37 +559,36 @@ int main(int argc, char *argv[])
         switch (type)
         {
         case CommandType::Compile:
-            std::cout << "Compiling script: " << file << "...  ";
-            if (!compileScriptFile(file, output, defines))
-            {
-#ifdef _DEBUG
-                if (BaseParse::_DEBUG_COUNT != 0)
-                {
-                    int debug = 1;
-                }
-#endif
-                std::cout << "FAILED" << std::endl;
-                return 1;
-            }
-            std::cout << "OK" << std::endl;
-            std::cout << "\tScript file: " << output << " has been written" << std::endl;
-#ifdef _DEBUG
-            if (BaseParse::_DEBUG_COUNT != 0)
-            {
-                int debug = 1;
-            }
-#endif
-            break;
         case CommandType::Decompile:
-            std::cout << "Decompiling script: " << file << "...  ";
-            if (!decompileScriptFile(file, output, useNamespace))
+        {
+            const bool compiling = type == CommandType::Compile;
+            int failed = 0;
+            for (size_t i = 0; i < inputs.size(); ++i)
             {
-                std::cout << "FAILED" << std::endl;
-                return 1;
+                std::cout << (compiling ? "Compiling script: " : "Decompiling script: ") << inputs[i] << "...  ";
+                bool ok = compiling ? compileScriptFile(inputs[i], outputs[i], defines)
+                                    : decompileScriptFile(inputs[i], outputs[i], useNamespace);
+                if (!ok)
+                {
+                    std::cout << "FAILED" << std::endl;
+                    ++failed;
+                    continue;
+                }
+                std::cout << "OK" << std::endl;
+                std::cout << (compiling ? "\tScript file: " : "\tXScript file: ") << outputs[i] << " has been written" << std::endl;
             }
-            std::cout << "OK" << std::endl;
-            std::cout << "\tXScript file: " << output << " has been written" << std::endl;
+            if (inputs.size() > 1)
+            {
+                std::cout << std::endl << (inputs.size() - failed) << " of " << inputs.size() << " files "
+                          << (compiling ? "compiled" : "decompiled");
+                if (failed)
+                    std::cout << ", " << failed << " failed";
+                std::cout << std::endl;
+            }
+            if (failed)
+                return 1;
             break;
+        }
         case CommandType::BuildData:
             std::cout << "Building new data file: " << file << "...  ";
 

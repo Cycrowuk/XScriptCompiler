@@ -127,3 +127,4 @@ v1.2.0
 	Added an error for a macro called with the wrong number of arguments
 	Fixed else/else if inside a user function or sub defined before main reporting "Missing 'if' to match the else"
 	Fixed a block macro (foreach) inside an if inside another foreach giving "Missing start of block"
+	Added multiple files for --compile / --decompile: the option can be repeated and accepts wildcards (--compile src/*.xs, expanded by the compiler so it works in Windows cmd). Only one command type per run; --out is only allowed with a single file (use --outdir); a failing file does not stop the others, a summary is printed and the exit code is 1 if any failed

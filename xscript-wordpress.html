@@ -245,7 +245,7 @@ XScriptCompiler.exe --builddata x3fl.xml --out default_data.dat --gamedir "C:\Ga
     </tr>
     <tr>
       <td><code>--compile &lt;file&gt;</code></td>
-      <td>Compile an XScript <code>.xs</code> source file to XML. PCK-encoded input and output is supported.</td>
+      <td>Compile an XScript <code>.xs</code> source file to XML. PCK-encoded input and output is supported. Can be repeated and accepts wildcards (<code>*</code>, <code>?</code>), e.g. <code>--compile src/*.xs</code>; <code>--decompile</code> works the same way. Only one kind of command per run. With several files <code>--out</code> is not allowed, each file is saved under its default name in the current directory or in <code>--outdir</code>; a failing file does not stop the rest, a summary is printed and the exit code is 1 if any failed.</td>
     </tr>
     <tr>
       <td><code>--out &lt;file&gt;</code></td>
