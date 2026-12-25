@@ -643,7 +643,7 @@ foreach($ware, { SS_WARE_WINE, SS_WARE_GAMES })
 }
 ```
 
-The array or table is built into a generated variable (`$array_<line>_<col>`) just before the statement, and that variable is passed as the argument. Several can be used in one call.
+The array or table is built into a generated variable just before the statement, and that variable is passed as the argument. The variables are shared to keep the script's variable count down: `$VarGen.Array.1`, `.2`, ... (one per array passed in the same statement) and `$VarGen.Nested.1`, `.2`, ... for arrays inside arrays, all reused by every statement. The exception is a loop macro such as `foreach`, which keeps its array for the whole loop and so gets its own variable.
 
 - It is built once, before the statement, so it cannot be used in a `while` condition, in an `else if`, or in a `switch`/`case` line: assign it to a variable first.
 - Elements are evaluated before the rest of the statement runs, so an element that calls a function runs ahead of calls that come earlier in the same statement.

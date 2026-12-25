@@ -128,4 +128,4 @@ v1.2.0
 	Fixed else/else if inside a user function or sub defined before main reporting "Missing 'if' to match the else"
 	Fixed a block macro (foreach) inside an if inside another foreach giving "Missing start of block"
 	Added multiple files for --compile / --decompile: the option can be repeated and accepts wildcards (--compile src/*.xs, expanded by the compiler so it works in Windows cmd). Only one command type per run; --out is only allowed with a single file (use --outdir); a failing file does not stop the others, a summary is printed and the exit code is 1 if any failed
-	Inline arrays and tables can be passed directly as function/method/macro arguments, e.g. addEquipmentPack(ID, [ SS_WARE_X: 1 ]) or foreach($v, { 1, 2 }): built into a generated variable before the statement (not allowed in while conditions or else if)
+	Inline arrays and tables can be passed directly as function/method/macro arguments, e.g. addEquipmentPack(ID, [ SS_WARE_X: 1 ]) or foreach($v, { 1, 2 }): built into shared generated variables ($VarGen.Array.N, $VarGen.Nested.N) before the statement (not allowed in while conditions or else if)

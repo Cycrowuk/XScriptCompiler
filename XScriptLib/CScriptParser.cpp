@@ -10696,6 +10696,10 @@ private:
 		return out;
 	}
 
+	int _arrDepth = 0;			// nesting depth of the inline array being built
+	size_t _argStmt = std::wstring::npos;	// statement start of the previous array passed as an argument
+	int _argIndex = 0;			// how many were already taken from that statement
+
 	// Builds the statements that fill 'target' from the elements in the braces
 	// opened at token 'open' (closed at 'close'). Nested braces use generated variables.
 	bool buildArray(const std::wstring& target, size_t open, size_t close, std::wstring& out, size_t& counter)
@@ -10720,8 +10724,13 @@ private:
 			if (a >= b) { arrayError(a > 0 ? a - 1 : open, L"missing value"); return false; }
 			if (isWhole(a, b))
 			{
-				std::wstring tmp = L"$array_" + std::to_wstring(_toks[open].line) + L"_" + std::to_wstring(_toks[open].col) + L"_" + std::to_wstring(counter++);
-				if (!buildArray(tmp, a, b - 1, out, counter))
+				// nested arrays are copied into their parent as soon as they are built, so one shared
+				// variable per nesting depth is enough ($VarGen.Nested.1, $VarGen.Nested.2, ...)
+				std::wstring tmp = L"$VarGen.Nested." + std::to_wstring(_arrDepth + 1);
+				++_arrDepth;
+				bool built = buildArray(tmp, a, b - 1, out, counter);
+				--_arrDepth;
+				if (!built)
 					return false;
 				text = tmp;
 				return true;
@@ -10884,7 +10893,23 @@ private:
 			if (w == L"else" || w == L"switch" || w == L"case" || w == L"default")
 				return reject(L"an inline array or table argument needs a statement of its own, assign it to a variable first");
 		}
-		std::wstring tmp = L"$array_" + std::to_wstring(_toks[open].line) + L"_" + std::to_wstring(_toks[open].col);
+		// The array lives only for this statement, so $VarGen.Array.N is shared by every statement (N counts
+		// the arrays passed in the same statement). A loop macro such as foreach keeps its array for the
+		// whole loop, so it gets its own variable.
+		bool loopMacro = false;
+		if (_toks[ts].kind == STok::Ident && _data && is(ts + 1, L"("))
+		{
+			const MacroData* m = _data->findMacro(_toks[ts].text);
+			loopMacro = m && m->hasBlock;
+		}
+		if (ts != _argStmt)
+		{
+			_argStmt = ts;
+			_argIndex = 0;
+		}
+		std::wstring tmp = loopMacro
+			? L"$array_" + std::to_wstring(_toks[open].line) + L"_" + std::to_wstring(_toks[open].col)
+			: L"$VarGen.Array." + std::to_wstring(++_argIndex);
 		std::wstring out;
 		size_t counter = 0;
 		if (!buildArray(tmp, open, close, out, counter))
