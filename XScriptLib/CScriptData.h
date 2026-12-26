@@ -433,6 +433,22 @@ namespace XScript
 		const std::vector<Function>& functionData() const;
 		const std::map<const std::wstring, unsigned int>& dataTypes() const;
 
+		// ── read-only views of the loaded data (used by XScript Studio's data viewer) ──
+		const std::map<const std::wstring, unsigned int>& globalFunctions() const { return _globalFunctions; }                              // name -> function id
+		const std::map<const std::wstring, std::vector<unsigned int>>& functionAliases() const { return _functionAliases; }               // alias -> function ids
+		const std::map<const std::wstring, std::map<const std::wstring, unsigned int>>& namespaceFunctions() const { return _namespaceFunctions; } // namespace -> alias -> id
+		const std::map<const std::wstring, unsigned int>& objectFunctions() const { return _objectFunctions; }                              // name -> function id
+		const std::map<DataTypes, std::map<const std::wstring, unsigned int>>& objectTypeFunctions() const { return _objectTypeFunctions; }
+		const std::map<const std::wstring, Properties>& objectProperties() const { return _objectProperties; }
+		const std::map<const std::wstring, std::map<const std::wstring, ConstantData>>& constantNamespaces() const { return _constantNamespaces; }
+		const std::map<const std::wstring, ConstGroup>& constantGroups() const { return _constantGroups; }
+		const std::map<unsigned int, RaceData>& raceData() const { return _raceData; }
+		const std::map<unsigned int, WareTypeData>& wareTypesData() const { return _wareTypesData; }
+		const std::map<DataTypes, CustomData>& customData() const { return _customData; }
+		const std::map<unsigned int, DataTypeData>& dataTypesData() const { return _dataTypesData; }
+		const std::vector<ParDefData>& parDefData() const { return _pardefData; }
+		const std::map<const std::wstring, MacroData>& macros() const { return _macros; }
+
 		unsigned int elseCommand() const;
 		unsigned int endCommand() const;
 		unsigned int returnCommand() const;

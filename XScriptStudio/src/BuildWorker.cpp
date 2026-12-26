@@ -1,0 +1,24 @@
+#include "BuildWorker.h"
+#include "LibBridge.h"
+
+void BuildWorker::run(const BuildSettings& s)
+{
+	bridge::BuildRequest req;
+	req.gameXml = s.gameXml.toStdWString();
+	req.output = s.output.toStdWString();
+	req.gameDir = s.gameDir.trimmed().toStdWString();   // may end in the addon folder; the library works it out
+	req.gameMod = s.gameDir.trimmed().isEmpty() ? std::wstring() : s.gameMod.trimmed().toStdWString();
+	req.scanScripts = s.scanScripts;
+	for (const QString& d : s.scanDirs) req.scanDirs.push_back(d.toStdWString());
+	req.verbose = s.verbose;
+
+	bool ok = bridge::runBuild(req, [this](const std::wstring& line) {
+		emit logLine(QString::fromStdWString(line));
+	});
+
+	if (ok)
+		bridge::viewData(req.output, [this](const std::wstring& line) {
+			emit summaryLine(QString::fromStdWString(line));
+		});
+	emit finished(ok);
+}

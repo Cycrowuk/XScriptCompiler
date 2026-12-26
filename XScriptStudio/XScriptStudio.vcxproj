@@ -1,0 +1,206 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<!--
+  XScript Studio (Qt 6, Widgets) - Visual Studio project. Does NOT need the "Qt VS Tools" extension: moc and rcc are run
+  by custom build steps, windeployqt copies the Qt DLLs after the build.
+
+  Set the Qt kit once, in ONE of these ways:
+    - edit XScriptStudio\QtPath.props (QtDir), or
+    - set the QTDIR environment variable (e.g. C:\Qt\6.8.1\msvc2022_64) before starting Visual Studio.
+  Build x64 only (Debug or Release). The library comes from the XScriptLib project; libspk/RapidXML are found like
+  the other projects (solution-relative libspk\include and packages\rapidxml.1.13).
+-->
+<Project DefaultTargets="Build" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <ItemGroup Label="ProjectConfigurations">
+    <ProjectConfiguration Include="Debug|x64">
+      <Configuration>Debug</Configuration>
+      <Platform>x64</Platform>
+    </ProjectConfiguration>
+    <ProjectConfiguration Include="Release|x64">
+      <Configuration>Release</Configuration>
+      <Platform>x64</Platform>
+    </ProjectConfiguration>
+  </ItemGroup>
+  <PropertyGroup Label="Globals">
+    <VCProjectVersion>16.0</VCProjectVersion>
+    <Keyword>Win32Proj</Keyword>
+    <ProjectGuid>{43508d2e-4236-4c8b-8df3-f22b2196945e}</ProjectGuid>
+    <RootNamespace>XScriptStudio</RootNamespace>
+    <ProjectName>XScriptStudio</ProjectName>
+    <WindowsTargetPlatformVersion>10.0</WindowsTargetPlatformVersion>
+  </PropertyGroup>
+  <Import Project="$(VCTargetsPath)\Microsoft.Cpp.Default.props" />
+  <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Debug|x64'" Label="Configuration">
+    <ConfigurationType>Application</ConfigurationType>
+    <UseDebugLibraries>true</UseDebugLibraries>
+    <PlatformToolset>v143</PlatformToolset>
+    <CharacterSet>Unicode</CharacterSet>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Release|x64'" Label="Configuration">
+    <ConfigurationType>Application</ConfigurationType>
+    <UseDebugLibraries>false</UseDebugLibraries>
+    <PlatformToolset>v143</PlatformToolset>
+    <WholeProgramOptimization>true</WholeProgramOptimization>
+    <CharacterSet>Unicode</CharacterSet>
+  </PropertyGroup>
+  <Import Project="$(VCTargetsPath)\Microsoft.Cpp.props" />
+  <ImportGroup Label="ExtensionSettings">
+  </ImportGroup>
+  <ImportGroup Label="PropertySheets">
+    <Import Project="$(UserRootDir)\Microsoft.Cpp.$(Platform).user.props" Condition="exists('$(UserRootDir)\Microsoft.Cpp.$(Platform).user.props')" Label="LocalAppDataPlatform" />
+    <Import Project="QtPath.props" Condition="exists('QtPath.props')" />
+  </ImportGroup>
+  <PropertyGroup Label="UserMacros" />
+  <PropertyGroup Label="QtPaths">
+    <QtDir Condition="'$(QtDir)' == ''">$(QTDIR)</QtDir>
+    <QtDir Condition="!Exists('$(QtDir)\include\QtCore') And Exists('$(QTDIR)\include\QtCore')">$(QTDIR)</QtDir>
+    <QtBin>$(QtDir)\bin</QtBin>
+    <QtMoc Condition="Exists('$(QtDir)\bin\moc.exe')">$(QtDir)\bin\moc.exe</QtMoc>
+    <QtMoc Condition="'$(QtMoc)' == ''">$(QtDir)\libexec\moc.exe</QtMoc>
+    <QtRcc Condition="Exists('$(QtDir)\bin\rcc.exe')">$(QtDir)\bin\rcc.exe</QtRcc>
+    <QtRcc Condition="'$(QtRcc)' == ''">$(QtDir)\libexec\rcc.exe</QtRcc>
+    <GenDir>$(ProjectDir)GeneratedFiles\$(Configuration)\</GenDir>
+    <QtDefines>UNICODE;_UNICODE;WIN32;QT_WIDGETS_LIB;QT_GUI_LIB;QT_CORE_LIB</QtDefines>
+    <MocDefines>-DUNICODE -D_UNICODE -DWIN32 -DQT_WIDGETS_LIB -DQT_GUI_LIB -DQT_CORE_LIB</MocDefines>
+    <MocIncludes>"-I$(QtDir)\include" "-I$(QtDir)\include\QtCore" "-I$(QtDir)\include\QtGui" "-I$(QtDir)\include\QtWidgets"</MocIncludes>
+  </PropertyGroup>
+  <Target Name="QtDirMissing" BeforeTargets="PrepareForBuild" Condition="'$(QtDir)' == '' Or !Exists('$(QtDir)\include\QtCore')">
+    <Error Text="Qt 6 was not found. Set QtDir in XScriptStudio\QtPath.props (e.g. C:\Qt\6.8.1\msvc2022_64) or the QTDIR environment variable. Current value: '$(QtDir)'" />
+  </Target>
+  <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">
+    <LinkIncremental>true</LinkIncremental>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Release|x64'">
+    <LinkIncremental>false</LinkIncremental>
+  </PropertyGroup>
+  <ItemDefinitionGroup>
+    <ClCompile>
+      <WarningLevel>Level3</WarningLevel>
+      <SDLCheck>true</SDLCheck>
+      <ConformanceMode>true</ConformanceMode>
+      <LanguageStandard>stdcpp17</LanguageStandard>
+      <PreprocessorDefinitions>$(QtDefines);_CRT_SECURE_NO_WARNINGS;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+      <AdditionalIncludeDirectories>$(ProjectDir)src;$(GenDir);$(QtDir)\include;$(QtDir)\include\QtCore;$(QtDir)\include\QtGui;$(QtDir)\include\QtWidgets;$(SolutionDir)XScriptLib;$(SolutionDir)packages\rapidxml.1.13\build\native\include;$(SolutionDir)libspk\include;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+      <AdditionalOptions>/utf-8 /Zc:__cplusplus /permissive- %(AdditionalOptions)</AdditionalOptions>
+      <MultiProcessorCompilation>true</MultiProcessorCompilation>
+    </ClCompile>
+    <Link>
+      <SubSystem>Windows</SubSystem>
+      <EntryPointSymbol>mainCRTStartup</EntryPointSymbol>
+      <GenerateDebugInformation>true</GenerateDebugInformation>
+      <AdditionalLibraryDirectories>$(QtDir)\lib;%(AdditionalLibraryDirectories)</AdditionalLibraryDirectories>
+    </Link>
+  </ItemDefinitionGroup>
+  <ItemDefinitionGroup Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">
+    <ClCompile>
+      <Optimization>Disabled</Optimization>
+      <PreprocessorDefinitions>_DEBUG;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+    </ClCompile>
+    <Link>
+      <AdditionalDependencies>Qt6Widgetsd.lib;Qt6Guid.lib;Qt6Cored.lib;shell32.lib;%(AdditionalDependencies)</AdditionalDependencies>
+    </Link>
+  </ItemDefinitionGroup>
+  <ItemDefinitionGroup Condition="'$(Configuration)|$(Platform)'=='Release|x64'">
+    <ClCompile>
+      <Optimization>MaxSpeed</Optimization>
+      <FunctionLevelLinking>true</FunctionLevelLinking>
+      <IntrinsicFunctions>true</IntrinsicFunctions>
+      <PreprocessorDefinitions>NDEBUG;QT_NO_DEBUG;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+    </ClCompile>
+    <Link>
+      <EnableCOMDATFolding>true</EnableCOMDATFolding>
+      <OptimizeReferences>true</OptimizeReferences>
+      <AdditionalDependencies>Qt6Widgets.lib;Qt6Gui.lib;Qt6Core.lib;shell32.lib;%(AdditionalDependencies)</AdditionalDependencies>
+    </Link>
+  </ItemDefinitionGroup>
+  <ItemDefinitionGroup>
+    <PostBuildEvent>
+      <Command>"$(QtBin)\windeployqt.exe" --no-translations --no-system-d3d-compiler --no-opengl-sw "$(TargetPath)"</Command>
+      <Message>Deploying Qt runtime</Message>
+    </PostBuildEvent>
+  </ItemDefinitionGroup>
+  <ItemGroup>
+    <ClCompile Include="src\main.cpp" />
+    <ClCompile Include="src\MainWindow.cpp" />
+    <ClCompile Include="src\BuildPage.cpp" />
+    <ClCompile Include="src\BuildSettings.cpp" />
+    <ClCompile Include="src\BuildWorker.cpp" />
+    <ClCompile Include="src\ViewPage.cpp" />
+    <ClCompile Include="src\DocsPage.cpp" />
+    <ClCompile Include="src\XmlModel.cpp" />
+    <ClCompile Include="src\XmlEditorPage.cpp" />
+    <ClCompile Include="src\LibBridge.cpp" />
+    <ClCompile Include="$(GenDir)moc_MainWindow.cpp" />
+    <ClCompile Include="$(GenDir)moc_BuildPage.cpp" />
+    <ClCompile Include="$(GenDir)moc_BuildWorker.cpp" />
+    <ClCompile Include="$(GenDir)moc_ViewPage.cpp" />
+    <ClCompile Include="$(GenDir)moc_DocsPage.cpp" />
+    <ClCompile Include="$(GenDir)moc_XmlEditorPage.cpp" />
+    <ClCompile Include="$(GenDir)qrc_studio.cpp" />
+  </ItemGroup>
+  <ItemGroup>
+    <ClInclude Include="src\BuildSettings.h" />
+    <ClInclude Include="src\LibBridge.h" />
+    <ClInclude Include="src\XmlModel.h" />
+  </ItemGroup>
+  <ItemGroup>
+    <CustomBuild Include="src\MainWindow.h">
+      <FileType>Document</FileType>
+      <Command>if not exist "$(GenDir)" mkdir "$(GenDir)"&#13;&#10;"$(QtMoc)" $(MocDefines) $(MocIncludes) "%(FullPath)" -o "$(GenDir)moc_%(Filename).cpp"</Command>
+      <Outputs>$(GenDir)moc_%(Filename).cpp</Outputs>
+      <Message>moc %(Filename)%(Extension)</Message>
+    </CustomBuild>
+    <CustomBuild Include="src\BuildPage.h">
+      <FileType>Document</FileType>
+      <Command>if not exist "$(GenDir)" mkdir "$(GenDir)"&#13;&#10;"$(QtMoc)" $(MocDefines) $(MocIncludes) "%(FullPath)" -o "$(GenDir)moc_%(Filename).cpp"</Command>
+      <Outputs>$(GenDir)moc_%(Filename).cpp</Outputs>
+      <Message>moc %(Filename)%(Extension)</Message>
+    </CustomBuild>
+    <CustomBuild Include="src\BuildWorker.h">
+      <FileType>Document</FileType>
+      <Command>if not exist "$(GenDir)" mkdir "$(GenDir)"&#13;&#10;"$(QtMoc)" $(MocDefines) $(MocIncludes) "%(FullPath)" -o "$(GenDir)moc_%(Filename).cpp"</Command>
+      <Outputs>$(GenDir)moc_%(Filename).cpp</Outputs>
+      <Message>moc %(Filename)%(Extension)</Message>
+    </CustomBuild>
+    <CustomBuild Include="src\ViewPage.h">
+      <FileType>Document</FileType>
+      <Command>if not exist "$(GenDir)" mkdir "$(GenDir)"&#13;&#10;"$(QtMoc)" $(MocDefines) $(MocIncludes) "%(FullPath)" -o "$(GenDir)moc_%(Filename).cpp"</Command>
+      <Outputs>$(GenDir)moc_%(Filename).cpp</Outputs>
+      <Message>moc %(Filename)%(Extension)</Message>
+    </CustomBuild>
+    <CustomBuild Include="src\DocsPage.h">
+      <FileType>Document</FileType>
+      <Command>if not exist "$(GenDir)" mkdir "$(GenDir)"&#13;&#10;"$(QtMoc)" $(MocDefines) $(MocIncludes) "%(FullPath)" -o "$(GenDir)moc_%(Filename).cpp"</Command>
+      <Outputs>$(GenDir)moc_%(Filename).cpp</Outputs>
+      <Message>moc %(Filename)%(Extension)</Message>
+    </CustomBuild>
+    <CustomBuild Include="src\XmlEditorPage.h">
+      <FileType>Document</FileType>
+      <Command>if not exist "$(GenDir)" mkdir "$(GenDir)"&#13;&#10;"$(QtMoc)" $(MocDefines) $(MocIncludes) "%(FullPath)" -o "$(GenDir)moc_%(Filename).cpp"</Command>
+      <Outputs>$(GenDir)moc_%(Filename).cpp</Outputs>
+      <Message>moc %(Filename)%(Extension)</Message>
+    </CustomBuild>
+    <CustomBuild Include="resources\studio.qrc">
+      <FileType>Document</FileType>
+      <Command>if not exist "$(GenDir)" mkdir "$(GenDir)"&#13;&#10;"$(QtRcc)" --name studio "%(FullPath)" -o "$(GenDir)qrc_studio.cpp"</Command>
+      <Outputs>$(GenDir)qrc_studio.cpp</Outputs>
+      <AdditionalInputs>resources\xs-64.png;resources\xs-512.png;resources\guide.md</AdditionalInputs>
+      <Message>rcc %(Filename)%(Extension)</Message>
+    </CustomBuild>
+  </ItemGroup>
+  <ItemGroup>
+    <ResourceCompile Include="resources\studio.rc" />
+  </ItemGroup>
+  <ItemGroup>
+    <Image Include="resources\xscript.ico" />
+    <None Include="CMakeLists.txt" />
+    <None Include="README.md" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\XScriptLib\XScriptLib.vcxproj">
+      <Project>{d0238e27-a539-48fc-9a06-50181a6c7ffb}</Project>
+    </ProjectReference>
+  </ItemGroup>
+  <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />
+  <ImportGroup Label="ExtensionTargets">
+  </ImportGroup>
+</Project>

@@ -1,0 +1,68 @@
+# XScript Studio
+
+Qt 6 desktop front end for XScriptLib (Windows and Linux). It links the library directly, so nothing is
+launched as a separate process.
+
+**This release:** *Build Data* page - builds the XScript data file (`--builddata`) with a live log, the
+equivalent command line, saved build profiles (`.xsbuild`) and a summary of the finished `.dat`.
+Planned: data viewer, XML data editor, built-in documentation.
+
+## Build
+
+Needs Qt 6 (Widgets), CMake 3.16+ and a C++17 compiler (Qt 6 requires C++17; XScriptLib itself stays C++14-compatible).
+
+```
+# from the main source tree
+cmake -S . -B build -DXSCRIPT_BUILD_STUDIO=ON -DCMAKE_PREFIX_PATH=<Qt kit>
+cmake --build build --config Release
+
+# or only the Studio
+cmake -S XScriptStudio -B build-studio -DCMAKE_PREFIX_PATH=<Qt kit>
+```
+
+Windows (Visual Studio, folder opened as CMake project):
+- `<Qt kit>` is e.g. `C:/Qt/6.7.0/msvc2019_64`. Set it via *Manage Configurations > CMake command arguments*
+  (`-DCMAKE_PREFIX_PATH=C:/Qt/6.7.0/msvc2019_64`) or the `CMAKE_PREFIX_PATH` environment variable.
+- RapidXML is found in `<solution>/packages/rapidxml.1.13/build/native/include` (the NuGet package; build `XScript.sln`
+  once to restore it) or via `-DRAPIDXML_DIR=<dir containing rapidxml/>`.
+- libspk is picked up from `<solution>/libspk` (`include/` and `lib/Debug|Release/libspk64.lib`, like the solution);
+  override with `-DXSCRIPT_LIBSPK_DIR=...`. Without it the *Game installation* section is disabled.
+- A post-build step runs `windeployqt`, so the exe runs straight from Visual Studio.
+
+Library options (`RAPIDXML_DIR`, `XSCRIPT_USE_VFS`, `XSCRIPT_SPK_DIR`, `XSCRIPT_LIBSPK_DIR`) live in `cmake/XScriptLib.cmake`,
+shared with the compiler's `CMakeLists.txt`.
+
+## Visual Studio project (no CMake needed)
+
+`XScriptStudio/XScriptStudio.vcxproj` is part of `XScript.sln` (x64 only, depends on XScriptLib). It does not need the
+Qt VS Tools extension: moc/rcc run as custom build steps and `windeployqt` runs after the build.
+Set the Qt kit in `XScriptStudio/QtPath.props` (`QtDir`, e.g. `C:\Qt\6.8.1\msvc2022_64`) or via the `QTDIR` environment variable.
+
+## Command line
+
+```
+XScriptStudio [profile.xsbuild] [--build [--grab shot.png [--tab log|summary]]]
+```
+`--build` builds straight away and exits with 0 (built) or 1 (failed).
+
+## Notes
+- The library keeps global state: one build at a time, and a game directory that was loaded cannot be unloaded
+  until Studio is restarted (the log warns about this).
+- Cancelling a running build is not possible yet (the library has no cancel hook).
+
+## View Data page
+
+Opens any `.dat` (File picker, or automatically after a successful build) and lists commands (with the in-game category tree, direct members only), constants, properties, scripts (with the `.xs` flag and a show/hide `!` filter), data types, wares, parameter types and macros, each with a search box and a detail pane.
+It reads the file with `CScriptData` through new read-only accessors added to `XScriptLib/CScriptData.h` (copy that header over yours).
+CLI: `XScriptStudio --view file.dat [--tab commands|scripts|constants|...] [--search text] [--grab shot.png]`.
+
+## XML Editor page
+
+Tree editor for the game data XML (`x3fl.xml` etc.): edit attributes and text, add child/sibling (copies the usual attributes from a sibling), duplicate, delete, move up/down, undo/redo (40 steps), filter box. **Check** runs the library's loader on the edited data without touching your file (a temporary copy is written next to it and removed).
+Comments are kept; the file is re-indented with tabs on save. The editor opens the XML from the build profile on start.
+CLI: `XScriptStudio --xml file.xml [--select Functions/Function[3]] [--search text] [--check] [--grab shot.png]`.
+
+## Documentation page
+
+A browsable, cross-linked reference: the language guide (the compiler README, bundled as `resources/guide.md` - replace that file to update it) plus the command reference generated from the loaded data file (commands by category, constant groups with links from command arguments, properties, scripts, data types, parameter types, wares, macros). Back/forward, and search across the guide, commands, constants and properties.
+CLI: `XScriptStudio --docs xs:cmd/1028 [--search text] [--grab shot.png]` (also `xs:page/overview`, `xs:guide/3`, `xs:cat/<id>`).

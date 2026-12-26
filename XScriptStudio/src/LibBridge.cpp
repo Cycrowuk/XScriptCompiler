@@ -1,0 +1,442 @@
+#include "LibBridge.h"
+#include "XScriptLib.h"
+#include "CScriptData.h"
+#include <algorithm>
+#include <set>
+
+#include <iostream>
+#include <mutex>
+#include <sstream>
+
+namespace bridge
+{
+namespace
+{
+	std::mutex g_runMutex;   // the library has global state: one operation at a time
+	std::wstring g_loadedGameDir, g_loadedGameMod;   // game filesystem already loaded into the library (it cannot be unloaded)
+
+	// splits what is written to a stream into lines and hands them to the sink
+	template <class CharT>
+	class LineBuf : public std::basic_streambuf<CharT>
+	{
+	public:
+		typedef typename std::basic_streambuf<CharT>::int_type int_type;
+		explicit LineBuf(std::function<void(const std::basic_string<CharT>&)> out) : _out(out) {}
+		~LineBuf() { flushLine(); }
+		void flushLine()
+		{
+			if (!_line.empty()) { _out(_line); _line.clear(); }
+		}
+	protected:
+		int_type overflow(int_type c) override
+		{
+			if (c == std::char_traits<CharT>::eof()) return std::char_traits<CharT>::not_eof(c);
+			CharT ch = std::char_traits<CharT>::to_char_type(c);
+			if (ch == CharT('\n')) { _out(_line); _line.clear(); }
+			else if (ch != CharT('\r')) _line.push_back(ch);
+			return c;
+		}
+		std::streamsize xsputn(const CharT* s, std::streamsize n) override
+		{
+			for (std::streamsize i = 0; i < n; i++) overflow(std::char_traits<CharT>::to_int_type(s[i]));
+			return n;
+		}
+	private:
+		std::function<void(const std::basic_string<CharT>&)> _out;
+		std::basic_string<CharT> _line;
+	};
+
+	std::wstring widen(const std::string& s)
+	{
+		// the library writes narrow text as UTF-8 / ASCII
+		std::wstring w;
+		w.reserve(s.size());
+		for (size_t i = 0; i < s.size(); )
+		{
+			unsigned char c = static_cast<unsigned char>(s[i]);
+			unsigned int cp = c;
+			int extra = 0;
+			if (c >= 0xF0) { cp = c & 0x07; extra = 3; }
+			else if (c >= 0xE0) { cp = c & 0x0F; extra = 2; }
+			else if (c >= 0xC0) { cp = c & 0x1F; extra = 1; }
+			if (extra && i + extra >= s.size()) { w.push_back(L'?'); break; }   // truncated sequence
+			for (int k = 1; k <= extra; k++) cp = (cp << 6) | (static_cast<unsigned char>(s[i + k]) & 0x3F);
+			i += 1 + extra;
+			if (sizeof(wchar_t) == 2 && cp > 0xFFFF)
+			{
+				cp -= 0x10000;
+				w.push_back(static_cast<wchar_t>(0xD800 + (cp >> 10)));
+				w.push_back(static_cast<wchar_t>(0xDC00 + (cp & 0x3FF)));
+			}
+			else w.push_back(static_cast<wchar_t>(cp));
+		}
+		return w;
+	}
+
+	// While alive, everything written to std::cout / std::wcout goes to the sink
+	class Capture
+	{
+	public:
+		explicit Capture(const LineSink& sink)
+			: _narrow([sink](const std::string& l) { sink(widen(l)); })
+			, _wide([sink](const std::wstring& l) { sink(l); })
+		{
+			_oldOut = std::cout.rdbuf(&_narrow);
+			_oldWOut = std::wcout.rdbuf(&_wide);
+			_oldErr = std::cerr.rdbuf(&_narrow);
+		}
+		~Capture()
+		{
+			_narrow.flushLine();
+			_wide.flushLine();
+			std::cout.rdbuf(_oldOut);
+			std::wcout.rdbuf(_oldWOut);
+			std::cerr.rdbuf(_oldErr);
+		}
+	private:
+		LineBuf<char> _narrow;
+		LineBuf<wchar_t> _wide;
+		std::streambuf* _oldOut;
+		std::wstreambuf* _oldWOut;
+		std::streambuf* _oldErr;
+	};
+}
+
+bool hasGameArchiveSupport() { return XSCRIPT_HAS_VFS != 0; }
+std::string libraryVersion() { return XSCRIPT_VERSION; }
+
+bool runBuild(const BuildRequest& req, const LineSink& sink)
+{
+	std::lock_guard<std::mutex> lock(g_runMutex);
+	Capture capture(sink);
+	bool ok = false;
+	try
+	{
+		if (req.verbose)
+			setLogCallback([sink](const std::wstring& msg) { sink(L"\t" + msg); });
+		else
+			setLogCallback(nullptr);
+
+		if (!req.gameDir.empty())
+		{
+#if XSCRIPT_HAS_VFS
+			if (g_loadedGameDir == req.gameDir && g_loadedGameMod == req.gameMod)
+			{
+				sink(L"Game directory: " + req.gameDir + L" (already loaded)");
+			}
+			else
+			{
+				if (!g_loadedGameDir.empty())
+					sink(L"Warning: another game directory was already loaded in this session; "
+					     L"restart XScript Studio if the data is not what you expect.");
+				setGameDir(req.gameDir, req.gameMod);
+				g_loadedGameDir = req.gameDir;
+				g_loadedGameMod = req.gameMod;
+				sink(L"Game directory: " + req.gameDir);
+				if (!req.gameMod.empty()) sink(L"Game mod: " + req.gameMod);
+			}
+#else
+			sink(L"Warning: --gamedir/--gamemod are not supported in this build (no game archive reader). "
+			     L"Game data is read from a Data folder next to the data XML instead.");
+#endif
+		}
+		else if (!g_loadedGameDir.empty())
+		{
+			// the library cannot unload a game filesystem once it was loaded
+			sink(L"Warning: the game directory loaded earlier in this session is still in use "
+			     L"(" + g_loadedGameDir + L"). Restart XScript Studio to build without it.");
+		}
+
+		sink(L"Building new data file: " + req.output + L" ...");
+		if (!loadXmlData(req.gameXml, req.output))
+		{
+			sink(L"FAILED");
+			setLogCallback(nullptr);
+			return false;
+		}
+		sink(L"OK");
+		sink(L"Data file: " + req.output + L" has been written");
+
+		ok = true;
+		if (req.scanScripts)
+		{
+			std::vector<std::wstring> dirs = req.scanDirs;
+			if (!req.gameDir.empty())
+			{
+				std::wstring gs = req.gameDir;
+				if (gs.back() != L'/' && gs.back() != L'\\') gs += L'/';
+				dirs.push_back(gs + L"scripts");   // same as the command line: <gamedir>/scripts is scanned too
+			}
+			sink(L"Scanning script files...");
+			for (const auto& d : dirs) sink(L"\t" + d);
+			if (!scanScriptFiles(dirs, req.output))
+			{
+				sink(L"Warning: script scan failed or no scripts found.");
+			}
+			else
+				sink(L"Script definitions written to: " + req.output);
+		}
+	}
+	catch (const std::exception& e)
+	{
+		sink(std::wstring(L"Error: ") + widen(e.what()));
+		ok = false;
+	}
+	catch (...)
+	{
+		sink(L"Error: unexpected failure while building the data file");
+		ok = false;
+	}
+	setLogCallback(nullptr);
+	return ok;
+}
+
+bool viewData(const std::wstring& datFile, const LineSink& sink)
+{
+	std::lock_guard<std::mutex> lock(g_runMutex);
+	Capture capture(sink);
+	try { return ::viewData(datFile, std::vector<std::wstring>(), false); }
+	catch (...) { return false; }
+}
+namespace
+{
+	std::string utf8(const std::wstring& w)
+	{
+		std::string o;
+		o.reserve(w.size());
+		for (size_t i = 0; i < w.size(); i++)
+		{
+			unsigned long cp = static_cast<unsigned long>(w[i]);
+			if (sizeof(wchar_t) == 2 && cp >= 0xD800 && cp < 0xDC00 && i + 1 < w.size())
+				cp = 0x10000 + ((cp - 0xD800) << 10) + (static_cast<unsigned long>(w[++i]) - 0xDC00);
+			if (cp < 0x80) o += static_cast<char>(cp);
+			else if (cp < 0x800) { o += static_cast<char>(0xC0 | (cp >> 6)); o += static_cast<char>(0x80 | (cp & 0x3F)); }
+			else if (cp < 0x10000) { o += static_cast<char>(0xE0 | (cp >> 12)); o += static_cast<char>(0x80 | ((cp >> 6) & 0x3F)); o += static_cast<char>(0x80 | (cp & 0x3F)); }
+			else { o += static_cast<char>(0xF0 | (cp >> 18)); o += static_cast<char>(0x80 | ((cp >> 12) & 0x3F)); o += static_cast<char>(0x80 | ((cp >> 6) & 0x3F)); o += static_cast<char>(0x80 | (cp & 0x3F)); }
+		}
+		return o;
+	}
+
+	// "Ship type to query" -> shipTypeToQuery (same rule as the web reference)
+	std::string paramName(const std::string& text)
+	{
+		std::vector<std::string> words;
+		std::string cur;
+		for (unsigned char ch : text)
+		{
+			if (std::isalnum(ch)) cur += static_cast<char>(ch);
+			else if (!cur.empty()) { words.push_back(cur); cur.clear(); }
+		}
+		if (!cur.empty()) words.push_back(cur);
+		std::string out;
+		for (size_t i = 0; i < words.size() && i < 3; i++)
+		{
+			std::string w = words[i];
+			for (auto& ch : w) ch = static_cast<char>(std::tolower(static_cast<unsigned char>(ch)));
+			if (i > 0) w[0] = static_cast<char>(std::toupper(static_cast<unsigned char>(w[0])));
+			out += w;
+		}
+		return out.empty() ? "arg" : out;
+	}
+}
+
+bool loadSnapshot(const std::wstring& datFile, DataSnapshot& out, std::string& error, const LineSink& sink)
+{
+	std::lock_guard<std::mutex> lock(g_runMutex);
+	Capture capture(sink);
+	out = DataSnapshot();
+	try
+	{
+		XScript::CScriptData d;
+		if (!d.loadData(datFile)) { error = "The file could not be read as an XScript data file."; return false; }
+		using namespace XScript;
+
+		const auto& gd = d.gameData();
+		out.gameId = utf8(gd.id); out.gameName = utf8(gd.name); out.gameDir = utf8(gd.dir);
+
+		auto dtName = [&](DataTypes t) { return utf8(d.getDataTypeName(t)); };
+		auto joinTypes = [&](const std::unordered_set<DataTypes>& s)
+		{
+			std::vector<std::string> names;
+			for (auto t : s) names.push_back(dtName(t));
+			std::sort(names.begin(), names.end());
+			std::string r;
+			for (auto& n : names) r += (r.empty() ? "" : " | ") + n;
+			return r;
+		};
+
+		// aliases and namespaces per function id
+		std::map<unsigned, std::vector<std::string>> aliases;
+		for (const auto& a : d.functionAliases()) for (unsigned id : a.second) aliases[id].push_back(utf8(a.first));
+		std::map<unsigned, std::pair<std::string, std::string>> nsOf;
+		for (const auto& ns : d.namespaceFunctions()) for (const auto& m : ns.second) nsOf[m.second] = { utf8(ns.first), utf8(m.first) };
+
+		// which function ids are object commands (the data file keeps them in separate tables)
+		std::set<unsigned> objectIds;
+		for (const auto& kv : d.objectFunctions()) objectIds.insert(kv.second);
+		for (const auto& t : d.objectTypeFunctions()) for (const auto& kv : t.second) objectIds.insert(kv.second);
+
+		// commands
+		const auto& fns = d.functionData();
+		for (size_t i = 0; i < fns.size(); i++)
+		{
+			const Function& f = fns[i];
+			if (f.name.empty()) continue;
+			CommandInfo c;
+			c.id = f.id;
+			c.name = utf8(f.name);
+			c.kind = objectIds.count(f.id) ? "object" : "global";
+			c.refTypes = joinTypes(f.refObjType);
+			auto ns = nsOf.find(f.id);
+			size_t refCount = f.refObjType.size();
+			std::string firstRef = c.refTypes.substr(0, c.refTypes.find(" | "));
+			c.group = c.kind == "object" ? (c.refTypes.empty() ? "Object" : firstRef + (refCount > 1 ? " +" + std::to_string(refCount - 1) : "")) : (ns != nsOf.end() ? ns->second.first : "Global");
+			c.description = utf8(f.description); c.example = utf8(f.example); c.commandText = utf8(f.commandText);
+			c.returns = joinTypes(f.returnValue);
+			switch (f.returnValueType)
+			{
+			case RetVarType::Return: c.returnStyle = "Returns a value"; break;
+			case RetVarType::NoIf: c.returnStyle = "Returns a value (not usable as an if condition)"; break;
+			case RetVarType::If: c.returnStyle = "Usable as an if condition"; break;
+			case RetVarType::NoIfStart: c.returnStyle = "Can be started asynchronously (START)"; break;
+			default: c.returnStyle = "No return value"; break;
+			}
+			std::vector<std::string> params;
+			for (const auto& a : f.arguments)
+			{
+				ArgInfo ai;
+				if (const ParDefData* pd = d.getParDefData(a.pardef)) { ai.pardef = utf8(pd->code); ai.pardefName = utf8(pd->name); }
+				ai.description = utf8(a.description);
+				if (a.constGroup) ai.constGroup = utf8(a.constGroup->name);
+				ai.scriptCheck = a.scriptCheck;
+				params.push_back(paramName(ai.description.empty() ? ai.pardefName : ai.description));
+				c.args.push_back(ai);
+			}
+			auto al = aliases.find(f.id);
+			if (al != aliases.end()) c.aliases = al->second;
+			c.categories = f.categories;
+			std::string call = ns != nsOf.end() ? ns->second.first + "::" + ns->second.second : c.name;
+			std::string prefix = c.kind == "object" ? "$" + (c.refTypes.empty() ? std::string("object") : c.refTypes.substr(0, c.refTypes.find(' '))) + "->" : "";
+			for (auto& ch : prefix) if (ch != '$' && ch != '-' && ch != '>') ch = static_cast<char>(std::tolower(static_cast<unsigned char>(ch)));
+			std::string plist;
+			for (size_t k = 0; k < params.size(); k++) plist += (k ? ", " : "") + params[k];
+			bool hasResult = !c.returns.empty() || f.returnValueType == RetVarType::Return || f.returnValueType == RetVarType::NoIf;
+			c.signature = (hasResult ? "$result = " : "") + prefix + call + "(" + plist + ")";
+			out.commands.push_back(std::move(c));
+		}
+
+		// categories with direct / total counts
+		std::map<unsigned, int> direct;
+		for (const auto& c : out.commands) for (unsigned id : c.categories) direct[id]++;
+		for (const auto& cd : d.categories())
+		{
+			CategoryInfo ci; ci.id = cd.id; ci.parent = cd.parent; ci.name = utf8(cd.name); ci.count = direct[cd.id];
+			out.categories.push_back(ci);
+		}
+		for (auto& ci : out.categories)
+		{
+			ci.total = ci.count;
+			for (const auto& other : out.categories)
+			{
+				unsigned p = other.parent; int guard = 0;
+				while (p && guard++ < 32) { if (p == ci.id && other.id != ci.id) { ci.total += other.count; break; } const CategoryData* pc = d.findCategory(p); p = pc ? pc->parent : 0; }
+			}
+		}
+
+		// constants
+		auto addConst = [&](const std::string& name, const ConstantData& cd, const std::string& source)
+		{
+			ConstantInfo ci; ci.name = name; ci.source = source;
+			if (cd.group()) { ci.group = utf8(cd.group()->name); ci.groupDesc = utf8(cd.group()->desc); }
+			ci.value = std::to_string(cd.id());
+			ci.type = dtName(cd.subtype());
+			out.constants.push_back(ci);
+		};
+		for (const auto& ns : d.constantNamespaces())
+			for (const auto& m : ns.second) addConst(utf8(ns.first) + "::" + utf8(m.first), m.second, "namespace");
+		for (const auto& c : d.constantData())
+			if (c.second.type() == DataTypes::Constant) addConst(utf8(c.first), c.second, "global");
+		for (const auto& r : d.raceData())
+		{
+			ConstantInfo ci; ci.name = utf8(r.second.code); ci.group = "Races"; ci.value = std::to_string(r.second.id); ci.type = "Race";
+			ci.description = utf8(r.second.name.empty() ? r.second.desc : r.second.name); ci.source = "race";
+			out.constants.push_back(ci);
+		}
+		for (const auto& cg : d.customData())
+			for (const auto& e : cg.second.entries)
+			{
+				ConstantInfo ci;
+				std::wstring ns, member;
+				CScriptData::resolveCustomNamespace(cg.second, e.second, ns, member);
+				ci.name = ns.empty() ? utf8(e.second.code) : utf8(ns) + "::" + utf8(member);
+				ci.group = utf8(cg.second.name); ci.groupDesc = utf8(cg.second.desc);
+				ci.value = cg.second.isStringData ? utf8(e.second.strID) : std::to_string(e.second.intID);
+				ci.type = utf8(cg.second.name); ci.description = utf8(e.second.desc); ci.source = "custom";
+				out.constants.push_back(ci);
+			}
+
+		// properties
+		for (const auto& p : d.objectProperties())
+		{
+			PropertyInfo pi; pi.name = utf8(p.first); pi.description = utf8(p.second.description()); pi.getterId = p.second.getter(); pi.setterId = p.second.setter();
+			if (const Function* g = d.getFunction(p.second.getter())) { pi.getter = utf8(g->name); pi.type = joinTypes(g->returnValue); }
+			if (p.second.setter()) if (const Function* s = d.getFunction(p.second.setter())) pi.setter = utf8(s->name);
+			out.properties.push_back(pi);
+		}
+
+		// scripts (the .dat's script registry); "!" scripts first, then alphabetical (case-insensitive)
+		for (const auto& kv : d.scripts())
+		{
+			const auto& s = kv.second;
+			ScriptInfo si; si.name = utf8(s.name); si.description = utf8(s.description); si.fromXs = s.fromXs; si.returns = joinTypes(s.returnTypes);
+			for (const auto& a : s.args)
+			{
+				ScriptArgInfo ai; ai.name = utf8(a.name); ai.description = utf8(a.desc);
+				if (const ParDefData* pd = d.getParDefData(a.pardef)) ai.type = utf8(pd->name);
+				for (auto alt : a.altPardefs) if (const ParDefData* pd = d.getParDefData(alt)) ai.type += " | " + utf8(pd->name);
+				si.args.push_back(ai);
+			}
+			out.scripts.push_back(si);
+		}
+		auto lower = [](std::string s) { for (auto& ch : s) ch = static_cast<char>(std::tolower(static_cast<unsigned char>(ch))); return s; };
+		std::sort(out.scripts.begin(), out.scripts.end(), [&](const ScriptInfo& a, const ScriptInfo& b)
+		{
+			bool ai = !a.name.empty() && a.name[0] == '!', bi = !b.name.empty() && b.name[0] == '!';
+			if (ai != bi) return ai;
+			return lower(a.name) < lower(b.name);
+		});
+
+		// data types, wares, parameter types, macros
+		for (const auto& kv : d.dataTypesData())
+		{
+			DataTypeInfo di; di.code = utf8(kv.second.code); di.name = utf8(kv.second.name); di.description = utf8(kv.second.desc); di.prefix = utf8(kv.second.prefix); di.isObject = kv.second.isObject;
+			out.dataTypes.push_back(di);
+		}
+		for (const auto& kv : d.wareTypesData())
+			out.wares.push_back({ utf8(kv.second.id), utf8(kv.second.name), utf8(kv.second.description) });
+		for (const auto& p : d.parDefData())
+		{
+			if (p.code.empty() && p.name.empty()) continue;   // the table is indexed by id, so unused ids are empty slots
+			ParDefInfo pi; pi.code = utf8(p.code); pi.name = utf8(p.name); pi.description = utf8(p.desc);
+			auto has = [&](ParDefFlags f) { return (static_cast<int>(p.flags) & static_cast<int>(f)) != 0; };
+			if (has(ParDefFlags::Constant)) pi.accepts += "Constant, ";
+			if (has(ParDefFlags::Variable)) pi.accepts += "Variable, ";
+			if (has(ParDefFlags::String)) pi.accepts += "String, ";
+			if (has(ParDefFlags::Integer)) pi.accepts += "Integer, ";
+			if (has(ParDefFlags::Object)) pi.accepts += "Object, ";
+			if (pi.accepts.size() > 2) pi.accepts.resize(pi.accepts.size() - 2);
+			out.parDefs.push_back(pi);
+		}
+		for (const auto& m : d.macros())
+		{
+			MacroInfo mi; mi.name = utf8(m.second.name); mi.hasBlock = m.second.hasBlock;
+			for (size_t k = 0; k < m.second.argNames.size(); k++) mi.args += (k ? ", " : "") + utf8(m.second.argNames[k]);
+			out.macros.push_back(mi);
+		}
+		return true;
+	}
+	catch (const std::exception& e) { error = e.what(); return false; }
+	catch (...) { error = "Unexpected error while reading the data file."; return false; }
+}
+
+}

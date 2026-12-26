@@ -17,3 +17,8 @@
 /build/
 /XScriptCompiler
 lib/XScriptLib.lib
+/XScriptStudio/x64
+/XScriptStudio/XScriptStudio/x64
+/XScriptStudio/.vs
+/XScriptStudio/GeneratedFiles
+/XScriptStudio/out

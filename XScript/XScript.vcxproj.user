@@ -3,6 +3,7 @@
   <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">
     <LocalDebuggerCommandArguments>--compile test.xs --out out.xml --scan_scripts</LocalDebuggerCommandArguments>
     <DebuggerFlavor>WindowsLocalDebugger</DebuggerFlavor>
+    <LocalDebuggerCommandArgumentsHistory>--compile test.xs --out out.xml --scan_scripts|</LocalDebuggerCommandArgumentsHistory>
   </PropertyGroup>
   <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Debug|Win32'">
     <LocalDebuggerCommandArguments>--load_data Data/XScript_X3FL.dat --out decompile.XScript --decompile d:/x/x3 Terran Conflict/scripts/!config.add.wares.few.one.pck</LocalDebuggerCommandArguments>
@@ -11,5 +12,6 @@
   <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Release|x64'">
     <LocalDebuggerCommandArguments>--compile script.xs --out out.xml</LocalDebuggerCommandArguments>
     <DebuggerFlavor>WindowsLocalDebugger</DebuggerFlavor>
+    <LocalDebuggerCommandArgumentsHistory>--compile script.xs --out out.xml|</LocalDebuggerCommandArgumentsHistory>
   </PropertyGroup>
 </Project>

@@ -1,0 +1,145 @@
+#include "MainWindow.h"
+
+#include <QApplication>
+#include <QIcon>
+#include <QCommandLineParser>
+#include <QPixmap>
+#include <QStyleFactory>
+#include <QTimer>
+#include "BuildPage.h"
+#include "ViewPage.h"
+#include "XmlEditorPage.h"
+#include "DocsPage.h"
+
+static const char* kStyle = R"(
+#headerBar { background: qlineargradient(x1:0,y1:0,x2:1,y2:0, stop:0 #1a1a2e, stop:0.38 #0f3460, stop:0.78 #0152d7, stop:1 #009aea); }
+#headerTitle { color:white; font-size:18px; font-weight:700; padding-left:6px; }
+#headerVersion { color:rgba(255,255,255,0.75); padding-left:8px; }
+#sideNav { background:#f4f6fb; border-right:1px solid #dde3f0; padding-top:8px; outline:0; }
+#sideNav::item { padding:10px 16px; color:#1f2430; }
+#sideNav::item:selected { background:#0f3460; color:white; border-left:3px solid #e8b84b; }
+#sideNav::item:disabled { color:#9aa3b5; }
+#pageTitle { font-size:20px; font-weight:700; color:#0f3460; }
+#muted { color:#6b7280; }
+QGroupBox { font-weight:600; border:1px solid #dde3f0; border-radius:6px; margin-top:12px; padding:10px 8px 8px 8px; }
+QGroupBox::title { subcontrol-origin:margin; left:10px; padding:0 4px; color:#0f3460; }
+QPushButton { padding:5px 12px; border:1px solid #c5cde0; border-radius:5px; background:#ffffff; }
+QPushButton:hover:enabled { border-color:#0152d7; }
+QPushButton:disabled { color:#9aa3b5; }
+QPushButton#primary { background:#0152d7; color:white; border:1px solid #0152d7; font-weight:600; }
+QPushButton#primary:hover:enabled { background:#0f3460; }
+QPushButton#primary:disabled { background:#aab6d3; border-color:#aab6d3; color:white; }
+QLineEdit, QListWidget, QPlainTextEdit { border:1px solid #c5cde0; border-radius:4px; padding:3px; background:white; }
+QLineEdit:focus, QPlainTextEdit:focus { border-color:#0152d7; }
+QTabWidget::pane { border:1px solid #dde3f0; border-radius:4px; }
+QTabBar::tab { padding:6px 14px; background:#eef1f8; border:1px solid #dde3f0; border-bottom:none; border-top-left-radius:4px; border-top-right-radius:4px; }
+QTabBar::tab:selected { background:white; color:#0f3460; font-weight:600; }
+#resultBar { padding:6px 10px; border-radius:4px; background:#eef1f8; color:#1f2430; font-weight:600; }
+#resultBar[state="busy"] { background:#e8f4fd; color:#0f3460; }
+#resultBar[state="ok"] { background:#e3f4ea; color:#2d6a4f; }
+#resultBar[state="warn"] { background:#fff8e1; color:#8a5a00; }
+#resultBar[state="error"] { background:#fdeaea; color:#b3261e; }
+)";
+
+int main(int argc, char* argv[])
+{
+	QApplication app(argc, argv);
+	QCoreApplication::setOrganizationName("XScript");
+	QCoreApplication::setApplicationName("XScriptStudio");
+	QCoreApplication::setApplicationVersion("0.1.0");
+	app.setStyle(QStyleFactory::create("Fusion"));
+	app.setStyleSheet(kStyle);
+	app.setWindowIcon(QIcon(":/xs-64.png"));
+
+	QCommandLineParser cli;
+	cli.setApplicationDescription("XScript Studio");
+	cli.addHelpOption();
+	cli.addVersionOption();
+	cli.addPositionalArgument("profile", "Build profile (.xsbuild) to open", "[profile]");
+	QCommandLineOption optBuild("build", "Build the data file straight away (exit code 0 = built, 1 = failed) and quit when done");
+	QCommandLineOption optGrab("grab", "Save a screenshot of the window to <png> (used with --build)", "png");
+	cli.addOption(optBuild);
+	QCommandLineOption optTab("tab", "Tab to show in the screenshot: log or summary", "tab");
+	QCommandLineOption optView("view", "Open a data file in the View Data page (with --grab: screenshot it and quit)", "dat");
+	QCommandLineOption optSearch("search", "Search text for the View Data page", "text");
+	cli.addOption(optView);
+	cli.addOption(optSearch);
+	QCommandLineOption optXml("xml", "Open a game data XML in the XML Editor (with --grab: screenshot it and quit)", "xml");
+	QCommandLineOption optSelect("select", "Element path to select in the XML Editor, e.g. Functions/Function[3]", "path");
+	QCommandLineOption optCheck("check", "With --xml: run Check and exit (0 = passed)");
+	cli.addOption(optCheck);
+	QCommandLineOption optDocs("docs", "Open the Documentation page at <url> (e.g. xs:page/overview, xs:guide/3, xs:cmd/1028; with --grab: screenshot and quit)", "url");
+	cli.addOption(optDocs);
+	cli.addOption(optXml);
+	cli.addOption(optSelect);
+	cli.addOption(optGrab);
+	cli.addOption(optTab);
+	cli.process(app);
+
+	MainWindow w;
+	w.show();
+	if (!cli.positionalArguments().isEmpty() && !w.loadProfile(cli.positionalArguments().first()))
+		return 2;
+
+	if (cli.isSet(optDocs))
+	{
+		w.showDocs();
+		w.docsPage()->navigate(cli.value(optDocs));
+		if (cli.isSet(optSearch)) w.docsPage()->search(cli.value(optSearch));
+		if (cli.isSet(optGrab))
+		{
+			QTimer::singleShot(400, &app, [&] { w.grab().save(cli.value(optGrab)); app.exit(0); });
+			return app.exec();
+		}
+	}
+	if (cli.isSet(optXml))
+	{
+		if (!w.xmlPage()->loadFile(cli.value(optXml))) return 1;
+		w.showXml();
+		if (cli.isSet(optSelect)) w.xmlPage()->selectPath(cli.value(optSelect));
+		if (cli.isSet(optSearch)) w.xmlPage()->setSearch(cli.value(optSearch));
+		if (cli.isSet(optCheck))
+		{
+			int rc = 1;
+			QObject::connect(w.xmlPage(), &XmlEditorPage::statusMessage, &app, [&](const QString& t) {
+				if (!t.startsWith("XML check")) return;
+				rc = t.contains("passed") ? 0 : 1;
+				QTimer::singleShot(200, &app, [&] { if (cli.isSet(optGrab)) w.grab().save(cli.value(optGrab)); app.exit(rc); });
+			});
+			QTimer::singleShot(0, w.xmlPage(), &XmlEditorPage::check);
+			return app.exec();
+		}
+		if (cli.isSet(optGrab))
+		{
+			QTimer::singleShot(300, &app, [&] { w.grab().save(cli.value(optGrab)); app.exit(0); });
+			return app.exec();
+		}
+	}
+	if (cli.isSet(optView))
+	{
+		if (!w.viewPage()->loadFile(cli.value(optView))) return 1;
+		w.showView();
+		if (cli.isSet(optTab)) w.viewPage()->setCurrentTab(cli.value(optTab));
+		if (cli.isSet(optSearch)) w.viewPage()->setSearch(cli.value(optSearch));
+		if (cli.isSet(optGrab))
+		{
+			QTimer::singleShot(300, &app, [&] { w.grab().save(cli.value(optGrab)); app.exit(0); });
+			return app.exec();
+		}
+	}
+	if (cli.isSet(optBuild))
+	{
+		int result = 1;
+		QObject::connect(w.buildPage(), &BuildPage::buildStateChanged, &app, [&](bool building) {
+			if (building) return;
+			result = w.buildPage()->lastBuildOk() ? 0 : 1;
+			QTimer::singleShot(200, &app, [&] {
+				if (cli.value(optTab) == "summary") w.buildPage()->showSummaryTab();
+				if (cli.isSet(optGrab)) w.grab().save(cli.value(optGrab));
+				app.exit(result);
+			});
+		});
+		QTimer::singleShot(0, w.buildPage(), &BuildPage::startBuildNoPrompt);
+	}
+	return app.exec();
+}

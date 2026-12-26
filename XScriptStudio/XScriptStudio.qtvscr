@@ -1,0 +1,521 @@
+<FlowDocument xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" FontFamily="Segoe UI" FontSize="12">
+  <FlowDocument.Tag><![CDATA[{
+  "timestamp": "2026-12-26 18:26:37",
+  "files": {
+    "C:\\Users\\cycro\\OneDrive\\Documents\\Programming\\XScriptCompiler\\XScriptStudio\\XScriptStudio.vcxproj": {
+      "before": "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",
+      "after": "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"
+    }
+  }
+}]]></FlowDocument.Tag>
+  <Section Margin="0,24" TextAlignment="Center">
+    <Paragraph FontSize="24" FontWeight="Bold" Margin="12,0">
+      <LineBreak />
+      <Span Foreground="Gray">Qt Visual Studio Tools</Span>
+    </Paragraph>
+    <Paragraph FontSize="42" Margin="12,0" FontWeight="Bold">
+      <Span TextDecorations="Underline">Project Format Conversion</Span>
+    </Paragraph>
+    <Paragraph Margin="12,8" FontSize="18">
+      <Span>Report generated on 2026-12-26 18:26:37</Span>
+    </Paragraph>
+  </Section>
+  <Section>
+    <Paragraph FontSize="32" FontWeight="Bold" Margin="12,0">
+      <Span>Files</Span>
+    </Paragraph>
+    <Paragraph Margin="24,12,0,0">
+      <Span FontFamily="Consolas" FontSize="14" Background="WhiteSmoke"><![CDATA[C:\Users\cycro\OneDrive\Documents\Programming\XScriptCompiler\XScriptStudio\XScriptStudio.vcxproj]]></Span>
+      <LineBreak />
+      <Hyperlink NavigateUri="file://C:\Users\cycro\OneDrive\Documents\Programming\XScriptCompiler\XScriptStudio\XScriptStudio.vcxproj?before">[Before]</Hyperlink>
+      <Hyperlink NavigateUri="file://C:\Users\cycro\OneDrive\Documents\Programming\XScriptCompiler\XScriptStudio\XScriptStudio.vcxproj?after">[After]</Hyperlink>
+      <Hyperlink NavigateUri="file://C:\Users\cycro\OneDrive\Documents\Programming\XScriptCompiler\XScriptStudio\XScriptStudio.vcxproj?diff&amp;before&amp;after">
+                        [Diff before/after]
+                    </Hyperlink>
+      <Hyperlink NavigateUri="file://C:\Users\cycro\OneDrive\Documents\Programming\XScriptCompiler\XScriptStudio\XScriptStudio.vcxproj?diff&amp;before&amp;current">
+                        [Diff before/current]
+                    </Hyperlink>
+      <Hyperlink NavigateUri="file://C:\Users\cycro\OneDrive\Documents\Programming\XScriptCompiler\XScriptStudio\XScriptStudio.vcxproj?diff&amp;after&amp;current">
+                        [Diff after/current]
+                    </Hyperlink>
+      <LineBreak />
+    </Paragraph>
+  </Section>
+  <Section>
+    <Paragraph FontSize="32" FontWeight="Bold" Margin="12,0">
+      <Span>Changes</Span>
+    </Paragraph>
+    <Paragraph FontSize="20" FontWeight="Bold" Margin="12">
+      <Span><![CDATA[🡺 Converting custom build steps to Qt/MSBuild items]]></Span>
+    </Paragraph>
+    <Table CellSpacing="0" BorderBrush="Gray" BorderThickness="0.5">
+      <Table.Columns>
+        <TableColumn />
+        <TableColumn />
+      </Table.Columns>
+      <TableRowGroup>
+        <TableRow Background="Orange">
+          <TableCell ColumnSpan="2" BorderThickness="0.5" BorderBrush="Gray">
+            <Paragraph Margin="10,5" FontWeight="Bold">
+              <Span><![CDATA[C:\Users\cycro\OneDrive\Documents\Programming\XScriptCompiler\XScriptStudio\XScriptStudio.vcxproj]]></Span>
+            </Paragraph>
+          </TableCell>
+        </TableRow>
+        <TableRow>
+          <TableCell ColumnSpan="2" Background="WhiteSmoke" BorderBrush="Gray" BorderThickness="0.5" />
+        </TableRow>
+        <TableRow>
+          <TableCell BorderThickness="0, 0, 0.5, 0" BorderBrush="Gray">
+            <Paragraph FontFamily="Consolas" Margin="4, 0">
+              <Span><![CDATA[      ]]></Span><Span Background="LightCoral"><![CDATA[<AdditionalIncludeDirectories>$]]></Span><Span><![CDATA[(ProjectDir)src;$(GenDir);$(QtDir)\include;$(QtDir)\include\QtCore;$(QtDir)\include\QtGui;$(QtDir)\include\QtWidgets;$(SolutionDir)XScriptLib;$(SolutionDir)packages\rapidxml.1.13\build\native\include;$(SolutionDir)libspk\include;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>]]></Span>
+            </Paragraph>
+          </TableCell>
+          <TableCell BorderThickness="0, 0, 0.5, 0" BorderBrush="Gray">
+            <Paragraph FontFamily="Consolas" Margin="4, 0">
+              <Span><![CDATA[      ]]></Span><Span Background="LightGreen"><![CDATA[<AdditionalIncludeDirectories>GeneratedFiles\$(ConfigurationName);GeneratedFiles;$]]></Span><Span><![CDATA[(ProjectDir)src;$(GenDir);$(QtDir)\include;$(QtDir)\include\QtCore;$(QtDir)\include\QtGui;$(QtDir)\include\QtWidgets;$(SolutionDir)XScriptLib;$(SolutionDir)packages\rapidxml.1.13\build\native\include;$(SolutionDir)libspk\include;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>]]></Span>
+            </Paragraph>
+          </TableCell>
+        </TableRow>
+      </TableRowGroup>
+    </Table>
+    <Paragraph FontSize="20" FontWeight="Bold" Margin="12">
+      <Span><![CDATA[🡺 Enabling multi-processor compilation]]></Span>
+    </Paragraph>
+    <Table CellSpacing="0" BorderBrush="Gray" BorderThickness="0.5">
+      <Table.Columns>
+        <TableColumn />
+        <TableColumn />
+      </Table.Columns>
+      <TableRowGroup>
+        <TableRow Background="Orange">
+          <TableCell ColumnSpan="2" BorderThickness="0.5" BorderBrush="Gray">
+            <Paragraph Margin="10,5" FontWeight="Bold">
+              <Span><![CDATA[C:\Users\cycro\OneDrive\Documents\Programming\XScriptCompiler\XScriptStudio\XScriptStudio.vcxproj]]></Span>
+            </Paragraph>
+          </TableCell>
+        </TableRow>
+        <TableRow>
+          <TableCell ColumnSpan="2" Background="WhiteSmoke" BorderBrush="Gray" BorderThickness="0.5" />
+        </TableRow>
+        <TableRow>
+          <TableCell BorderThickness="0, 0, 0.5, 0" BorderBrush="Gray">
+            <Paragraph FontFamily="Consolas" Margin="4, 0" />
+          </TableCell>
+          <TableCell BorderThickness="0, 0, 0.5, 0" BorderBrush="Gray">
+            <Paragraph FontFamily="Consolas" Margin="4, 0">
+              <Span Background="LightGreen"><![CDATA[      <MultiProcessorCompilation>true</MultiProcessorCompilation>]]></Span>
+            </Paragraph>
+          </TableCell>
+        </TableRow>
+        <TableRow>
+          <TableCell ColumnSpan="2" Background="WhiteSmoke" BorderBrush="Gray" BorderThickness="0.5" />
+        </TableRow>
+        <TableRow>
+          <TableCell BorderThickness="0, 0, 0.5, 0" BorderBrush="Gray">
+            <Paragraph FontFamily="Consolas" Margin="4, 0" />
+          </TableCell>
+          <TableCell BorderThickness="0, 0, 0.5, 0" BorderBrush="Gray">
+            <Paragraph FontFamily="Consolas" Margin="4, 0">
+              <Span Background="LightGreen"><![CDATA[      <MultiProcessorCompilation>true</MultiProcessorCompilation>]]></Span>
+            </Paragraph>
+          </TableCell>
+        </TableRow>
+      </TableRowGroup>
+    </Table>
+    <Paragraph FontSize="20" FontWeight="Bold" Margin="12">
+      <Span><![CDATA[🡺 Project format version]]></Span>
+    </Paragraph>
+    <Table CellSpacing="0" BorderBrush="Gray" BorderThickness="0.5">
+      <Table.Columns>
+        <TableColumn />
+        <TableColumn />
+      </Table.Columns>
+      <TableRowGroup>
+        <TableRow Background="Orange">
+          <TableCell ColumnSpan="2" BorderThickness="0.5" BorderBrush="Gray">
+            <Paragraph Margin="10,5" FontWeight="Bold">
+              <Span><![CDATA[C:\Users\cycro\OneDrive\Documents\Programming\XScriptCompiler\XScriptStudio\XScriptStudio.vcxproj]]></Span>
+            </Paragraph>
+          </TableCell>
+        </TableRow>
+        <TableRow>
+          <TableCell ColumnSpan="2" Background="WhiteSmoke" BorderBrush="Gray" BorderThickness="0.5" />
+        </TableRow>
+        <TableRow>
+          <TableCell BorderThickness="0, 0, 0.5, 0" BorderBrush="Gray">
+            <Paragraph FontFamily="Consolas" Margin="4, 0" />
+          </TableCell>
+          <TableCell BorderThickness="0, 0, 0.5, 0" BorderBrush="Gray">
+            <Paragraph FontFamily="Consolas" Margin="4, 0">
+              <Span Background="LightGreen"><![CDATA[    <Keyword>QtVS_v304</Keyword>]]></Span>
+            </Paragraph>
+          </TableCell>
+        </TableRow>
+      </TableRowGroup>
+    </Table>
+    <Paragraph FontSize="20" FontWeight="Bold" Margin="12">
+      <Span><![CDATA[🡺 Fallback for QTMSBUILD environment variable]]></Span>
+    </Paragraph>
+    <Table CellSpacing="0" BorderBrush="Gray" BorderThickness="0.5">
+      <Table.Columns>
+        <TableColumn />
+        <TableColumn />
+      </Table.Columns>
+      <TableRowGroup>
+        <TableRow Background="Orange">
+          <TableCell ColumnSpan="2" BorderThickness="0.5" BorderBrush="Gray">
+            <Paragraph Margin="10,5" FontWeight="Bold">
+              <Span><![CDATA[C:\Users\cycro\OneDrive\Documents\Programming\XScriptCompiler\XScriptStudio\XScriptStudio.vcxproj]]></Span>
+            </Paragraph>
+          </TableCell>
+        </TableRow>
+        <TableRow>
+          <TableCell ColumnSpan="2" Background="WhiteSmoke" BorderBrush="Gray" BorderThickness="0.5" />
+        </TableRow>
+        <TableRow>
+          <TableCell BorderThickness="0, 0, 0.5, 0" BorderBrush="Gray">
+            <Paragraph FontFamily="Consolas" Margin="4, 0" />
+          </TableCell>
+          <TableCell BorderThickness="0, 0, 0.5, 0" BorderBrush="Gray">
+            <Paragraph FontFamily="Consolas" Margin="4, 0">
+              <Span Background="LightGreen"><![CDATA[    <QtMsBuild Condition="'$(QtMsBuild)'=='' OR !Exists('$(QtMsBuild)\qt.targets')">$(MSBuildProjectDirectory)\QtMsBuild</QtMsBuild>]]></Span>
+            </Paragraph>
+          </TableCell>
+        </TableRow>
+      </TableRowGroup>
+    </Table>
+    <Paragraph FontSize="20" FontWeight="Bold" Margin="12">
+      <Span><![CDATA[🡺 Default Qt properties]]></Span>
+    </Paragraph>
+    <Table CellSpacing="0" BorderBrush="Gray" BorderThickness="0.5">
+      <Table.Columns>
+        <TableColumn />
+        <TableColumn />
+      </Table.Columns>
+      <TableRowGroup>
+        <TableRow Background="Orange">
+          <TableCell ColumnSpan="2" BorderThickness="0.5" BorderBrush="Gray">
+            <Paragraph Margin="10,5" FontWeight="Bold">
+              <Span><![CDATA[C:\Users\cycro\OneDrive\Documents\Programming\XScriptCompiler\XScriptStudio\XScriptStudio.vcxproj]]></Span>
+            </Paragraph>
+          </TableCell>
+        </TableRow>
+        <TableRow>
+          <TableCell ColumnSpan="2" Background="WhiteSmoke" BorderBrush="Gray" BorderThickness="0.5" />
+        </TableRow>
+        <TableRow>
+          <TableCell BorderThickness="0, 0, 0.5, 0" BorderBrush="Gray">
+            <Paragraph FontFamily="Consolas" Margin="4, 0" />
+          </TableCell>
+          <TableCell BorderThickness="0, 0, 0.5, 0" BorderBrush="Gray">
+            <Paragraph FontFamily="Consolas" Margin="4, 0">
+              <Span Background="LightGreen"><![CDATA[  <Import Project="$(QtMsBuild)\qt_defaults.props" Condition="Exists('$(QtMsBuild)\qt_defaults.props')" />]]></Span>
+            </Paragraph>
+          </TableCell>
+        </TableRow>
+      </TableRowGroup>
+    </Table>
+    <Paragraph FontSize="20" FontWeight="Bold" Margin="12">
+      <Span><![CDATA[🡺 Qt build settings]]></Span>
+    </Paragraph>
+    <Table CellSpacing="0" BorderBrush="Gray" BorderThickness="0.5">
+      <Table.Columns>
+        <TableColumn />
+        <TableColumn />
+      </Table.Columns>
+      <TableRowGroup>
+        <TableRow Background="Orange">
+          <TableCell ColumnSpan="2" BorderThickness="0.5" BorderBrush="Gray">
+            <Paragraph Margin="10,5" FontWeight="Bold">
+              <Span><![CDATA[C:\Users\cycro\OneDrive\Documents\Programming\XScriptCompiler\XScriptStudio\XScriptStudio.vcxproj]]></Span>
+            </Paragraph>
+          </TableCell>
+        </TableRow>
+        <TableRow>
+          <TableCell ColumnSpan="2" Background="WhiteSmoke" BorderBrush="Gray" BorderThickness="0.5" />
+        </TableRow>
+        <TableRow>
+          <TableCell BorderThickness="0, 0, 0.5, 0" BorderBrush="Gray">
+            <Paragraph FontFamily="Consolas" Margin="4, 0" />
+          </TableCell>
+          <TableCell BorderThickness="0, 0, 0.5, 0" BorderBrush="Gray">
+            <Paragraph FontFamily="Consolas" Margin="4, 0">
+              <Span Background="LightGreen"><![CDATA[  <PropertyGroup Label="QtSettings" Condition="'$(Configuration)|$(Platform)'=='Debug|x64'" />]]></Span>
+            </Paragraph>
+          </TableCell>
+        </TableRow>
+        <TableRow>
+          <TableCell BorderThickness="0, 0, 0.5, 0" BorderBrush="Gray">
+            <Paragraph FontFamily="Consolas" Margin="4, 0" />
+          </TableCell>
+          <TableCell BorderThickness="0, 0, 0.5, 0" BorderBrush="Gray">
+            <Paragraph FontFamily="Consolas" Margin="4, 0">
+              <Span Background="LightGreen"><![CDATA[  <PropertyGroup Label="QtSettings" Condition="'$(Configuration)|$(Platform)'=='Release|x64'" />]]></Span>
+            </Paragraph>
+          </TableCell>
+        </TableRow>
+      </TableRowGroup>
+    </Table>
+    <Paragraph FontSize="20" FontWeight="Bold" Margin="12">
+      <Span><![CDATA[🡺 Warn if Qt/MSBuild is not found]]></Span>
+    </Paragraph>
+    <Table CellSpacing="0" BorderBrush="Gray" BorderThickness="0.5">
+      <Table.Columns>
+        <TableColumn />
+        <TableColumn />
+      </Table.Columns>
+      <TableRowGroup>
+        <TableRow Background="Orange">
+          <TableCell ColumnSpan="2" BorderThickness="0.5" BorderBrush="Gray">
+            <Paragraph Margin="10,5" FontWeight="Bold">
+              <Span><![CDATA[C:\Users\cycro\OneDrive\Documents\Programming\XScriptCompiler\XScriptStudio\XScriptStudio.vcxproj]]></Span>
+            </Paragraph>
+          </TableCell>
+        </TableRow>
+        <TableRow>
+          <TableCell ColumnSpan="2" Background="WhiteSmoke" BorderBrush="Gray" BorderThickness="0.5" />
+        </TableRow>
+        <TableRow>
+          <TableCell BorderThickness="0, 0, 0.5, 0" BorderBrush="Gray">
+            <Paragraph FontFamily="Consolas" Margin="4, 0" />
+          </TableCell>
+          <TableCell BorderThickness="0, 0, 0.5, 0" BorderBrush="Gray">
+            <Paragraph FontFamily="Consolas" Margin="4, 0">
+              <Span Background="LightGreen"><![CDATA[  <Target Name="QtMsBuildNotFound" BeforeTargets="CustomBuild;ClCompile" Condition="!Exists('$(QtMsBuild)\qt.targets') OR !Exists('$(QtMsBuild)\Qt.props')">]]></Span>
+            </Paragraph>
+          </TableCell>
+        </TableRow>
+        <TableRow>
+          <TableCell BorderThickness="0, 0, 0.5, 0" BorderBrush="Gray">
+            <Paragraph FontFamily="Consolas" Margin="4, 0" />
+          </TableCell>
+          <TableCell BorderThickness="0, 0, 0.5, 0" BorderBrush="Gray">
+            <Paragraph FontFamily="Consolas" Margin="4, 0">
+              <Span Background="LightGreen"><![CDATA[    <Message Importance="High" Text="QtMsBuild: could not locate qt.targets, qt.props; project may not build correctly." />]]></Span>
+            </Paragraph>
+          </TableCell>
+        </TableRow>
+        <TableRow>
+          <TableCell BorderThickness="0, 0, 0.5, 0" BorderBrush="Gray">
+            <Paragraph FontFamily="Consolas" Margin="4, 0" />
+          </TableCell>
+          <TableCell BorderThickness="0, 0, 0.5, 0" BorderBrush="Gray">
+            <Paragraph FontFamily="Consolas" Margin="4, 0">
+              <Span Background="LightGreen"><![CDATA[  </Target>]]></Span>
+            </Paragraph>
+          </TableCell>
+        </TableRow>
+      </TableRowGroup>
+    </Table>
+    <Paragraph FontSize="20" FontWeight="Bold" Margin="12">
+      <Span><![CDATA[🡺 Qt property sheet]]></Span>
+    </Paragraph>
+    <Table CellSpacing="0" BorderBrush="Gray" BorderThickness="0.5">
+      <Table.Columns>
+        <TableColumn />
+        <TableColumn />
+      </Table.Columns>
+      <TableRowGroup>
+        <TableRow Background="Orange">
+          <TableCell ColumnSpan="2" BorderThickness="0.5" BorderBrush="Gray">
+            <Paragraph Margin="10,5" FontWeight="Bold">
+              <Span><![CDATA[C:\Users\cycro\OneDrive\Documents\Programming\XScriptCompiler\XScriptStudio\XScriptStudio.vcxproj]]></Span>
+            </Paragraph>
+          </TableCell>
+        </TableRow>
+        <TableRow>
+          <TableCell ColumnSpan="2" Background="WhiteSmoke" BorderBrush="Gray" BorderThickness="0.5" />
+        </TableRow>
+        <TableRow>
+          <TableCell BorderThickness="0, 0, 0.5, 0" BorderBrush="Gray">
+            <Paragraph FontFamily="Consolas" Margin="4, 0" />
+          </TableCell>
+          <TableCell BorderThickness="0, 0, 0.5, 0" BorderBrush="Gray">
+            <Paragraph FontFamily="Consolas" Margin="4, 0">
+              <Span Background="LightGreen"><![CDATA[    <Import Project="$(QtMsBuild)\Qt.props" />]]></Span>
+            </Paragraph>
+          </TableCell>
+        </TableRow>
+      </TableRowGroup>
+    </Table>
+    <Paragraph FontSize="20" FontWeight="Bold" Margin="12">
+      <Span><![CDATA[🡺 Relocate uncategorized property sheets]]></Span>
+    </Paragraph>
+    <Table CellSpacing="0" BorderBrush="Gray" BorderThickness="0.5">
+      <Table.Columns>
+        <TableColumn />
+        <TableColumn />
+      </Table.Columns>
+      <TableRowGroup>
+        <TableRow Background="Orange">
+          <TableCell ColumnSpan="2" BorderThickness="0.5" BorderBrush="Gray">
+            <Paragraph Margin="10,5" FontWeight="Bold">
+              <Span><![CDATA[C:\Users\cycro\OneDrive\Documents\Programming\XScriptCompiler\XScriptStudio\XScriptStudio.vcxproj]]></Span>
+            </Paragraph>
+          </TableCell>
+        </TableRow>
+        <TableRow>
+          <TableCell ColumnSpan="2" Background="WhiteSmoke" BorderBrush="Gray" BorderThickness="0.5" />
+        </TableRow>
+        <TableRow>
+          <TableCell BorderThickness="0, 0, 0.5, 0" BorderBrush="Gray">
+            <Paragraph FontFamily="Consolas" Margin="4, 0" />
+          </TableCell>
+          <TableCell BorderThickness="0, 0, 0.5, 0" BorderBrush="Gray">
+            <Paragraph FontFamily="Consolas" Margin="4, 0">
+              <Span Background="LightGreen"><![CDATA[  <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">]]></Span>
+            </Paragraph>
+          </TableCell>
+        </TableRow>
+        <TableRow>
+          <TableCell BorderThickness="0, 0, 0.5, 0" BorderBrush="Gray">
+            <Paragraph FontFamily="Consolas" Margin="4, 0" />
+          </TableCell>
+          <TableCell BorderThickness="0, 0, 0.5, 0" BorderBrush="Gray">
+            <Paragraph FontFamily="Consolas" Margin="4, 0">
+              <Span Background="LightGreen"><![CDATA[    <LinkIncremental>true</LinkIncremental>]]></Span>
+            </Paragraph>
+          </TableCell>
+        </TableRow>
+        <TableRow>
+          <TableCell BorderThickness="0, 0, 0.5, 0" BorderBrush="Gray">
+            <Paragraph FontFamily="Consolas" Margin="4, 0" />
+          </TableCell>
+          <TableCell BorderThickness="0, 0, 0.5, 0" BorderBrush="Gray">
+            <Paragraph FontFamily="Consolas" Margin="4, 0">
+              <Span Background="LightGreen"><![CDATA[  </PropertyGroup>]]></Span>
+            </Paragraph>
+          </TableCell>
+        </TableRow>
+        <TableRow>
+          <TableCell BorderThickness="0, 0, 0.5, 0" BorderBrush="Gray">
+            <Paragraph FontFamily="Consolas" Margin="4, 0" />
+          </TableCell>
+          <TableCell BorderThickness="0, 0, 0.5, 0" BorderBrush="Gray">
+            <Paragraph FontFamily="Consolas" Margin="4, 0">
+              <Span Background="LightGreen"><![CDATA[  <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Release|x64'">]]></Span>
+            </Paragraph>
+          </TableCell>
+        </TableRow>
+        <TableRow>
+          <TableCell BorderThickness="0, 0, 0.5, 0" BorderBrush="Gray">
+            <Paragraph FontFamily="Consolas" Margin="4, 0" />
+          </TableCell>
+          <TableCell BorderThickness="0, 0, 0.5, 0" BorderBrush="Gray">
+            <Paragraph FontFamily="Consolas" Margin="4, 0">
+              <Span Background="LightGreen"><![CDATA[    <LinkIncremental>false</LinkIncremental>]]></Span>
+            </Paragraph>
+          </TableCell>
+        </TableRow>
+        <TableRow>
+          <TableCell BorderThickness="0, 0, 0.5, 0" BorderBrush="Gray">
+            <Paragraph FontFamily="Consolas" Margin="4, 0" />
+          </TableCell>
+          <TableCell BorderThickness="0, 0, 0.5, 0" BorderBrush="Gray">
+            <Paragraph FontFamily="Consolas" Margin="4, 0">
+              <Span Background="LightGreen"><![CDATA[  </PropertyGroup>]]></Span>
+            </Paragraph>
+          </TableCell>
+        </TableRow>
+        <TableRow>
+          <TableCell ColumnSpan="2" Background="WhiteSmoke" BorderBrush="Gray" BorderThickness="0.5" />
+        </TableRow>
+        <TableRow>
+          <TableCell BorderThickness="0, 0, 0.5, 0" BorderBrush="Gray">
+            <Paragraph FontFamily="Consolas" Margin="4, 0">
+              <Span Background="LightCoral"><![CDATA[  <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">]]></Span>
+            </Paragraph>
+          </TableCell>
+          <TableCell BorderThickness="0, 0, 0.5, 0" BorderBrush="Gray">
+            <Paragraph FontFamily="Consolas" Margin="4, 0" />
+          </TableCell>
+        </TableRow>
+        <TableRow>
+          <TableCell BorderThickness="0, 0, 0.5, 0" BorderBrush="Gray">
+            <Paragraph FontFamily="Consolas" Margin="4, 0">
+              <Span Background="LightCoral"><![CDATA[    <LinkIncremental>true</LinkIncremental>]]></Span>
+            </Paragraph>
+          </TableCell>
+          <TableCell BorderThickness="0, 0, 0.5, 0" BorderBrush="Gray">
+            <Paragraph FontFamily="Consolas" Margin="4, 0" />
+          </TableCell>
+        </TableRow>
+        <TableRow>
+          <TableCell BorderThickness="0, 0, 0.5, 0" BorderBrush="Gray">
+            <Paragraph FontFamily="Consolas" Margin="4, 0">
+              <Span Background="LightCoral"><![CDATA[  </PropertyGroup>]]></Span>
+            </Paragraph>
+          </TableCell>
+          <TableCell BorderThickness="0, 0, 0.5, 0" BorderBrush="Gray">
+            <Paragraph FontFamily="Consolas" Margin="4, 0" />
+          </TableCell>
+        </TableRow>
+        <TableRow>
+          <TableCell BorderThickness="0, 0, 0.5, 0" BorderBrush="Gray">
+            <Paragraph FontFamily="Consolas" Margin="4, 0">
+              <Span Background="LightCoral"><![CDATA[  <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Release|x64'">]]></Span>
+            </Paragraph>
+          </TableCell>
+          <TableCell BorderThickness="0, 0, 0.5, 0" BorderBrush="Gray">
+            <Paragraph FontFamily="Consolas" Margin="4, 0" />
+          </TableCell>
+        </TableRow>
+        <TableRow>
+          <TableCell BorderThickness="0, 0, 0.5, 0" BorderBrush="Gray">
+            <Paragraph FontFamily="Consolas" Margin="4, 0">
+              <Span Background="LightCoral"><![CDATA[    <LinkIncremental>false</LinkIncremental>]]></Span>
+            </Paragraph>
+          </TableCell>
+          <TableCell BorderThickness="0, 0, 0.5, 0" BorderBrush="Gray">
+            <Paragraph FontFamily="Consolas" Margin="4, 0" />
+          </TableCell>
+        </TableRow>
+        <TableRow>
+          <TableCell BorderThickness="0, 0, 0.5, 0" BorderBrush="Gray">
+            <Paragraph FontFamily="Consolas" Margin="4, 0">
+              <Span Background="LightCoral"><![CDATA[  </PropertyGroup>]]></Span>
+            </Paragraph>
+          </TableCell>
+          <TableCell BorderThickness="0, 0, 0.5, 0" BorderBrush="Gray">
+            <Paragraph FontFamily="Consolas" Margin="4, 0" />
+          </TableCell>
+        </TableRow>
+      </TableRowGroup>
+    </Table>
+    <Paragraph FontSize="20" FontWeight="Bold" Margin="12">
+      <Span><![CDATA[🡺 Qt targets]]></Span>
+    </Paragraph>
+    <Table CellSpacing="0" BorderBrush="Gray" BorderThickness="0.5">
+      <Table.Columns>
+        <TableColumn />
+        <TableColumn />
+      </Table.Columns>
+      <TableRowGroup>
+        <TableRow Background="Orange">
+          <TableCell ColumnSpan="2" BorderThickness="0.5" BorderBrush="Gray">
+            <Paragraph Margin="10,5" FontWeight="Bold">
+              <Span><![CDATA[C:\Users\cycro\OneDrive\Documents\Programming\XScriptCompiler\XScriptStudio\XScriptStudio.vcxproj]]></Span>
+            </Paragraph>
+          </TableCell>
+        </TableRow>
+        <TableRow>
+          <TableCell ColumnSpan="2" Background="WhiteSmoke" BorderBrush="Gray" BorderThickness="0.5" />
+        </TableRow>
+        <TableRow>
+          <TableCell BorderThickness="0, 0, 0.5, 0" BorderBrush="Gray">
+            <Paragraph FontFamily="Consolas" Margin="4, 0" />
+          </TableCell>
+          <TableCell BorderThickness="0, 0, 0.5, 0" BorderBrush="Gray">
+            <Paragraph FontFamily="Consolas" Margin="4, 0">
+              <Span Background="LightGreen"><![CDATA[  <Import Project="$(QtMsBuild)\qt.targets" Condition="Exists('$(QtMsBuild)\qt.targets')" />]]></Span>
+            </Paragraph>
+          </TableCell>
+        </TableRow>
+      </TableRowGroup>
+    </Table>
+  </Section>
+  <Section>
+    <Paragraph />
+  </Section>
+</FlowDocument>
+<!--Z9iotyNGTuGpeyqzgmlTpSJ+XmrFMv719T7nAS6JKhs=-->

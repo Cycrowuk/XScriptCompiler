@@ -1,0 +1,7 @@
+<RCC>
+  <qresource prefix="/">
+    <file alias="xs-64.png">xs-64.png</file>
+    <file alias="xs-512.png">xs-512.png</file>
+    <file alias="guide.md">guide.md</file>
+  </qresource>
+</RCC>
