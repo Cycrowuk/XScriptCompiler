@@ -226,6 +226,8 @@ BuildSettings BuildPage::settings() const
 	s.scanScripts = _scan->isChecked();
 	for (int i = 0; i < _scanDirs->count(); i++) s.scanDirs << _scanDirs->item(i)->text();
 	s.verbose = _verbose->isChecked();
+	s.projectScanDirs = _implicitDirs;
+	s.excludeFiles = _implicitExcludes;
 	return s;
 }
 
@@ -242,6 +244,19 @@ void BuildPage::setSettings(const BuildSettings& s)
 	_verbose->setChecked(s.verbose);
 	_loading = false;
 	onChanged();
+}
+
+void BuildPage::setImplicit(const QStringList& scanDirs, const QStringList& excludes)
+{
+	_implicitDirs = scanDirs;
+	_implicitExcludes = excludes;
+	QString t = tr("With a game directory, its scripts folder is scanned automatically.");
+	if (!scanDirs.isEmpty() || !excludes.isEmpty())
+		t += tr("\nProject: %n script folder(s) are scanned too, skipping %1 library file(s).", "", scanDirs.size()).arg(excludes.size());
+	_hint->setText(t);
+	_loading = true;
+	onChanged();
+	_loading = false;   // refresh the command line preview
 }
 
 bool BuildPage::openProfile(const QString& file)

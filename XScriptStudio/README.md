@@ -66,3 +66,15 @@ CLI: `XScriptStudio --xml file.xml [--select Functions/Function[3]] [--search te
 
 A browsable, cross-linked reference: the language guide (the compiler README, bundled as `resources/guide.md` - replace that file to update it) plus the command reference generated from the loaded data file (commands by category, constant groups with links from command arguments, properties, scripts, data types, parameter types, wares, macros). Back/forward, and search across the guide, commands, constants and properties.
 CLI: `XScriptStudio --docs xs:cmd/1028 [--search text] [--grab shot.png]` (also `xs:page/overview`, `xs:guide/3`, `xs:cat/<id>`).
+
+## Projects
+
+`Project > New project...` creates a `.xsproj` file (JSON) in the mod's folder; open it again later (the last project reopens on start).
+
+- **General**: mod name, author, version, website, description.
+- **Data**: either build the data file from the game XML (game XML, output, game directory, mod and extra working folders are set in the Build Data window; **Build now** runs it), or use an existing `.dat`.
+- **Scripts & libraries**: script folders (default: the project folder, searched recursively), library folders and individual library files. Library files are only `#include`d by other scripts: they are ignored when the data file scans scripts (`--exclude` on the command line). In the script list you can right-click scripts to mark or unmark them as libraries.
+- Paths inside the project folder are stored relative, so the folder can be moved or shared.
+
+Build Data, View Data and the XML Editor share one "Data Tools" window with a side bar (a single Tools menu / toolbar entry, Ctrl+1); the Documentation has its own window (F1). They follow the project: its game XML in the editor, its data file in the viewer and documentation. Without a project they work as before.
+CLI: `XScriptStudio project.xsproj [--grab shot.png] [--tab 0|1|2]`.

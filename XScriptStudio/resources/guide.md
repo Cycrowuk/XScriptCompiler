@@ -104,6 +104,7 @@ XScriptCompiler.exe --builddata x3fl.xml --out default_data.dat
 | `--gamedir <dir>` | Path to the game installation directory. When supplied, game data files (text files, ware type lists) are read directly from the game's `cat`/`dat` archives via the VirtualFileSystem — no manual `Data\` layout required. Use `--gamemod` to additionally layer a mod's `cat`/`dat` on top. Relative paths are resolved to absolute automatically. |
 | `--gamemod <name>` | Name of a mod `cat`/`dat` file (without extension) to load on top of the base game archives when `--gamedir` is set. Allows the compiler to read files overridden or added by a mod (e.g. `--gamemod MyMod` loads `MyMod.cat`/`MyMod.dat` from the game directory). |
 | `--scan_scripts` | After building the data file, scan all `.xs` files in the working directory (and any `--working` directories) to register user-defined function argument and return types in the output `.dat`. |
+| `--exclude <file>` | Skip this script file (or a whole folder, when the name ends in `/` or `\`) while scanning with `--scan_scripts`. Use it for library files that are only `#include`d by other scripts. May be specified multiple times. |
 | `--working <dir>` | Additional directory to include when scanning `.xs` files with `--scan_scripts`. May be specified multiple times for multiple directories. |
 | `--verbose` | Print detailed progress during the build: files read, section counts, and command text statistics. |
 

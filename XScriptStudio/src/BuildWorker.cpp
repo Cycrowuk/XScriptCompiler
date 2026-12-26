@@ -9,7 +9,9 @@ void BuildWorker::run(const BuildSettings& s)
 	req.gameDir = s.gameDir.trimmed().toStdWString();   // may end in the addon folder; the library works it out
 	req.gameMod = s.gameDir.trimmed().isEmpty() ? std::wstring() : s.gameMod.trimmed().toStdWString();
 	req.scanScripts = s.scanScripts;
+	for (const QString& d : s.projectScanDirs) req.scanDirs.push_back(d.toStdWString());
 	for (const QString& d : s.scanDirs) req.scanDirs.push_back(d.toStdWString());
+	for (const QString& e : s.excludeFiles) req.excludes.push_back(e.toStdWString());
 	req.verbose = s.verbose;
 
 	bool ok = bridge::runBuild(req, [this](const std::wstring& line) {

@@ -125,6 +125,7 @@
     <ClCompile Include="src\BuildSettings.cpp" />
     <ClCompile Include="src\BuildWorker.cpp" />
     <ClCompile Include="src\ViewPage.cpp" />
+    <ClCompile Include="src\Project.cpp" />
     <ClCompile Include="src\DocsPage.cpp" />
     <ClCompile Include="src\XmlModel.cpp" />
     <ClCompile Include="src\XmlEditorPage.cpp" />
@@ -141,6 +142,7 @@
     <ClInclude Include="src\BuildSettings.h" />
     <ClInclude Include="src\LibBridge.h" />
     <ClInclude Include="src\XmlModel.h" />
+    <ClInclude Include="src\Project.h" />
   </ItemGroup>
   <ItemGroup>
     <CustomBuild Include="src\MainWindow.h">

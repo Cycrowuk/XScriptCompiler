@@ -12,6 +12,9 @@ struct BuildSettings
 	bool scanScripts = false;
 	QStringList scanDirs;     // --working directories
 	bool verbose = false;
+	// set by a project (not saved in .xsbuild profiles): folders holding the project's scripts, and library files that must not be scanned
+	QStringList projectScanDirs;
+	QStringList excludeFiles;
 
 	bool isValid(QString* why = nullptr) const;
 

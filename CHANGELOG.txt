@@ -130,3 +130,6 @@ v1.2.0
 	Added multiple files for --compile / --decompile: the option can be repeated and accepts wildcards (--compile src/*.xs, expanded by the compiler so it works in Windows cmd). Only one command type per run; --out is only allowed with a single file (use --outdir); a failing file does not stop the others, a summary is printed and the exit code is 1 if any failed
 	Inline arrays and tables can be passed directly as function/method/macro arguments, e.g. addEquipmentPack(ID, [ SS_WARE_X: 1 ]) or foreach($v, { 1, 2 }): built into shared generated variables ($VarGen.Array.N, $VarGen.Nested.N) before the statement (not allowed in while conditions or else if)
 	Errors and warnings on a line rewritten by the compiler (inline arrays/tables, switch, T()) now show the line as written in the source instead of the expanded code; an inline array/table argument not followed by ',' or ')' is reported as an inline array error
+
+Unreleased
+	Added --exclude <file|folder/> to skip library scripts when scanning with --scan_scripts

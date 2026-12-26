@@ -21,6 +21,8 @@ public:
 
 	BuildSettings settings() const;
 	void setSettings(const BuildSettings& s);
+	// project-supplied extras that are not shown in the form: folders with the project's scripts, library files to skip
+	void setImplicit(const QStringList& scanDirs, const QStringList& excludes);
 	bool isBuilding() const { return _building; }
 	bool lastBuildOk() const { return _lastOk; }
 	void showSummaryTab();
@@ -73,6 +75,7 @@ private:
 
 	QThread* _thread = nullptr;
 	BuildWorker* _worker = nullptr;
+	QStringList _implicitDirs, _implicitExcludes;
 	bool _building = false;
 	bool _loading = false;
 	bool _lastOk = false;

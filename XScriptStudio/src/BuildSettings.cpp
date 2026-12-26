@@ -34,7 +34,9 @@ QString BuildSettings::commandLine() const
 	if (scanScripts)
 	{
 		a << "--scan_scripts";
+		for (const QString& d : projectScanDirs) a << "--working" << quoted(d);
 		for (const QString& d : scanDirs) a << "--working" << quoted(d);
+		for (const QString& e : excludeFiles) a << "--exclude" << quoted(e);
 	}
 	if (verbose) a << "--verbose";
 	return a.join(' ');

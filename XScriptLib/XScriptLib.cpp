@@ -2,6 +2,7 @@
 //
 
 #include "pch.h"
+#include <cwctype>
 #include "linux_wfile.h"
 #include "framework.h"
 #include "XScriptLib.h"
@@ -1274,6 +1275,44 @@ static bool _parseXmlArguments(const std::wstring& path, CScriptData::ScriptDef&
 	return true;
 }
 
+// ── scan exclusions (library scripts) ────────────────────────────────────────
+static std::vector<std::wstring> g_scanExcludes;
+
+static std::wstring _normScanPath(const std::wstring& p)
+{
+	std::wstring r;
+	for (wchar_t ch : p)
+		r += (ch == L'\\') ? L'/' : static_cast<wchar_t>(towlower(ch));
+	while (r.size() > 2 && r.compare(0, 2, L"./") == 0) r.erase(0, 2);
+	return r;
+}
+
+void setScanExcludes(const std::vector<std::wstring>& files)
+{
+	g_scanExcludes.clear();
+	for (const auto& f : files)
+		if (!f.empty()) g_scanExcludes.push_back(_normScanPath(f));
+}
+
+static bool _isScanExcluded(const std::wstring& path)
+{
+	if (g_scanExcludes.empty()) return false;
+	const std::wstring p = _normScanPath(path);
+	for (const auto& e : g_scanExcludes)
+	{
+		if (e.back() == L'/')
+		{
+			// whole folder: the path contains it as a complete folder name
+			size_t pos = p.find(e);
+			if (pos != std::wstring::npos && (pos == 0 || p[pos - 1] == L'/')) return true;
+			continue;
+		}
+		if (p == e) return true;
+		if (p.size() > e.size() && p.compare(p.size() - e.size(), e.size(), e) == 0 && (e[0] == L'/' || p[p.size() - e.size() - 1] == L'/')) return true;
+	}
+	return false;
+}
+
 bool scanScriptFiles(const std::wstring& workingDir, const std::wstring& output)
 {
 	if (!g_scriptData)
@@ -1297,6 +1336,7 @@ bool scanScriptFiles(const std::wstring& workingDir, const std::wstring& output)
 			do
 			{
 				std::wstring fname(fd.name);
+				if (_isScanExcluded(dir + fname)) continue;
 				// Strip .xs extension to get the base script name
 				std::wstring baseName = fname.substr(0, fname.size() - 3);
 				xsNames.insert(baseName);
@@ -1377,6 +1417,7 @@ bool scanScriptFiles(const std::vector<std::wstring>& dirs, const std::wstring& 
 				do
 				{
 					std::wstring fname(fd.name);
+					if (_isScanExcluded(dir + fname)) continue;
 					std::wstring baseName = fname.substr(0, fname.size() - 3);
 					xsNames.insert(baseName);
 

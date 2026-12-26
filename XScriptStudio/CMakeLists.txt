@@ -32,6 +32,7 @@ set(STUDIO_SOURCES
   src/BuildSettings.cpp
   src/BuildWorker.cpp
   src/ViewPage.cpp
+  src/Project.cpp
   src/DocsPage.cpp
   src/XmlModel.cpp
   src/XmlEditorPage.cpp

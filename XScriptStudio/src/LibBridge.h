@@ -18,6 +18,7 @@ namespace bridge
 		std::wstring gameMod;                 // optional: mod folder inside it (--gamemod)
 		bool scanScripts = false;             // --scan_scripts
 		std::vector<std::wstring> scanDirs;   // --working (several allowed)
+		std::vector<std::wstring> excludes;   // --exclude: script files (library scripts) not to scan
 		bool verbose = false;                 // --verbose
 	};
 

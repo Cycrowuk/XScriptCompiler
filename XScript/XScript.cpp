@@ -181,6 +181,7 @@ int main(int argc, char *argv[])
     std::map<std::string, std::string> commands;
     std::vector<std::string> workingDirs; // collected separately — --working may appear multiple times
     std::vector<std::string> includeFiles; // collected separately — --include may appear multiple times
+    std::vector<std::string> excludeFiles; // collected separately — --exclude may appear multiple times (library scripts skipped by --scan_scripts)
     std::vector<std::string> dataFilters; // collected separately — --data: may appear multiple times
 
     std::vector<std::string> currentTokens; // the values of the current flag, one per command line argument
@@ -220,6 +221,12 @@ int main(int argc, char *argv[])
                     std::string val = currentRest.str();
                     if (!val.empty())
                         includeFiles.push_back(val);
+                }
+                else if (currentCmd == "exclude")
+                {
+                    std::string val = currentRest.str();
+                    if (!val.empty())
+                        excludeFiles.push_back(val);
                 }
                 else if (currentCmd.substr(0, 5) == "data:")
                 {
@@ -271,6 +278,12 @@ int main(int argc, char *argv[])
             if (!val.empty())
                 includeFiles.push_back(val);
         }
+        else if (currentCmd == "exclude")
+        {
+            std::string val = currentRest.str();
+            if (!val.empty())
+                excludeFiles.push_back(val);
+        }
         else if (currentCmd == "compile" || currentCmd == "decompile")
             flushInputs(currentCmd, currentRest.str(), currentTokens);
         else
@@ -311,6 +324,8 @@ int main(int argc, char *argv[])
         std::cout << "\t\t - Also scans gamedir/scripts automatically (current directory always included)" << std::endl;
         std::cout << "\t" << exe << " --builddata <game.xml> --out <data.dat> --scan_scripts --working <dir> [--working <dir2> ...]" << std::endl;
         std::cout << "\t\t - Also scans each specified directory (current directory always included with --scan_scripts)" << std::endl;
+        std::cout << "\t" << exe << " --builddata <game.xml> --out <data.dat> --scan_scripts --exclude <file.xs> [--exclude <file2.xs> ...]" << std::endl;
+        std::cout << "\t\t - Skips these script files (or whole folders, when the name ends in / or \\) while scanning, e.g. library files that are only #included" << std::endl;
         std::cout << "\t" << exe << " --builddata <game.xml> --out <data.dat> [--gamedir <path>] --verbose" << std::endl;
         std::cout << "\t\t - Prints verbose output: files used, section counts, commandText stats" << std::endl;
         std::cout << "\t" << exe << " --load_data <datafile> --compile <script.XScript> --out <out.xml> --include <lib.xs> [--include <lib2.xs> ...]" << std::endl;
@@ -659,6 +674,11 @@ int main(int argc, char *argv[])
                     gameDirScripts += "scripts";
                     scanDirs.push_back(std::wstring(gameDirScripts.begin(), gameDirScripts.end()));
                 }
+
+                std::vector<std::wstring> excludes;
+                for (const auto& e : excludeFiles)
+                    excludes.push_back(std::wstring(e.begin(), e.end()));
+                setScanExcludes(excludes);
 
                 std::wstring woutput(output.begin(), output.end());
 

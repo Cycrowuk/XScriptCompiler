@@ -167,9 +167,13 @@ bool runBuild(const BuildRequest& req, const LineSink& sink)
 				if (gs.back() != L'/' && gs.back() != L'\\') gs += L'/';
 				dirs.push_back(gs + L"scripts");   // same as the command line: <gamedir>/scripts is scanned too
 			}
+			setScanExcludes(req.excludes);
+			if (!req.excludes.empty()) sink(L"Skipping " + std::to_wstring(req.excludes.size()) + L" library file(s)");
 			sink(L"Scanning script files...");
 			for (const auto& d : dirs) sink(L"\t" + d);
-			if (!scanScriptFiles(dirs, req.output))
+			bool scanned = scanScriptFiles(dirs, req.output);
+			setScanExcludes(std::vector<std::wstring>());
+			if (!scanned)
 			{
 				sink(L"Warning: script scan failed or no scripts found.");
 			}

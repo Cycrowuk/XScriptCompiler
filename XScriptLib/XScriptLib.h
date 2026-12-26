@@ -66,6 +66,10 @@ bool scanScriptFiles(const std::wstring& workingDir, const std::wstring& output)
 // The .dat is re-saved once after all directories are scanned.
 bool scanScriptFiles(const std::vector<std::wstring>& dirs, const std::wstring& output);
 
+// Script files that scanScriptFiles must skip (library scripts that are only #included by other scripts).
+// A full path, or a path ending in the given name, matches; an entry ending in / or \ skips a whole folder. Pass an empty list to clear.
+void setScanExcludes(const std::vector<std::wstring>& files);
+
 bool exportUDL(const std::wstring& udlFile, const std::wstring& autoFile);
 bool exportUDL(const std::string& udlFile, const std::string& autoFile);
 

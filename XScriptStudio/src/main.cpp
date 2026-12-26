@@ -5,6 +5,8 @@
 #include <QCommandLineParser>
 #include <QPixmap>
 #include <QStyleFactory>
+#include <QFileInfo>
+#include <QSettings>
 #include <QTimer>
 #include "BuildPage.h"
 #include "ViewPage.h"
@@ -55,7 +57,7 @@ int main(int argc, char* argv[])
 	cli.setApplicationDescription("XScript Studio");
 	cli.addHelpOption();
 	cli.addVersionOption();
-	cli.addPositionalArgument("profile", "Build profile (.xsbuild) to open", "[profile]");
+	cli.addPositionalArgument("file", "Project (.xsproj) or build profile (.xsbuild) to open", "[file]");
 	QCommandLineOption optBuild("build", "Build the data file straight away (exit code 0 = built, 1 = failed) and quit when done");
 	QCommandLineOption optGrab("grab", "Save a screenshot of the window to <png> (used with --build)", "png");
 	cli.addOption(optBuild);
@@ -78,24 +80,41 @@ int main(int argc, char* argv[])
 
 	MainWindow w;
 	w.show();
-	if (!cli.positionalArguments().isEmpty() && !w.loadProfile(cli.positionalArguments().first()))
-		return 2;
+	const bool anyOption = cli.isSet(optBuild) || cli.isSet(optView) || cli.isSet(optXml) || cli.isSet(optDocs);
+	if (!cli.positionalArguments().isEmpty())
+	{
+		const QString arg = cli.positionalArguments().first();
+		bool ok = arg.endsWith(".xsproj", Qt::CaseInsensitive) ? w.openProjectFile(arg) : w.loadProfile(arg);
+		if (!ok) return 2;
+	}
+	else if (!anyOption)
+	{
+		// reopen the project that was open last time
+		const QString last = QSettings().value("project/last").toString();
+		if (!last.isEmpty() && QFileInfo::exists(last)) w.openProjectFile(last);
+	}
+	if (cli.isSet(optGrab) && !anyOption)
+	{
+		if (cli.isSet(optTab)) w.setProjectTab(cli.value(optTab).toInt());
+		QTimer::singleShot(400, &app, [&] { w.grab().save(cli.value(optGrab)); app.exit(0); });
+		return app.exec();
+	}
 
 	if (cli.isSet(optDocs))
 	{
-		w.showDocs();
+		w.showTool(MainWindow::DocsTool);
 		w.docsPage()->navigate(cli.value(optDocs));
 		if (cli.isSet(optSearch)) w.docsPage()->search(cli.value(optSearch));
 		if (cli.isSet(optGrab))
 		{
-			QTimer::singleShot(400, &app, [&] { w.grab().save(cli.value(optGrab)); app.exit(0); });
+			QTimer::singleShot(400, &app, [&] { w.toolWindow(MainWindow::DocsTool)->grab().save(cli.value(optGrab)); app.exit(0); });
 			return app.exec();
 		}
 	}
 	if (cli.isSet(optXml))
 	{
 		if (!w.xmlPage()->loadFile(cli.value(optXml))) return 1;
-		w.showXml();
+		w.showTool(MainWindow::XmlTool);
 		if (cli.isSet(optSelect)) w.xmlPage()->selectPath(cli.value(optSelect));
 		if (cli.isSet(optSearch)) w.xmlPage()->setSearch(cli.value(optSearch));
 		if (cli.isSet(optCheck))
@@ -104,26 +123,26 @@ int main(int argc, char* argv[])
 			QObject::connect(w.xmlPage(), &XmlEditorPage::statusMessage, &app, [&](const QString& t) {
 				if (!t.startsWith("XML check")) return;
 				rc = t.contains("passed") ? 0 : 1;
-				QTimer::singleShot(200, &app, [&] { if (cli.isSet(optGrab)) w.grab().save(cli.value(optGrab)); app.exit(rc); });
+				QTimer::singleShot(200, &app, [&] { if (cli.isSet(optGrab)) w.toolWindow(MainWindow::XmlTool)->grab().save(cli.value(optGrab)); app.exit(rc); });
 			});
 			QTimer::singleShot(0, w.xmlPage(), &XmlEditorPage::check);
 			return app.exec();
 		}
 		if (cli.isSet(optGrab))
 		{
-			QTimer::singleShot(300, &app, [&] { w.grab().save(cli.value(optGrab)); app.exit(0); });
+			QTimer::singleShot(300, &app, [&] { w.toolWindow(MainWindow::XmlTool)->grab().save(cli.value(optGrab)); app.exit(0); });
 			return app.exec();
 		}
 	}
 	if (cli.isSet(optView))
 	{
 		if (!w.viewPage()->loadFile(cli.value(optView))) return 1;
-		w.showView();
+		w.showTool(MainWindow::ViewTool);
 		if (cli.isSet(optTab)) w.viewPage()->setCurrentTab(cli.value(optTab));
 		if (cli.isSet(optSearch)) w.viewPage()->setSearch(cli.value(optSearch));
 		if (cli.isSet(optGrab))
 		{
-			QTimer::singleShot(300, &app, [&] { w.grab().save(cli.value(optGrab)); app.exit(0); });
+			QTimer::singleShot(300, &app, [&] { w.toolWindow(MainWindow::ViewTool)->grab().save(cli.value(optGrab)); app.exit(0); });
 			return app.exec();
 		}
 	}
@@ -135,10 +154,11 @@ int main(int argc, char* argv[])
 			result = w.buildPage()->lastBuildOk() ? 0 : 1;
 			QTimer::singleShot(200, &app, [&] {
 				if (cli.value(optTab) == "summary") w.buildPage()->showSummaryTab();
-				if (cli.isSet(optGrab)) w.grab().save(cli.value(optGrab));
+				if (cli.isSet(optGrab)) w.toolWindow(MainWindow::BuildTool)->grab().save(cli.value(optGrab));
 				app.exit(result);
 			});
 		});
+		w.showTool(MainWindow::BuildTool);
 		QTimer::singleShot(0, w.buildPage(), &BuildPage::startBuildNoPrompt);
 	}
 	return app.exec();
