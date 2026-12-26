@@ -78,7 +78,6 @@
 		<KeyWord name="CARRIERROLE" func="no"/>
 		<KeyWord name="COMMANDMENU" func="no"/>
 		<KeyWord name="COMMAND_ACTION" func="no"/>
-		<KeyWord name="COMMAND_ADVJUMP_AUTO" func="no"/>
 		<KeyWord name="COMMAND_AGENT_ACQUIREEQUIPMENT" func="no"/>
 		<KeyWord name="COMMAND_AGENT_ACQUIRESTATION" func="no"/>
 		<KeyWord name="COMMAND_AGENT_ASSIGN" func="no"/>
@@ -122,9 +121,6 @@
 		<KeyWord name="COMMAND_COLLECT_SPACEFLY" func="no"/>
 		<KeyWord name="COMMAND_COLLECT_WARE" func="no"/>
 		<KeyWord name="COMMAND_COMBAT" func="no"/>
-		<KeyWord name="COMMAND_CYCROW_CLAIM" func="no"/>
-		<KeyWord name="COMMAND_CYCROW_JUMP" func="no"/>
-		<KeyWord name="COMMAND_CYCROW_WING_JUMP" func="no"/>
 		<KeyWord name="COMMAND_DEFEND_SECTOR" func="no"/>
 		<KeyWord name="COMMAND_DEFEND_STATION" func="no"/>
 		<KeyWord name="COMMAND_DEPLOY_FIGHTERS" func="no"/>
@@ -139,7 +135,7 @@
 		<KeyWord name="COMMAND_DRONE_MINING" func="no"/>
 		<KeyWord name="COMMAND_DRONE_MISSILEDEF" func="no"/>
 		<KeyWord name="COMMAND_DRONE_REPAIRSHIPS" func="no"/>
-		<KeyWord name="COMMAND_DRONE_REPAIR_STATION" func="no"/>
+		<KeyWord name="COMMAND_DRONE_REPAIR_OBJECT" func="no"/>
 		<KeyWord name="COMMAND_DRONE_SCANASTEROID" func="no"/>
 		<KeyWord name="COMMAND_DRONE_SCANSHIPS" func="no"/>
 		<KeyWord name="COMMAND_DRONE_SPACEFLY" func="no"/>
@@ -174,7 +170,6 @@
 		<KeyWord name="COMMAND_KILL_ENEMIES_RANGE" func="no"/>
 		<KeyWord name="COMMAND_LAUNCHMISSILE" func="no"/>
 		<KeyWord name="COMMAND_LAUNCH_ALLMARINES" func="no"/>
-		<KeyWord name="COMMAND_LOGISTICS_NETWORK" func="no"/>
 		<KeyWord name="COMMAND_MANUAL_TRADE_BUY" func="no"/>
 		<KeyWord name="COMMAND_MANUAL_TRADE_RUN" func="no"/>
 		<KeyWord name="COMMAND_MANUAL_TRADE_SELL" func="no"/>
@@ -219,11 +214,8 @@
 		<KeyWord name="COMMAND_SELL_WARE" func="no"/>
 		<KeyWord name="COMMAND_SELL_WARE_BEST" func="no"/>
 		<KeyWord name="COMMAND_SET_HOME" func="no"/>
-		<KeyWord name="COMMAND_SHIP_DOCKTENDER" func="no"/>
 		<KeyWord name="COMMAND_SHIP_JUMPHOME" func="no"/>
 		<KeyWord name="COMMAND_SHIP_LOADOUT" func="no"/>
-		<KeyWord name="COMMAND_SHIP_TRADEROUTE" func="no"/>
-		<KeyWord name="COMMAND_SHOPPING_LIST" func="no"/>
 		<KeyWord name="COMMAND_SIGN_MOVE_PILOT" func="no"/>
 		<KeyWord name="COMMAND_STATION_AUTOPRICE" func="no"/>
 		<KeyWord name="COMMAND_STATION_MANAGER" func="no"/>
@@ -522,6 +514,7 @@
 		<KeyWord name="COMMAND_TYPE_NAV_23" func="no"/>
 		<KeyWord name="COMMAND_TYPE_NAV_24" func="no"/>
 		<KeyWord name="COMMAND_TYPE_NAV_25" func="no"/>
+		<KeyWord name="COMMAND_TYPE_NAV_26" func="no"/>
 		<KeyWord name="COMMAND_TYPE_NAV_27" func="no"/>
 		<KeyWord name="COMMAND_TYPE_NAV_28" func="no"/>
 		<KeyWord name="COMMAND_TYPE_NAV_29" func="no"/>
@@ -579,6 +572,7 @@
 		<KeyWord name="COMMAND_TYPE_PIRACY_18" func="no"/>
 		<KeyWord name="COMMAND_TYPE_PIRACY_19" func="no"/>
 		<KeyWord name="COMMAND_TYPE_PIRACY_2" func="no"/>
+		<KeyWord name="COMMAND_TYPE_PIRACY_20" func="no"/>
 		<KeyWord name="COMMAND_TYPE_PIRACY_21" func="no"/>
 		<KeyWord name="COMMAND_TYPE_PIRACY_22" func="no"/>
 		<KeyWord name="COMMAND_TYPE_PIRACY_23" func="no"/>
@@ -659,6 +653,7 @@
 		<KeyWord name="COMMAND_TYPE_SHIP_33" func="no"/>
 		<KeyWord name="COMMAND_TYPE_SHIP_34" func="no"/>
 		<KeyWord name="COMMAND_TYPE_SHIP_35" func="no"/>
+		<KeyWord name="COMMAND_TYPE_SHIP_36" func="no"/>
 		<KeyWord name="COMMAND_TYPE_SHIP_37" func="no"/>
 		<KeyWord name="COMMAND_TYPE_SHIP_38" func="no"/>
 		<KeyWord name="COMMAND_TYPE_SHIP_39" func="no"/>
@@ -1110,6 +1105,7 @@
 		<KeyWord name="COMMAND_WING_TYPE_NAV_23" func="no"/>
 		<KeyWord name="COMMAND_WING_TYPE_NAV_24" func="no"/>
 		<KeyWord name="COMMAND_WING_TYPE_NAV_25" func="no"/>
+		<KeyWord name="COMMAND_WING_TYPE_NAV_26" func="no"/>
 		<KeyWord name="COMMAND_WING_TYPE_NAV_27" func="no"/>
 		<KeyWord name="COMMAND_WING_TYPE_NAV_28" func="no"/>
 		<KeyWord name="COMMAND_WING_TYPE_NAV_29" func="no"/>
@@ -2096,7 +2092,6 @@
 		<KeyWord name="SSTYPE_W_MINERALS" func="no"/>
 		<KeyWord name="SSTYPE_W_NATURAL" func="no"/>
 		<KeyWord name="SSTYPE_W_TECH" func="no"/>
-		<KeyWord name="SS_DOCK_ASSGUILD" func="no"/>
 		<KeyWord name="SS_DOCK_ATF_MILITARY_1" func="no"/>
 		<KeyWord name="SS_DOCK_ATF_MILITARY_2" func="no"/>
 		<KeyWord name="SS_DOCK_A_EQUIP" func="no"/>
@@ -2105,7 +2100,6 @@
 		<KeyWord name="SS_DOCK_A_SECRET" func="no"/>
 		<KeyWord name="SS_DOCK_A_TRADE" func="no"/>
 		<KeyWord name="SS_DOCK_BER_RESEARCH" func="no"/>
-		<KeyWord name="SS_DOCK_BOUNTY_HQ" func="no"/>
 		<KeyWord name="SS_DOCK_B_EQUIP" func="no"/>
 		<KeyWord name="SS_DOCK_B_EXCHANGE" func="no"/>
 		<KeyWord name="SS_DOCK_B_MILITARY" func="no"/>
@@ -2121,7 +2115,6 @@
 		<KeyWord name="SS_DOCK_GONER" func="no"/>
 		<KeyWord name="SS_DOCK_GONER_NEW" func="no"/>
 		<KeyWord name="SS_DOCK_HUB" func="no"/>
-		<KeyWord name="SS_DOCK_ID_HQ" func="no"/>
 		<KeyWord name="SS_DOCK_JSDD_RESEARCH" func="no"/>
 		<KeyWord name="SS_DOCK_K" func="no"/>
 		<KeyWord name="SS_DOCK_K_HIVE" func="no"/>
@@ -2130,16 +2123,9 @@
 		<KeyWord name="SS_DOCK_LC_3" func="no"/>
 		<KeyWord name="SS_DOCK_LC_4" func="no"/>
 		<KeyWord name="SS_DOCK_LC_5" func="no"/>
-		<KeyWord name="SS_DOCK_MERCGUILD" func="no"/>
-		<KeyWord name="SS_DOCK_MERCHANTHQ" func="no"/>
 		<KeyWord name="SS_DOCK_PIRATES" func="no"/>
 		<KeyWord name="SS_DOCK_PIRATES_EXCHANGE" func="no"/>
 		<KeyWord name="SS_DOCK_PI_ANARCHY" func="no"/>
-		<KeyWord name="SS_DOCK_PI_MILITARY" func="no"/>
-		<KeyWord name="SS_DOCK_PR_MILTARY" func="no"/>
-		<KeyWord name="SS_DOCK_PR_PATROL" func="no"/>
-		<KeyWord name="SS_DOCK_PR_SUPPLY" func="no"/>
-		<KeyWord name="SS_DOCK_PR_SUPPORT" func="no"/>
 		<KeyWord name="SS_DOCK_P_EQUIP" func="no"/>
 		<KeyWord name="SS_DOCK_P_EXCHANGE" func="no"/>
 		<KeyWord name="SS_DOCK_P_HQ" func="no"/>
@@ -2154,8 +2140,6 @@
 		<KeyWord name="SS_DOCK_TR_DARKSPACE" func="no"/>
 		<KeyWord name="SS_DOCK_TR_EXCHANGE" func="no"/>
 		<KeyWord name="SS_DOCK_TR_HQ" func="no"/>
-		<KeyWord name="SS_DOCK_TR_LOST_1" func="no"/>
-		<KeyWord name="SS_DOCK_TR_LOST_2" func="no"/>
 		<KeyWord name="SS_DOCK_TR_MILITARY_1" func="no"/>
 		<KeyWord name="SS_DOCK_TR_MILITARY_2" func="no"/>
 		<KeyWord name="SS_DOCK_TR_MILITARY_3" func="no"/>
@@ -2169,566 +2153,21 @@
 		<KeyWord name="SS_DOCK_T_EXCHANGE" func="no"/>
 		<KeyWord name="SS_DOCK_T_MILITARY" func="no"/>
 		<KeyWord name="SS_DOCK_T_TRADE" func="no"/>
-		<KeyWord name="SS_DOCK_WORMHOLE" func="no"/>
 		<KeyWord name="SS_DOCK_X_EQUIP" func="no"/>
 		<KeyWord name="SS_DOCK_X_TRADE" func="no"/>
 		<KeyWord name="SS_DOCK_YAKI_EXCHANGE" func="no"/>
-		<KeyWord name="SS_FAC_AT_UPGRADE_S" func="no"/>
-		<KeyWord name="SS_FAC_AT_UPGRADE_XL" func="no"/>
-		<KeyWord name="SS_FAC_A_AF_CAPITAL" func="no"/>
-		<KeyWord name="SS_FAC_A_AMMO" func="no"/>
-		<KeyWord name="SS_FAC_A_ARMS_1" func="no"/>
-		<KeyWord name="SS_FAC_A_BEAM" func="no"/>
-		<KeyWord name="SS_FAC_A_BOARDING" func="no"/>
-		<KeyWord name="SS_FAC_A_BOMBER" func="no"/>
-		<KeyWord name="SS_FAC_A_CCKIT" func="no"/>
-		<KeyWord name="SS_FAC_A_CFLAK" func="no"/>
-		<KeyWord name="SS_FAC_A_CIG" func="no"/>
-		<KeyWord name="SS_FAC_A_COMPLEX" func="no"/>
-		<KeyWord name="SS_FAC_A_DRONE" func="no"/>
-		<KeyWord name="SS_FAC_A_DRONE_COMPLEX" func="no"/>
-		<KeyWord name="SS_FAC_A_DRONE_MK2" func="no"/>
-		<KeyWord name="SS_FAC_A_DUMBFIRE_COMPLEX" func="no"/>
-		<KeyWord name="SS_FAC_A_HIGHYIELD_COMPLEX" func="no"/>
-		<KeyWord name="SS_FAC_A_HSHIELD_COMPLEX" func="no"/>
-		<KeyWord name="SS_FAC_A_HWEP_COMPLEX" func="no"/>
-		<KeyWord name="SS_FAC_A_IMAGERECOG_COMPLEX" func="no"/>
-		<KeyWord name="SS_FAC_A_LS" func="no"/>
-		<KeyWord name="SS_FAC_A_LSHIELD_COMPLEX" func="no"/>
-		<KeyWord name="SS_FAC_A_LWEP_COMPLEX" func="no"/>
-		<KeyWord name="SS_FAC_A_MASS" func="no"/>
-		<KeyWord name="SS_FAC_A_MISSILE_A" func="no"/>
-		<KeyWord name="SS_FAC_A_MISSILE_B" func="no"/>
-		<KeyWord name="SS_FAC_A_MISSILE_D" func="no"/>
-		<KeyWord name="SS_FAC_A_MISSILE_DMBF" func="no"/>
-		<KeyWord name="SS_FAC_A_MISSILE_TORP" func="no"/>
-		<KeyWord name="SS_FAC_A_MSHIELD_COMPLEX" func="no"/>
-		<KeyWord name="SS_FAC_A_MWEP_COMPLEX" func="no"/>
-		<KeyWord name="SS_FAC_A_OLASER" func="no"/>
-		<KeyWord name="SS_FAC_A_ORE" func="no"/>
-		<KeyWord name="SS_FAC_A_OREPROC" func="no"/>
-		<KeyWord name="SS_FAC_A_ORE_1" func="no"/>
-		<KeyWord name="SS_FAC_A_ORE_2" func="no"/>
-		<KeyWord name="SS_FAC_A_ORE_3" func="no"/>
-		<KeyWord name="SS_FAC_A_PL" func="no"/>
-		<KeyWord name="SS_FAC_A_POWER" func="no"/>
-		<KeyWord name="SS_FAC_A_POWER_1" func="no"/>
-		<KeyWord name="SS_FAC_A_POWER_2" func="no"/>
-		<KeyWord name="SS_FAC_A_PPC" func="no"/>
-		<KeyWord name="SS_FAC_A_PR" func="no"/>
-		<KeyWord name="SS_FAC_A_PRG" func="no"/>
-		<KeyWord name="SS_FAC_A_SAT" func="no"/>
-		<KeyWord name="SS_FAC_A_SAT2" func="no"/>
-		<KeyWord name="SS_FAC_A_SEEKER_COMPLEX" func="no"/>
-		<KeyWord name="SS_FAC_A_SHIELD_A" func="no"/>
-		<KeyWord name="SS_FAC_A_SHIELD_D" func="no"/>
-		<KeyWord name="SS_FAC_A_SHIELD_F" func="no"/>
-		<KeyWord name="SS_FAC_A_SHIP" func="no"/>
-		<KeyWord name="SS_FAC_A_SHIP_BIG" func="no"/>
-		<KeyWord name="SS_FAC_A_SHIP_SCRAP" func="no"/>
-		<KeyWord name="SS_FAC_A_SHIP_SMALL" func="no"/>
-		<KeyWord name="SS_FAC_A_SIL" func="no"/>
-		<KeyWord name="SS_FAC_A_SILICONPROC" func="no"/>
-		<KeyWord name="SS_FAC_A_SIL_1" func="no"/>
-		<KeyWord name="SS_FAC_A_SIL_2" func="no"/>
-		<KeyWord name="SS_FAC_A_SIL_3" func="no"/>
-		<KeyWord name="SS_FAC_A_SOLDIER_2" func="no"/>
-		<KeyWord name="SS_FAC_A_SWARM_COMPLEX" func="no"/>
-		<KeyWord name="SS_FAC_A_SWEP_COMPLEX" func="no"/>
-		<KeyWord name="SS_FAC_A_TECH204" func="no"/>
-		<KeyWord name="SS_FAC_A_TECH205" func="no"/>
-		<KeyWord name="SS_FAC_A_TECH205_1" func="no"/>
-		<KeyWord name="SS_FAC_A_TECH206" func="no"/>
-		<KeyWord name="SS_FAC_A_TECH207" func="no"/>
-		<KeyWord name="SS_FAC_A_TECH208" func="no"/>
-		<KeyWord name="SS_FAC_A_TORP_CAPITAL" func="no"/>
-		<KeyWord name="SS_FAC_A_UPGRADE_L" func="no"/>
-		<KeyWord name="SS_FAC_A_UPGRADE_S" func="no"/>
-		<KeyWord name="SS_FAC_BER_SHIP" func="no"/>
-		<KeyWord name="SS_FAC_BH_SHIP" func="no"/>
-		<KeyWord name="SS_FAC_B_AF_CAPITAL" func="no"/>
-		<KeyWord name="SS_FAC_B_BOARDING" func="no"/>
-		<KeyWord name="SS_FAC_B_BOMBER" func="no"/>
-		<KeyWord name="SS_FAC_B_CCKIT" func="no"/>
-		<KeyWord name="SS_FAC_B_CIG" func="no"/>
-		<KeyWord name="SS_FAC_B_COMPLEX" func="no"/>
-		<KeyWord name="SS_FAC_B_DRONE" func="no"/>
-		<KeyWord name="SS_FAC_B_DRONE_COMPLEX" func="no"/>
-		<KeyWord name="SS_FAC_B_DUMBFIRE_COMPLEX" func="no"/>
-		<KeyWord name="SS_FAC_B_HIGHYIELD_COMPLEX" func="no"/>
-		<KeyWord name="SS_FAC_B_HSHIELD_COMPLEX" func="no"/>
-		<KeyWord name="SS_FAC_B_HWEP_COMPLEX" func="no"/>
-		<KeyWord name="SS_FAC_B_IMAGERECOG_COMPLEX" func="no"/>
-		<KeyWord name="SS_FAC_B_ION" func="no"/>
-		<KeyWord name="SS_FAC_B_IONC" func="no"/>
-		<KeyWord name="SS_FAC_B_IONP" func="no"/>
-		<KeyWord name="SS_FAC_B_LS" func="no"/>
-		<KeyWord name="SS_FAC_B_LSHIELD_COMPLEX" func="no"/>
-		<KeyWord name="SS_FAC_B_LWEP_COMPLEX" func="no"/>
-		<KeyWord name="SS_FAC_B_MINE_2" func="no"/>
-		<KeyWord name="SS_FAC_B_MISSILE_A" func="no"/>
-		<KeyWord name="SS_FAC_B_MISSILE_C" func="no"/>
-		<KeyWord name="SS_FAC_B_MISSILE_FF" func="no"/>
-		<KeyWord name="SS_FAC_B_MISSILE_PROXTRAK" func="no"/>
-		<KeyWord name="SS_FAC_B_MSHIELD_COMPLEX" func="no"/>
-		<KeyWord name="SS_FAC_B_MWEP_COMPLEX" func="no"/>
-		<KeyWord name="SS_FAC_B_ORE" func="no"/>
-		<KeyWord name="SS_FAC_B_OREPROC" func="no"/>
-		<KeyWord name="SS_FAC_B_ORE_1" func="no"/>
-		<KeyWord name="SS_FAC_B_ORE_2" func="no"/>
-		<KeyWord name="SS_FAC_B_ORE_3" func="no"/>
-		<KeyWord name="SS_FAC_B_POWER" func="no"/>
-		<KeyWord name="SS_FAC_B_POWER_1" func="no"/>
-		<KeyWord name="SS_FAC_B_POWER_2" func="no"/>
-		<KeyWord name="SS_FAC_B_PPC" func="no"/>
-		<KeyWord name="SS_FAC_B_PR" func="no"/>
-		<KeyWord name="SS_FAC_B_RECONDRONE" func="no"/>
-		<KeyWord name="SS_FAC_B_SAT" func="no"/>
-		<KeyWord name="SS_FAC_B_SEEKER_COMPLEX" func="no"/>
-		<KeyWord name="SS_FAC_B_SHIELD_D" func="no"/>
-		<KeyWord name="SS_FAC_B_SHIELD_E" func="no"/>
-		<KeyWord name="SS_FAC_B_SHIP" func="no"/>
-		<KeyWord name="SS_FAC_B_SHIP_BIG" func="no"/>
-		<KeyWord name="SS_FAC_B_SHIP_SCRAP" func="no"/>
-		<KeyWord name="SS_FAC_B_SHIP_SMALL" func="no"/>
-		<KeyWord name="SS_FAC_B_SIL" func="no"/>
-		<KeyWord name="SS_FAC_B_SILICONPROC" func="no"/>
-		<KeyWord name="SS_FAC_B_SIL_1" func="no"/>
-		<KeyWord name="SS_FAC_B_SIL_2" func="no"/>
-		<KeyWord name="SS_FAC_B_SIL_3" func="no"/>
-		<KeyWord name="SS_FAC_B_SWARM_COMPLEX" func="no"/>
-		<KeyWord name="SS_FAC_B_TECH204" func="no"/>
-		<KeyWord name="SS_FAC_B_TECH205" func="no"/>
-		<KeyWord name="SS_FAC_B_TECH205_1" func="no"/>
-		<KeyWord name="SS_FAC_B_TECH206" func="no"/>
-		<KeyWord name="SS_FAC_B_TECH207" func="no"/>
-		<KeyWord name="SS_FAC_B_TECH208" func="no"/>
-		<KeyWord name="SS_FAC_B_TORP_CAPITAL" func="no"/>
-		<KeyWord name="SS_FAC_B_UPGRADE_L" func="no"/>
-		<KeyWord name="SS_FAC_B_UPGRADE_M" func="no"/>
-		<KeyWord name="SS_FAC_CLOAK" func="no"/>
-		<KeyWord name="SS_FAC_CLOAK_GENERATOR" func="no"/>
-		<KeyWord name="SS_FAC_CTUBE" func="no"/>
-		<KeyWord name="SS_FAC_DEST_CLOAK" func="no"/>
-		<KeyWord name="SS_FAC_DON_MARANI" func="no"/>
-		<KeyWord name="SS_FAC_DS_SHIP" func="no"/>
-		<KeyWord name="SS_FAC_D_MARINE" func="no"/>
-		<KeyWord name="SS_FAC_D_SIDEARM" func="no"/>
-		<KeyWord name="SS_FAC_F217" func="no"/>
-		<KeyWord name="SS_FAC_F217_1" func="no"/>
-		<KeyWord name="SS_FAC_F218" func="no"/>
-		<KeyWord name="SS_FAC_F218_1" func="no"/>
-		<KeyWord name="SS_FAC_F219" func="no"/>
-		<KeyWord name="SS_FAC_F219_1" func="no"/>
-		<KeyWord name="SS_FAC_F227" func="no"/>
-		<KeyWord name="SS_FAC_F227_1" func="no"/>
-		<KeyWord name="SS_FAC_F228" func="no"/>
-		<KeyWord name="SS_FAC_F228_1" func="no"/>
-		<KeyWord name="SS_FAC_F237" func="no"/>
-		<KeyWord name="SS_FAC_F237_1" func="no"/>
-		<KeyWord name="SS_FAC_F238" func="no"/>
-		<KeyWord name="SS_FAC_F238_1" func="no"/>
-		<KeyWord name="SS_FAC_F247" func="no"/>
-		<KeyWord name="SS_FAC_F247_1" func="no"/>
-		<KeyWord name="SS_FAC_F248" func="no"/>
-		<KeyWord name="SS_FAC_F248_1" func="no"/>
-		<KeyWord name="SS_FAC_F257" func="no"/>
-		<KeyWord name="SS_FAC_F257_1" func="no"/>
-		<KeyWord name="SS_FAC_F258" func="no"/>
-		<KeyWord name="SS_FAC_F258_1" func="no"/>
-		<KeyWord name="SS_FAC_FUSIONBEAM" func="no"/>
-		<KeyWord name="SS_FAC_FUSIONBEAM_PL" func="no"/>
-		<KeyWord name="SS_FAC_F_SHIP0" func="no"/>
-		<KeyWord name="SS_FAC_F_SHIP1" func="no"/>
-		<KeyWord name="SS_FAC_F_SHIP2" func="no"/>
-		<KeyWord name="SS_FAC_F_SHIP3" func="no"/>
-		<KeyWord name="SS_FAC_F_SHIP4" func="no"/>
-		<KeyWord name="SS_FAC_F_SHIP5" func="no"/>
-		<KeyWord name="SS_FAC_G_SHIP" func="no"/>
-		<KeyWord name="SS_FAC_HQ" func="no"/>
-		<KeyWord name="SS_FAC_ID_SHIP" func="no"/>
-		<KeyWord name="SS_FAC_I_SHIP_SCRAP0" func="no"/>
-		<KeyWord name="SS_FAC_I_SHIP_SCRAP1" func="no"/>
-		<KeyWord name="SS_FAC_K_SHIP" func="no"/>
-		<KeyWord name="SS_FAC_LC_1" func="no"/>
-		<KeyWord name="SS_FAC_LC_2" func="no"/>
-		<KeyWord name="SS_FAC_LC_3" func="no"/>
-		<KeyWord name="SS_FAC_LC_4" func="no"/>
-		<KeyWord name="SS_FAC_LC_5" func="no"/>
-		<KeyWord name="SS_FAC_LC_6" func="no"/>
-		<KeyWord name="SS_FAC_LC_7" func="no"/>
-		<KeyWord name="SS_FAC_LC_EEMPC" func="no"/>
-		<KeyWord name="SS_FAC_MERC_SHIP" func="no"/>
-		<KeyWord name="SS_FAC_MISSILE_DIS" func="no"/>
-		<KeyWord name="SS_FAC_N_MINE_L" func="no"/>
-		<KeyWord name="SS_FAC_N_UPGRADE_L" func="no"/>
-		<KeyWord name="SS_FAC_N_UPGRADE_S" func="no"/>
-		<KeyWord name="SS_FAC_OTAS_SHIP" func="no"/>
-		<KeyWord name="SS_FAC_O_UPGRADE_XL" func="no"/>
-		<KeyWord name="SS_FAC_PC_FORGE" func="no"/>
-		<KeyWord name="SS_FAC_PC_FORGE_PL" func="no"/>
-		<KeyWord name="SS_FAC_PI_BOARDING" func="no"/>
-		<KeyWord name="SS_FAC_PI_IBL" func="no"/>
-		<KeyWord name="SS_FAC_PI_PD" func="no"/>
-		<KeyWord name="SS_FAC_PI_SHIP" func="no"/>
-		<KeyWord name="SS_FAC_PI_SHIP2" func="no"/>
-		<KeyWord name="SS_FAC_PI_SHIP_BIG" func="no"/>
-		<KeyWord name="SS_FAC_PI_SHIP_SMALL" func="no"/>
-		<KeyWord name="SS_FAC_PI_UPGRADE_M" func="no"/>
-		<KeyWord name="SS_FAC_PI_UPGRADE_S" func="no"/>
-		<KeyWord name="SS_FAC_PLEASURE_C" func="no"/>
-		<KeyWord name="SS_FAC_PR_SHIP" func="no"/>
-		<KeyWord name="SS_FAC_PS_GAMMA" func="no"/>
-		<KeyWord name="SS_FAC_P_AF_CAPITAL" func="no"/>
-		<KeyWord name="SS_FAC_P_ARMS_1" func="no"/>
-		<KeyWord name="SS_FAC_P_BEAM" func="no"/>
-		<KeyWord name="SS_FAC_P_BOARDING" func="no"/>
-		<KeyWord name="SS_FAC_P_BOMBER" func="no"/>
-		<KeyWord name="SS_FAC_P_CCKIT" func="no"/>
-		<KeyWord name="SS_FAC_P_CIG" func="no"/>
-		<KeyWord name="SS_FAC_P_COMPLEX" func="no"/>
-		<KeyWord name="SS_FAC_P_CRYSTALSPLITTER" func="no"/>
-		<KeyWord name="SS_FAC_P_CRYSTALSPLITTER2" func="no"/>
-		<KeyWord name="SS_FAC_P_DRILL" func="no"/>
-		<KeyWord name="SS_FAC_P_DUMBFIRE_COMPLEX" func="no"/>
-		<KeyWord name="SS_FAC_P_EMDA" func="no"/>
-		<KeyWord name="SS_FAC_P_FBL" func="no"/>
-		<KeyWord name="SS_FAC_P_HIGHYIELD_COMPLEX" func="no"/>
-		<KeyWord name="SS_FAC_P_HSHIELD_COMPLEX" func="no"/>
-		<KeyWord name="SS_FAC_P_HWEP2_COMPLEX" func="no"/>
-		<KeyWord name="SS_FAC_P_HWEP_COMPLEX" func="no"/>
-		<KeyWord name="SS_FAC_P_IMAGERECOG_COMPLEX" func="no"/>
-		<KeyWord name="SS_FAC_P_LSHIELD_COMPLEX" func="no"/>
-		<KeyWord name="SS_FAC_P_LWEP_COMPLEX" func="no"/>
-		<KeyWord name="SS_FAC_P_MINE" func="no"/>
-		<KeyWord name="SS_FAC_P_MISSILE_B" func="no"/>
-		<KeyWord name="SS_FAC_P_MISSILE_E" func="no"/>
-		<KeyWord name="SS_FAC_P_MISSILE_PROX" func="no"/>
-		<KeyWord name="SS_FAC_P_MISSILE_SYN" func="no"/>
-		<KeyWord name="SS_FAC_P_MSHIELD_COMPLEX" func="no"/>
-		<KeyWord name="SS_FAC_P_OLASER" func="no"/>
-		<KeyWord name="SS_FAC_P_ORE" func="no"/>
-		<KeyWord name="SS_FAC_P_OREPROC" func="no"/>
-		<KeyWord name="SS_FAC_P_ORE_1" func="no"/>
-		<KeyWord name="SS_FAC_P_ORE_2" func="no"/>
-		<KeyWord name="SS_FAC_P_ORE_3" func="no"/>
-		<KeyWord name="SS_FAC_P_PL" func="no"/>
-		<KeyWord name="SS_FAC_P_POWER" func="no"/>
-		<KeyWord name="SS_FAC_P_POWER_1" func="no"/>
-		<KeyWord name="SS_FAC_P_POWER_2" func="no"/>
-		<KeyWord name="SS_FAC_P_PPC" func="no"/>
-		<KeyWord name="SS_FAC_P_PPG" func="no"/>
-		<KeyWord name="SS_FAC_P_PR" func="no"/>
-		<KeyWord name="SS_FAC_P_PSG" func="no"/>
-		<KeyWord name="SS_FAC_P_SAT2" func="no"/>
-		<KeyWord name="SS_FAC_P_SEEKER_COMPLEX" func="no"/>
-		<KeyWord name="SS_FAC_P_SHIELD_B" func="no"/>
-		<KeyWord name="SS_FAC_P_SHIELD_C" func="no"/>
-		<KeyWord name="SS_FAC_P_SHIELD_F" func="no"/>
-		<KeyWord name="SS_FAC_P_SHIP" func="no"/>
-		<KeyWord name="SS_FAC_P_SHIP_BIG" func="no"/>
-		<KeyWord name="SS_FAC_P_SHIP_SCRAP" func="no"/>
-		<KeyWord name="SS_FAC_P_SHIP_SMALL" func="no"/>
-		<KeyWord name="SS_FAC_P_SIL" func="no"/>
-		<KeyWord name="SS_FAC_P_SILICONPROC" func="no"/>
-		<KeyWord name="SS_FAC_P_SIL_1" func="no"/>
-		<KeyWord name="SS_FAC_P_SIL_2" func="no"/>
-		<KeyWord name="SS_FAC_P_SIL_3" func="no"/>
-		<KeyWord name="SS_FAC_P_SWARM_COMPLEX" func="no"/>
-		<KeyWord name="SS_FAC_P_TECH204" func="no"/>
-		<KeyWord name="SS_FAC_P_TECH205" func="no"/>
-		<KeyWord name="SS_FAC_P_TECH205_1" func="no"/>
-		<KeyWord name="SS_FAC_P_TECH206" func="no"/>
-		<KeyWord name="SS_FAC_P_TECH207" func="no"/>
-		<KeyWord name="SS_FAC_P_TECH208" func="no"/>
-		<KeyWord name="SS_FAC_P_TORP_CAPITAL" func="no"/>
-		<KeyWord name="SS_FAC_P_TRACTORBEAM" func="no"/>
-		<KeyWord name="SS_FAC_P_UPGRADE_L" func="no"/>
-		<KeyWord name="SS_FAC_P_UPGRADE_XL" func="no"/>
-		<KeyWord name="SS_FAC_R214" func="no"/>
-		<KeyWord name="SS_FAC_R214_1" func="no"/>
-		<KeyWord name="SS_FAC_R215" func="no"/>
-		<KeyWord name="SS_FAC_R215_1" func="no"/>
-		<KeyWord name="SS_FAC_R224" func="no"/>
-		<KeyWord name="SS_FAC_R224_1" func="no"/>
-		<KeyWord name="SS_FAC_R225" func="no"/>
-		<KeyWord name="SS_FAC_R225_1" func="no"/>
-		<KeyWord name="SS_FAC_R234" func="no"/>
-		<KeyWord name="SS_FAC_R234_1" func="no"/>
-		<KeyWord name="SS_FAC_R235" func="no"/>
-		<KeyWord name="SS_FAC_R235_1" func="no"/>
-		<KeyWord name="SS_FAC_R244" func="no"/>
-		<KeyWord name="SS_FAC_R244_1" func="no"/>
-		<KeyWord name="SS_FAC_R245" func="no"/>
-		<KeyWord name="SS_FAC_R245_1" func="no"/>
-		<KeyWord name="SS_FAC_R254" func="no"/>
-		<KeyWord name="SS_FAC_R254_1" func="no"/>
-		<KeyWord name="SS_FAC_R255" func="no"/>
-		<KeyWord name="SS_FAC_R255_1" func="no"/>
-		<KeyWord name="SS_FAC_R256" func="no"/>
-		<KeyWord name="SS_FAC_R256_1" func="no"/>
-		<KeyWord name="SS_FAC_REFINARY" func="no"/>
-		<KeyWord name="SS_FAC_SA_SHIP" func="no"/>
-		<KeyWord name="SS_FAC_SA_UPGRADE_L" func="no"/>
-		<KeyWord name="SS_FAC_SOLDIER_1" func="no"/>
-		<KeyWord name="SS_FAC_S_AF_CAPITAL" func="no"/>
-		<KeyWord name="SS_FAC_S_AMMO" func="no"/>
-		<KeyWord name="SS_FAC_S_ARMS_1" func="no"/>
-		<KeyWord name="SS_FAC_S_ARMS_2" func="no"/>
-		<KeyWord name="SS_FAC_S_BEAM" func="no"/>
-		<KeyWord name="SS_FAC_S_BOARDING" func="no"/>
-		<KeyWord name="SS_FAC_S_BOMBER" func="no"/>
-		<KeyWord name="SS_FAC_S_CCKIT" func="no"/>
-		<KeyWord name="SS_FAC_S_CIG" func="no"/>
-		<KeyWord name="SS_FAC_S_COMPLEX" func="no"/>
-		<KeyWord name="SS_FAC_S_DRONE" func="no"/>
-		<KeyWord name="SS_FAC_S_DRONE_COMPLEX" func="no"/>
-		<KeyWord name="SS_FAC_S_DRONE_MK2" func="no"/>
-		<KeyWord name="SS_FAC_S_DUMBFIRE_COMPLEX" func="no"/>
-		<KeyWord name="SS_FAC_S_ESR" func="no"/>
-		<KeyWord name="SS_FAC_S_HIGHYIELD_COMPLEX" func="no"/>
-		<KeyWord name="SS_FAC_S_HSHIELD_COMPLEX" func="no"/>
-		<KeyWord name="SS_FAC_S_IMAGERECOG_COMPLEX" func="no"/>
-		<KeyWord name="SS_FAC_S_LS" func="no"/>
-		<KeyWord name="SS_FAC_S_LSHIELD_COMPLEX" func="no"/>
-		<KeyWord name="SS_FAC_S_LWEP_COMPLEX" func="no"/>
-		<KeyWord name="SS_FAC_S_MARINE" func="no"/>
-		<KeyWord name="SS_FAC_S_MASS" func="no"/>
-		<KeyWord name="SS_FAC_S_MINE" func="no"/>
-		<KeyWord name="SS_FAC_S_MINE_3" func="no"/>
-		<KeyWord name="SS_FAC_S_MISSILE_B" func="no"/>
-		<KeyWord name="SS_FAC_S_MISSILE_C" func="no"/>
-		<KeyWord name="SS_FAC_S_MISSILE_D" func="no"/>
-		<KeyWord name="SS_FAC_S_MISSILE_HTSK" func="no"/>
-		<KeyWord name="SS_FAC_S_MISSILE_SWRMDMBF" func="no"/>
-		<KeyWord name="SS_FAC_S_MSHIELD_COMPLEX" func="no"/>
-		<KeyWord name="SS_FAC_S_OLASER" func="no"/>
-		<KeyWord name="SS_FAC_S_ORE" func="no"/>
-		<KeyWord name="SS_FAC_S_OREPROC" func="no"/>
-		<KeyWord name="SS_FAC_S_ORE_1" func="no"/>
-		<KeyWord name="SS_FAC_S_ORE_2" func="no"/>
-		<KeyWord name="SS_FAC_S_ORE_3" func="no"/>
-		<KeyWord name="SS_FAC_S_PBE" func="no"/>
-		<KeyWord name="SS_FAC_S_PBP" func="no"/>
-		<KeyWord name="SS_FAC_S_PL" func="no"/>
-		<KeyWord name="SS_FAC_S_POWER" func="no"/>
-		<KeyWord name="SS_FAC_S_POWER_1" func="no"/>
-		<KeyWord name="SS_FAC_S_POWER_2" func="no"/>
-		<KeyWord name="SS_FAC_S_PPC" func="no"/>
-		<KeyWord name="SS_FAC_S_PR" func="no"/>
-		<KeyWord name="SS_FAC_S_SAT" func="no"/>
-		<KeyWord name="SS_FAC_S_SAT2" func="no"/>
-		<KeyWord name="SS_FAC_S_SEEKER_COMPLEX" func="no"/>
-		<KeyWord name="SS_FAC_S_SF_BFARM" func="no"/>
-		<KeyWord name="SS_FAC_S_SF_FARM" func="no"/>
-		<KeyWord name="SS_FAC_S_SHIELD_C" func="no"/>
-		<KeyWord name="SS_FAC_S_SHIELD_E" func="no"/>
-		<KeyWord name="SS_FAC_S_SHIP" func="no"/>
-		<KeyWord name="SS_FAC_S_SHIP_BIG" func="no"/>
-		<KeyWord name="SS_FAC_S_SHIP_SCRAP" func="no"/>
-		<KeyWord name="SS_FAC_S_SHIP_SMALL" func="no"/>
-		<KeyWord name="SS_FAC_S_SIL" func="no"/>
-		<KeyWord name="SS_FAC_S_SILICONPROC" func="no"/>
-		<KeyWord name="SS_FAC_S_SIL_1" func="no"/>
-		<KeyWord name="SS_FAC_S_SIL_2" func="no"/>
-		<KeyWord name="SS_FAC_S_SIL_3" func="no"/>
-		<KeyWord name="SS_FAC_S_SWARM_COMPLEX" func="no"/>
-		<KeyWord name="SS_FAC_S_TECH204" func="no"/>
-		<KeyWord name="SS_FAC_S_TECH205" func="no"/>
-		<KeyWord name="SS_FAC_S_TECH205_1" func="no"/>
-		<KeyWord name="SS_FAC_S_TECH206" func="no"/>
-		<KeyWord name="SS_FAC_S_TECH207" func="no"/>
-		<KeyWord name="SS_FAC_S_TECH208" func="no"/>
-		<KeyWord name="SS_FAC_S_TORP_CAPITAL" func="no"/>
-		<KeyWord name="SS_FAC_S_TRACTORBEAM" func="no"/>
-		<KeyWord name="SS_FAC_S_UPGRADE_M" func="no"/>
-		<KeyWord name="SS_FAC_S_UPGRADE_S" func="no"/>
-		<KeyWord name="SS_FAC_TC_MINE" func="no"/>
-		<KeyWord name="SS_FAC_TR_AF_CAPITAL" func="no"/>
-		<KeyWord name="SS_FAC_TR_AF_CAPITAL_PL" func="no"/>
-		<KeyWord name="SS_FAC_TR_ARMS" func="no"/>
-		<KeyWord name="SS_FAC_TR_ARMS_PL" func="no"/>
-		<KeyWord name="SS_FAC_TR_BARRACKS" func="no"/>
-		<KeyWord name="SS_FAC_TR_BOMBER" func="no"/>
-		<KeyWord name="SS_FAC_TR_BOMBER_PL" func="no"/>
-		<KeyWord name="SS_FAC_TR_CARBO_PL" func="no"/>
-		<KeyWord name="SS_FAC_TR_CARBO_PL_1" func="no"/>
-		<KeyWord name="SS_FAC_TR_CCKIT_PL" func="no"/>
-		<KeyWord name="SS_FAC_TR_COMPLEX_PL" func="no"/>
-		<KeyWord name="SS_FAC_TR_CRYSTAL_PL" func="no"/>
-		<KeyWord name="SS_FAC_TR_CRYSTAL_PL_1" func="no"/>
-		<KeyWord name="SS_FAC_TR_EE" func="no"/>
-		<KeyWord name="SS_FAC_TR_EE_PL" func="no"/>
-		<KeyWord name="SS_FAC_TR_EMP" func="no"/>
-		<KeyWord name="SS_FAC_TR_EMP_PL" func="no"/>
-		<KeyWord name="SS_FAC_TR_ER" func="no"/>
-		<KeyWord name="SS_FAC_TR_ER_PL" func="no"/>
-		<KeyWord name="SS_FAC_TR_F5" func="no"/>
-		<KeyWord name="SS_FAC_TR_F5_1" func="no"/>
-		<KeyWord name="SS_FAC_TR_F6" func="no"/>
-		<KeyWord name="SS_FAC_TR_F6_1" func="no"/>
-		<KeyWord name="SS_FAC_TR_F6_PL" func="no"/>
-		<KeyWord name="SS_FAC_TR_F6_PL_1" func="no"/>
-		<KeyWord name="SS_FAC_TR_FLAVOR_PACKS_PL" func="no"/>
-		<KeyWord name="SS_FAC_TR_FLAVOR_PACKS_PL_1" func="no"/>
-		<KeyWord name="SS_FAC_TR_ICE" func="no"/>
-		<KeyWord name="SS_FAC_TR_ICE_1" func="no"/>
-		<KeyWord name="SS_FAC_TR_ICE_PL" func="no"/>
-		<KeyWord name="SS_FAC_TR_ICE_PL_1" func="no"/>
-		<KeyWord name="SS_FAC_TR_KERIS" func="no"/>
-		<KeyWord name="SS_FAC_TR_KERIS_PL" func="no"/>
-		<KeyWord name="SS_FAC_TR_LOST_PP_L" func="no"/>
-		<KeyWord name="SS_FAC_TR_LOST_PP_XL" func="no"/>
-		<KeyWord name="SS_FAC_TR_MAM" func="no"/>
-		<KeyWord name="SS_FAC_TR_MAM_LAUNCH_PL" func="no"/>
-		<KeyWord name="SS_FAC_TR_MINE" func="no"/>
-		<KeyWord name="SS_FAC_TR_MINE_PL" func="no"/>
-		<KeyWord name="SS_FAC_TR_MRE_PL" func="no"/>
-		<KeyWord name="SS_FAC_TR_MRE_PL_1" func="no"/>
-		<KeyWord name="SS_FAC_TR_ORBLASER" func="no"/>
-		<KeyWord name="SS_FAC_TR_ORBLASER_PL" func="no"/>
-		<KeyWord name="SS_FAC_TR_ORE" func="no"/>
-		<KeyWord name="SS_FAC_TR_OREPROC" func="no"/>
-		<KeyWord name="SS_FAC_TR_OREPROC_PL" func="no"/>
-		<KeyWord name="SS_FAC_TR_ORE_1" func="no"/>
-		<KeyWord name="SS_FAC_TR_ORE_PL" func="no"/>
-		<KeyWord name="SS_FAC_TR_ORE_PL_1" func="no"/>
-		<KeyWord name="SS_FAC_TR_POLTERGEIST" func="no"/>
-		<KeyWord name="SS_FAC_TR_POLTERGEIST_PL" func="no"/>
-		<KeyWord name="SS_FAC_TR_POWER" func="no"/>
-		<KeyWord name="SS_FAC_TR_POWER_1" func="no"/>
-		<KeyWord name="SS_FAC_TR_POWER_2" func="no"/>
-		<KeyWord name="SS_FAC_TR_POWER_PL" func="no"/>
-		<KeyWord name="SS_FAC_TR_POWER_PL_1" func="no"/>
-		<KeyWord name="SS_FAC_TR_POWER_PL_2" func="no"/>
-		<KeyWord name="SS_FAC_TR_PROTEIN_PL" func="no"/>
-		<KeyWord name="SS_FAC_TR_PROTEIN_PL_1" func="no"/>
-		<KeyWord name="SS_FAC_TR_PSP" func="no"/>
-		<KeyWord name="SS_FAC_TR_PSP_PL" func="no"/>
-		<KeyWord name="SS_FAC_TR_REPAIR" func="no"/>
-		<KeyWord name="SS_FAC_TR_REPAIR_PL" func="no"/>
-		<KeyWord name="SS_FAC_TR_SC_PL" func="no"/>
-		<KeyWord name="SS_FAC_TR_SHIP" func="no"/>
-		<KeyWord name="SS_FAC_TR_SHIP_LOST" func="no"/>
-		<KeyWord name="SS_FAC_TR_SILICONPROC" func="no"/>
-		<KeyWord name="SS_FAC_TR_SILICONPROC_PL" func="no"/>
-		<KeyWord name="SS_FAC_TR_SIL_PL" func="no"/>
-		<KeyWord name="SS_FAC_TR_SIL_PL_1" func="no"/>
-		<KeyWord name="SS_FAC_TR_SPECTRE" func="no"/>
-		<KeyWord name="SS_FAC_TR_SPECTRE_PL" func="no"/>
-		<KeyWord name="SS_FAC_TR_TECH7" func="no"/>
-		<KeyWord name="SS_FAC_TR_TECH7_PL" func="no"/>
-		<KeyWord name="SS_FAC_TR_TECH8" func="no"/>
-		<KeyWord name="SS_FAC_TR_TECH8_PL" func="no"/>
-		<KeyWord name="SS_FAC_TR_TERRANANTIFIGHTER" func="no"/>
-		<KeyWord name="SS_FAC_TR_TERRANANTIFIGHTER_PL" func="no"/>
-		<KeyWord name="SS_FAC_TR_TORP_CAPITAL" func="no"/>
-		<KeyWord name="SS_FAC_TR_TORP_CAPITAL_PL" func="no"/>
-		<KeyWord name="SS_FAC_TR_UPGRADE_L" func="no"/>
-		<KeyWord name="SS_FAC_TR_UPGRADE_M" func="no"/>
-		<KeyWord name="SS_FAC_TR_UPGRADE_S" func="no"/>
-		<KeyWord name="SS_FAC_TR_UPGRADE_XL" func="no"/>
-		<KeyWord name="SS_FAC_TR_VITA_KI_PL" func="no"/>
-		<KeyWord name="SS_FAC_TR_VITA_KI_PL_1" func="no"/>
-		<KeyWord name="SS_FAC_TR_WATER" func="no"/>
-		<KeyWord name="SS_FAC_TR_WATER_PL" func="no"/>
-		<KeyWord name="SS_FAC_TR_WATER_PL_1" func="no"/>
-		<KeyWord name="SS_FAC_TR_WCOMPLEX" func="no"/>
-		<KeyWord name="SS_FAC_TR_WRAITH" func="no"/>
-		<KeyWord name="SS_FAC_TR_WRAITH_PL" func="no"/>
-		<KeyWord name="SS_FAC_T_AF_CAPITAL" func="no"/>
-		<KeyWord name="SS_FAC_T_AMMO_BETA" func="no"/>
-		<KeyWord name="SS_FAC_T_AMMO_GAMMA" func="no"/>
-		<KeyWord name="SS_FAC_T_ARMS_1" func="no"/>
-		<KeyWord name="SS_FAC_T_BOARDING" func="no"/>
-		<KeyWord name="SS_FAC_T_BOMBER" func="no"/>
-		<KeyWord name="SS_FAC_T_CCKIT" func="no"/>
-		<KeyWord name="SS_FAC_T_CIG" func="no"/>
-		<KeyWord name="SS_FAC_T_COMPLEX" func="no"/>
-		<KeyWord name="SS_FAC_T_DRILL" func="no"/>
-		<KeyWord name="SS_FAC_T_DRONE" func="no"/>
-		<KeyWord name="SS_FAC_T_DRONE_COMPLEX" func="no"/>
-		<KeyWord name="SS_FAC_T_DUMBFIRE_COMPLEX" func="no"/>
-		<KeyWord name="SS_FAC_T_EBC" func="no"/>
-		<KeyWord name="SS_FAC_T_FLAK" func="no"/>
-		<KeyWord name="SS_FAC_T_FUBL" func="no"/>
-		<KeyWord name="SS_FAC_T_GAUSS" func="no"/>
-		<KeyWord name="SS_FAC_T_HIGHYIELD_COMPLEX" func="no"/>
-		<KeyWord name="SS_FAC_T_HSHIELD_COMPLEX" func="no"/>
-		<KeyWord name="SS_FAC_T_HWEP_COMPLEX" func="no"/>
-		<KeyWord name="SS_FAC_T_IMAGERECOG_COMPLEX" func="no"/>
-		<KeyWord name="SS_FAC_T_LS" func="no"/>
-		<KeyWord name="SS_FAC_T_LSHIELD_COMPLEX" func="no"/>
-		<KeyWord name="SS_FAC_T_LWEP_COMPLEX" func="no"/>
-		<KeyWord name="SS_FAC_T_MINE" func="no"/>
-		<KeyWord name="SS_FAC_T_MISSILE_A" func="no"/>
-		<KeyWord name="SS_FAC_T_MISSILE_D" func="no"/>
-		<KeyWord name="SS_FAC_T_MISSILE_SWRM" func="no"/>
-		<KeyWord name="SS_FAC_T_MISSILE_TRAK" func="no"/>
-		<KeyWord name="SS_FAC_T_MSHIELD_COMPLEX" func="no"/>
-		<KeyWord name="SS_FAC_T_ORE" func="no"/>
-		<KeyWord name="SS_FAC_T_OREPROC" func="no"/>
-		<KeyWord name="SS_FAC_T_ORE_1" func="no"/>
-		<KeyWord name="SS_FAC_T_ORE_2" func="no"/>
-		<KeyWord name="SS_FAC_T_ORE_3" func="no"/>
-		<KeyWord name="SS_FAC_T_PL" func="no"/>
-		<KeyWord name="SS_FAC_T_POWER" func="no"/>
-		<KeyWord name="SS_FAC_T_POWER_1" func="no"/>
-		<KeyWord name="SS_FAC_T_POWER_2" func="no"/>
-		<KeyWord name="SS_FAC_T_PPC" func="no"/>
-		<KeyWord name="SS_FAC_T_PR" func="no"/>
-		<KeyWord name="SS_FAC_T_SAT" func="no"/>
-		<KeyWord name="SS_FAC_T_SEEKER_COMPLEX" func="no"/>
-		<KeyWord name="SS_FAC_T_SHIELD_A" func="no"/>
-		<KeyWord name="SS_FAC_T_SHIELD_B" func="no"/>
-		<KeyWord name="SS_FAC_T_SHIP" func="no"/>
-		<KeyWord name="SS_FAC_T_SHIP_BIG" func="no"/>
-		<KeyWord name="SS_FAC_T_SHIP_SCRAP" func="no"/>
-		<KeyWord name="SS_FAC_T_SHIP_SMALL" func="no"/>
-		<KeyWord name="SS_FAC_T_SIL" func="no"/>
-		<KeyWord name="SS_FAC_T_SILICONPROC" func="no"/>
-		<KeyWord name="SS_FAC_T_SIL_1" func="no"/>
-		<KeyWord name="SS_FAC_T_SIL_2" func="no"/>
-		<KeyWord name="SS_FAC_T_SIL_3" func="no"/>
-		<KeyWord name="SS_FAC_T_SWARM_COMPLEX" func="no"/>
-		<KeyWord name="SS_FAC_T_TECH204" func="no"/>
-		<KeyWord name="SS_FAC_T_TECH205" func="no"/>
-		<KeyWord name="SS_FAC_T_TECH205_1" func="no"/>
-		<KeyWord name="SS_FAC_T_TECH206" func="no"/>
-		<KeyWord name="SS_FAC_T_TECH207" func="no"/>
-		<KeyWord name="SS_FAC_T_TECH208" func="no"/>
-		<KeyWord name="SS_FAC_T_TORP_CAPITAL" func="no"/>
-		<KeyWord name="SS_FAC_T_UPGRADE_M" func="no"/>
-		<KeyWord name="SS_FAC_T_UPGRADE_XL" func="no"/>
-		<KeyWord name="SS_FAC_X_POWER" func="no"/>
-		<KeyWord name="SS_FAC_X_SHIP" func="no"/>
-		<KeyWord name="SS_FAC_X_SHIP_LARGE" func="no"/>
-		<KeyWord name="SS_FAC_X_SHIP_SMALL" func="no"/>
-		<KeyWord name="SS_FAC_Y_BOARDING" func="no"/>
-		<KeyWord name="SS_FAC_Y_SHIP" func="no"/>
-		<KeyWord name="SS_FAC_Y_SHIP2" func="no"/>
-		<KeyWord name="SS_FAC_Y_SHIP_SMALL" func="no"/>
-		<KeyWord name="SS_FAC_Y_UPGRADE_L" func="no"/>
-		<KeyWord name="SS_FAC_Y_UPGRADE_S" func="no"/>
 		<KeyWord name="SS_LASER_CIG" func="no"/>
-		<KeyWord name="SS_LASER_DMBC" func="no"/>
 		<KeyWord name="SS_LASER_DUMMY1" func="no"/>
 		<KeyWord name="SS_LASER_DUMMY2" func="no"/>
 		<KeyWord name="SS_LASER_EBC" func="no"/>
-		<KeyWord name="SS_LASER_EMDA" func="no"/>
 		<KeyWord name="SS_LASER_EMP" func="no"/>
-		<KeyWord name="SS_LASER_EMPE" func="no"/>
 		<KeyWord name="SS_LASER_EMP_1" func="no"/>
-		<KeyWord name="SS_LASER_EMRG" func="no"/>
 		<KeyWord name="SS_LASER_ESR" func="no"/>
 		<KeyWord name="SS_LASER_FBL" func="no"/>
 		<KeyWord name="SS_LASER_FLAK_ALPHA" func="no"/>
 		<KeyWord name="SS_LASER_FLAK_CLUSTER" func="no"/>
-		<KeyWord name="SS_LASER_FUBL" func="no"/>
 		<KeyWord name="SS_LASER_FUSIONBEAM" func="no"/>
 		<KeyWord name="SS_LASER_GAUSS" func="no"/>
-		<KeyWord name="SS_LASER_GPE" func="no"/>
-		<KeyWord name="SS_LASER_HEPR" func="no"/>
 		<KeyWord name="SS_LASER_HEPT" func="no"/>
 		<KeyWord name="SS_LASER_IBL" func="no"/>
 		<KeyWord name="SS_LASER_IONC" func="no"/>
@@ -2738,29 +2177,23 @@
 		<KeyWord name="SS_LASER_KH_ALPHA" func="no"/>
 		<KeyWord name="SS_LASER_KH_BETA" func="no"/>
 		<KeyWord name="SS_LASER_KH_GAMMA" func="no"/>
-		<KeyWord name="SS_LASER_LT" func="no"/>
 		<KeyWord name="SS_LASER_MAM" func="no"/>
 		<KeyWord name="SS_LASER_MAM_1" func="no"/>
 		<KeyWord name="SS_LASER_MASS" func="no"/>
 		<KeyWord name="SS_LASER_MINING" func="no"/>
-		<KeyWord name="SS_LASER_MT" func="no"/>
 		<KeyWord name="SS_LASER_PAC" func="no"/>
 		<KeyWord name="SS_LASER_PAL" func="no"/>
 		<KeyWord name="SS_LASER_PBC" func="no"/>
 		<KeyWord name="SS_LASER_PBE" func="no"/>
-		<KeyWord name="SS_LASER_PBP" func="no"/>
 		<KeyWord name="SS_LASER_PD" func="no"/>
 		<KeyWord name="SS_LASER_PPC" func="no"/>
-		<KeyWord name="SS_LASER_PPG" func="no"/>
 		<KeyWord name="SS_LASER_PRG" func="no"/>
 		<KeyWord name="SS_LASER_PSG" func="no"/>
 		<KeyWord name="SS_LASER_PSP" func="no"/>
-		<KeyWord name="SS_LASER_QSC" func="no"/>
 		<KeyWord name="SS_LASER_REPAIR" func="no"/>
 		<KeyWord name="SS_LASER_TERRANANTIFIGHTER" func="no"/>
 		<KeyWord name="SS_LASER_TERRANANTIFIGHTER_1" func="no"/>
 		<KeyWord name="SS_LASER_TRIBEAM" func="no"/>
-		<KeyWord name="SS_LASER_TR_PC" func="no"/>
 		<KeyWord name="SS_LASER_TUG" func="no"/>
 		<KeyWord name="SS_MISSILE_1" func="no"/>
 		<KeyWord name="SS_MISSILE_2" func="no"/>
@@ -2798,35 +2231,15 @@
 		<KeyWord name="SS_MISSILE_USC_BOMBER" func="no"/>
 		<KeyWord name="SS_MISSILE_USC_TORP_CAPITAL" func="no"/>
 		<KeyWord name="SS_MISSILE_WRAITH" func="no"/>
-		<KeyWord name="SS_SHIELD_A" func="no"/>
-		<KeyWord name="SS_SHIELD_B" func="no"/>
-		<KeyWord name="SS_SHIELD_C" func="no"/>
-		<KeyWord name="SS_SHIELD_D" func="no"/>
-		<KeyWord name="SS_SHIELD_E" func="no"/>
-		<KeyWord name="SS_SHIELD_F" func="no"/>
-		<KeyWord name="SS_SHIELD_G" func="no"/>
-		<KeyWord name="SS_SHIELD_H" func="no"/>
 		<KeyWord name="SS_SH_ADV_ASTRON" func="no"/>
 		<KeyWord name="SS_SH_ADV_ASTRONAUT_CRACK" func="no"/>
-		<KeyWord name="SS_SH_AG_M1" func="no"/>
-		<KeyWord name="SS_SH_AG_M3" func="no"/>
-		<KeyWord name="SS_SH_AG_M4" func="no"/>
-		<KeyWord name="SS_SH_AG_M6" func="no"/>
 		<KeyWord name="SS_SH_ALDRIN_M6" func="no"/>
 		<KeyWord name="SS_SH_ASTRON" func="no"/>
-		<KeyWord name="SS_SH_ATF_M5P" func="no"/>
-		<KeyWord name="SS_SH_ATF_TM" func="no"/>
-		<KeyWord name="SS_SH_AT_M1P" func="no"/>
-		<KeyWord name="SS_SH_AT_M2P" func="no"/>
-		<KeyWord name="SS_SH_AT_M3" func="no"/>
-		<KeyWord name="SS_SH_AT_M7" func="no"/>
 		<KeyWord name="SS_SH_A_DC" func="no"/>
 		<KeyWord name="SS_SH_A_DRONE" func="no"/>
 		<KeyWord name="SS_SH_A_HYBRID" func="no"/>
 		<KeyWord name="SS_SH_A_M1" func="no"/>
-		<KeyWord name="SS_SH_A_M1P" func="no"/>
 		<KeyWord name="SS_SH_A_M2" func="no"/>
-		<KeyWord name="SS_SH_A_M2P" func="no"/>
 		<KeyWord name="SS_SH_A_M3" func="no"/>
 		<KeyWord name="SS_SH_A_M3P" func="no"/>
 		<KeyWord name="SS_SH_A_M3P_ADV_P" func="no"/>
@@ -2848,7 +2261,6 @@
 		<KeyWord name="SS_SH_A_M4_P" func="no"/>
 		<KeyWord name="SS_SH_A_M4_P_2" func="no"/>
 		<KeyWord name="SS_SH_A_M5" func="no"/>
-		<KeyWord name="SS_SH_A_M5P" func="no"/>
 		<KeyWord name="SS_SH_A_M5_1" func="no"/>
 		<KeyWord name="SS_SH_A_M5_2" func="no"/>
 		<KeyWord name="SS_SH_A_M5_3" func="no"/>
@@ -2859,7 +2271,6 @@
 		<KeyWord name="SS_SH_A_M6_P" func="no"/>
 		<KeyWord name="SS_SH_A_M7" func="no"/>
 		<KeyWord name="SS_SH_A_M7M" func="no"/>
-		<KeyWord name="SS_SH_A_M7P" func="no"/>
 		<KeyWord name="SS_SH_A_M7_SPECIAL" func="no"/>
 		<KeyWord name="SS_SH_A_M8" func="no"/>
 		<KeyWord name="SS_SH_A_MDEMO" func="no"/>
@@ -2885,20 +2296,6 @@
 		<KeyWord name="SS_SH_A_TS_HT" func="no"/>
 		<KeyWord name="SS_SH_A_TS_PROTO" func="no"/>
 		<KeyWord name="SS_SH_BEACON" func="no"/>
-		<KeyWord name="SS_SH_BER_M1" func="no"/>
-		<KeyWord name="SS_SH_BER_M2" func="no"/>
-		<KeyWord name="SS_SH_BER_M3" func="no"/>
-		<KeyWord name="SS_SH_BER_M4" func="no"/>
-		<KeyWord name="SS_SH_BER_M6" func="no"/>
-		<KeyWord name="SS_SH_BER_TL" func="no"/>
-		<KeyWord name="SS_SH_BER_TS" func="no"/>
-		<KeyWord name="SS_SH_BER_TS_H" func="no"/>
-		<KeyWord name="SS_SH_BH_M1" func="no"/>
-		<KeyWord name="SS_SH_BH_M3" func="no"/>
-		<KeyWord name="SS_SH_BH_M4" func="no"/>
-		<KeyWord name="SS_SH_BH_M6" func="no"/>
-		<KeyWord name="SS_SH_BH_M7" func="no"/>
-		<KeyWord name="SS_SH_BH_TL" func="no"/>
 		<KeyWord name="SS_SH_BIGCIV_1" func="no"/>
 		<KeyWord name="SS_SH_BIGCIV_2" func="no"/>
 		<KeyWord name="SS_SH_BIGCIV_3" func="no"/>
@@ -2923,7 +2320,6 @@
 		<KeyWord name="SS_SH_B_M4_3" func="no"/>
 		<KeyWord name="SS_SH_B_M4_PROTO" func="no"/>
 		<KeyWord name="SS_SH_B_M5" func="no"/>
-		<KeyWord name="SS_SH_B_M5P" func="no"/>
 		<KeyWord name="SS_SH_B_M5_1" func="no"/>
 		<KeyWord name="SS_SH_B_M5_2" func="no"/>
 		<KeyWord name="SS_SH_B_M5_3" func="no"/>
@@ -2933,10 +2329,7 @@
 		<KeyWord name="SS_SH_B_M6_PROTO" func="no"/>
 		<KeyWord name="SS_SH_B_M7" func="no"/>
 		<KeyWord name="SS_SH_B_M7M" func="no"/>
-		<KeyWord name="SS_SH_B_M7P" func="no"/>
 		<KeyWord name="SS_SH_B_M8" func="no"/>
-		<KeyWord name="SS_SH_B_MORAY_TP" func="no"/>
-		<KeyWord name="SS_SH_B_SPECIAL_NAV" func="no"/>
 		<KeyWord name="SS_SH_B_TL" func="no"/>
 		<KeyWord name="SS_SH_B_TM" func="no"/>
 		<KeyWord name="SS_SH_B_TP" func="no"/>
@@ -2952,30 +2345,7 @@
 		<KeyWord name="SS_SH_B_TS_ENH" func="no"/>
 		<KeyWord name="SS_SH_B_TS_HT" func="no"/>
 		<KeyWord name="SS_SH_CAMERADRONE" func="no"/>
-		<KeyWord name="SS_SH_CN_M1" func="no"/>
-		<KeyWord name="SS_SH_CN_STARGAZER" func="no"/>
-		<KeyWord name="SS_SH_CN_TP" func="no"/>
-		<KeyWord name="SS_SH_CY_SW_BWING" func="no"/>
-		<KeyWord name="SS_SH_CY_SW_EBON" func="no"/>
-		<KeyWord name="SS_SH_CY_SW_ISD" func="no"/>
-		<KeyWord name="SS_SH_CY_SW_NEBULONB" func="no"/>
-		<KeyWord name="SS_SH_CY_SW_TIEDEF" func="no"/>
-		<KeyWord name="SS_SH_CY_SW_TIEINT" func="no"/>
-		<KeyWord name="SS_SH_CY_SW_XWING" func="no"/>
-		<KeyWord name="SS_SH_CY_SW_YT1300" func="no"/>
-		<KeyWord name="SS_SH_CY_SW_YT2400" func="no"/>
-		<KeyWord name="SS_SH_CY_SW_YWING" func="no"/>
-		<KeyWord name="SS_SH_CY_WC_DEMON" func="no"/>
-		<KeyWord name="SS_SH_CY_WC_TARSUS" func="no"/>
-		<KeyWord name="SS_SH_DAMAGED" func="no"/>
-		<KeyWord name="SS_SH_DS_M3" func="no"/>
-		<KeyWord name="SS_SH_DS_M4" func="no"/>
-		<KeyWord name="SS_SH_DS_M5" func="no"/>
-		<KeyWord name="SS_SH_DS_M6" func="no"/>
-		<KeyWord name="SS_SH_DS_M7" func="no"/>
-		<KeyWord name="SS_SH_DS_M8" func="no"/>
 		<KeyWord name="SS_SH_DUMMY" func="no"/>
-		<KeyWord name="SS_SH_ESCAPEPOD" func="no"/>
 		<KeyWord name="SS_SH_FIGHTDRONE" func="no"/>
 		<KeyWord name="SS_SH_FLAGSHIP" func="no"/>
 		<KeyWord name="SS_SH_FREIGHTDRONE" func="no"/>
@@ -2983,53 +2353,21 @@
 		<KeyWord name="SS_SH_GONER" func="no"/>
 		<KeyWord name="SS_SH_GO_MSY" func="no"/>
 		<KeyWord name="SS_SH_GO_TL" func="no"/>
-		<KeyWord name="SS_SH_ID_M1" func="no"/>
-		<KeyWord name="SS_SH_ID_M2" func="no"/>
-		<KeyWord name="SS_SH_ID_M2P" func="no"/>
-		<KeyWord name="SS_SH_ID_M3" func="no"/>
-		<KeyWord name="SS_SH_ID_M4" func="no"/>
-		<KeyWord name="SS_SH_ID_M4P" func="no"/>
-		<KeyWord name="SS_SH_ID_M6" func="no"/>
-		<KeyWord name="SS_SH_ID_M7" func="no"/>
-		<KeyWord name="SS_SH_ID_TL" func="no"/>
-		<KeyWord name="SS_SH_ID_TP" func="no"/>
-		<KeyWord name="SS_SH_ID_TS" func="no"/>
 		<KeyWord name="SS_SH_JUMP_BEACON" func="no"/>
 		<KeyWord name="SS_SH_K_HIVEGUARD" func="no"/>
 		<KeyWord name="SS_SH_K_M1" func="no"/>
 		<KeyWord name="SS_SH_K_M2" func="no"/>
-		<KeyWord name="SS_SH_K_M2P" func="no"/>
 		<KeyWord name="SS_SH_K_M3" func="no"/>
-		<KeyWord name="SS_SH_K_M3P" func="no"/>
 		<KeyWord name="SS_SH_K_M4" func="no"/>
 		<KeyWord name="SS_SH_K_M5" func="no"/>
-		<KeyWord name="SS_SH_K_M5_1" func="no"/>
 		<KeyWord name="SS_SH_K_M6" func="no"/>
-		<KeyWord name="SS_SH_K_M7" func="no"/>
-		<KeyWord name="SS_SH_K_M7P" func="no"/>
-		<KeyWord name="SS_SH_K_M8" func="no"/>
 		<KeyWord name="SS_SH_K_QUEEN" func="no"/>
 		<KeyWord name="SS_SH_K_WP_1" func="no"/>
 		<KeyWord name="SS_SH_LIFEFORM" func="no"/>
 		<KeyWord name="SS_SH_LIFEFORM_1" func="no"/>
 		<KeyWord name="SS_SH_LOST_M3H" func="no"/>
 		<KeyWord name="SS_SH_LOST_M6H" func="no"/>
-		<KeyWord name="SS_SH_MERC_M1" func="no"/>
-		<KeyWord name="SS_SH_MERC_M2" func="no"/>
-		<KeyWord name="SS_SH_MERC_M3" func="no"/>
-		<KeyWord name="SS_SH_MERC_M3P" func="no"/>
-		<KeyWord name="SS_SH_MERC_M4" func="no"/>
-		<KeyWord name="SS_SH_MERC_M5" func="no"/>
-		<KeyWord name="SS_SH_MERC_M6" func="no"/>
-		<KeyWord name="SS_SH_MERC_M7" func="no"/>
-		<KeyWord name="SS_SH_MERC_M8" func="no"/>
 		<KeyWord name="SS_SH_MESSAGEDRONE" func="no"/>
-		<KeyWord name="SS_SH_MG_M1" func="no"/>
-		<KeyWord name="SS_SH_MG_M3" func="no"/>
-		<KeyWord name="SS_SH_MG_M7" func="no"/>
-		<KeyWord name="SS_SH_MG_TL" func="no"/>
-		<KeyWord name="SS_SH_MG_TS" func="no"/>
-		<KeyWord name="SS_SH_MG_TS_AT" func="no"/>
 		<KeyWord name="SS_SH_MINE_1" func="no"/>
 		<KeyWord name="SS_SH_MINE_2" func="no"/>
 		<KeyWord name="SS_SH_MINE_3" func="no"/>
@@ -3039,7 +2377,6 @@
 		<KeyWord name="SS_SH_ORBITALLASER" func="no"/>
 		<KeyWord name="SS_SH_OTAS_HCF" func="no"/>
 		<KeyWord name="SS_SH_OTAS_M2" func="no"/>
-		<KeyWord name="SS_SH_OTAS_M2P" func="no"/>
 		<KeyWord name="SS_SH_OTAS_M3" func="no"/>
 		<KeyWord name="SS_SH_OTAS_M3P" func="no"/>
 		<KeyWord name="SS_SH_OTAS_M4" func="no"/>
@@ -3053,18 +2390,12 @@
 		<KeyWord name="SS_SH_OTAS_TS_1" func="no"/>
 		<KeyWord name="SS_SH_PI_M1_P" func="no"/>
 		<KeyWord name="SS_SH_PI_M2_P" func="no"/>
-		<KeyWord name="SS_SH_PI_M3" func="no"/>
 		<KeyWord name="SS_SH_PI_M3P_P" func="no"/>
 		<KeyWord name="SS_SH_PI_M3P_PROTO_P" func="no"/>
-		<KeyWord name="SS_SH_PI_M6P" func="no"/>
 		<KeyWord name="SS_SH_PI_M6_P" func="no"/>
 		<KeyWord name="SS_SH_PI_M7_P" func="no"/>
-		<KeyWord name="SS_SH_PI_M8" func="no"/>
-		<KeyWord name="SS_SH_PI_MANDALAY" func="no"/>
 		<KeyWord name="SS_SH_PI_TL_P" func="no"/>
 		<KeyWord name="SS_SH_PI_TM_P" func="no"/>
-		<KeyWord name="SS_SH_PI_TP" func="no"/>
-		<KeyWord name="SS_SH_PI_TS_AT" func="no"/>
 		<KeyWord name="SS_SH_PI_TS_P" func="no"/>
 		<KeyWord name="SS_SH_PLACEHOLDER_1" func="no"/>
 		<KeyWord name="SS_SH_PLACEHOLDER_2" func="no"/>
@@ -3072,24 +2403,10 @@
 		<KeyWord name="SS_SH_PLACEHOLDER_4" func="no"/>
 		<KeyWord name="SS_SH_PLACEHOLDER_5" func="no"/>
 		<KeyWord name="SS_SH_PLACEHOLDER_6" func="no"/>
-		<KeyWord name="SS_SH_PR_M1" func="no"/>
-		<KeyWord name="SS_SH_PR_M2" func="no"/>
-		<KeyWord name="SS_SH_PR_M2P" func="no"/>
-		<KeyWord name="SS_SH_PR_M3P" func="no"/>
-		<KeyWord name="SS_SH_PR_M3_1" func="no"/>
-		<KeyWord name="SS_SH_PR_M3_2" func="no"/>
-		<KeyWord name="SS_SH_PR_M4" func="no"/>
-		<KeyWord name="SS_SH_PR_M4P" func="no"/>
-		<KeyWord name="SS_SH_PR_M5P" func="no"/>
-		<KeyWord name="SS_SH_PR_M6" func="no"/>
-		<KeyWord name="SS_SH_PR_M7" func="no"/>
-		<KeyWord name="SS_SH_PR_M8" func="no"/>
 		<KeyWord name="SS_SH_P_DC" func="no"/>
 		<KeyWord name="SS_SH_P_DRONE" func="no"/>
 		<KeyWord name="SS_SH_P_M1" func="no"/>
-		<KeyWord name="SS_SH_P_M1P" func="no"/>
 		<KeyWord name="SS_SH_P_M2" func="no"/>
-		<KeyWord name="SS_SH_P_M2P" func="no"/>
 		<KeyWord name="SS_SH_P_M3" func="no"/>
 		<KeyWord name="SS_SH_P_M3P" func="no"/>
 		<KeyWord name="SS_SH_P_M3P_PROTO" func="no"/>
@@ -3104,7 +2421,6 @@
 		<KeyWord name="SS_SH_P_M4_3" func="no"/>
 		<KeyWord name="SS_SH_P_M4_ENH" func="no"/>
 		<KeyWord name="SS_SH_P_M5" func="no"/>
-		<KeyWord name="SS_SH_P_M5P" func="no"/>
 		<KeyWord name="SS_SH_P_M5_1" func="no"/>
 		<KeyWord name="SS_SH_P_M5_2" func="no"/>
 		<KeyWord name="SS_SH_P_M5_3" func="no"/>
@@ -3134,27 +2450,13 @@
 		<KeyWord name="SS_SH_RELAY_BEACON" func="no"/>
 		<KeyWord name="SS_SH_REPAIRDRONE" func="no"/>
 		<KeyWord name="SS_SH_REPAIRSHIP" func="no"/>
-		<KeyWord name="SS_SH_REPAIR_DRONE" func="no"/>
 		<KeyWord name="SS_SH_ROBOT" func="no"/>
 		<KeyWord name="SS_SH_SARGON" func="no"/>
 		<KeyWord name="SS_SH_SAT" func="no"/>
 		<KeyWord name="SS_SH_SAT2" func="no"/>
-		<KeyWord name="SS_SH_SAT_MERCHANT" func="no"/>
-		<KeyWord name="SS_SH_SA_M2" func="no"/>
-		<KeyWord name="SS_SH_SA_M2P" func="no"/>
-		<KeyWord name="SS_SH_SA_M3" func="no"/>
-		<KeyWord name="SS_SH_SA_M3P" func="no"/>
-		<KeyWord name="SS_SH_SA_M4" func="no"/>
 		<KeyWord name="SS_SH_SA_M4P" func="no"/>
-		<KeyWord name="SS_SH_SA_M5" func="no"/>
-		<KeyWord name="SS_SH_SA_M7_1" func="no"/>
-		<KeyWord name="SS_SH_SA_M8" func="no"/>
 		<KeyWord name="SS_SH_SEC_TRANSPORT" func="no"/>
-		<KeyWord name="SS_SH_SG_M1" func="no"/>
-		<KeyWord name="SS_SH_SG_TS" func="no"/>
 		<KeyWord name="SS_SH_SPACEFLY" func="no"/>
-		<KeyWord name="SS_SH_SPLIT_TP_MANTIS" func="no"/>
-		<KeyWord name="SS_SH_SPYSAT" func="no"/>
 		<KeyWord name="SS_SH_S_DC" func="no"/>
 		<KeyWord name="SS_SH_S_DRONE" func="no"/>
 		<KeyWord name="SS_SH_S_M1" func="no"/>
@@ -3176,7 +2478,6 @@
 		<KeyWord name="SS_SH_S_M4_P" func="no"/>
 		<KeyWord name="SS_SH_S_M4_PROTO" func="no"/>
 		<KeyWord name="SS_SH_S_M5" func="no"/>
-		<KeyWord name="SS_SH_S_M5P" func="no"/>
 		<KeyWord name="SS_SH_S_M5_1" func="no"/>
 		<KeyWord name="SS_SH_S_M5_2" func="no"/>
 		<KeyWord name="SS_SH_S_M5_3" func="no"/>
@@ -3185,10 +2486,8 @@
 		<KeyWord name="SS_SH_S_M6M" func="no"/>
 		<KeyWord name="SS_SH_S_M6M_ENH" func="no"/>
 		<KeyWord name="SS_SH_S_M6_SPECIAL" func="no"/>
-		<KeyWord name="SS_SH_S_M6_WYVERN" func="no"/>
 		<KeyWord name="SS_SH_S_M7" func="no"/>
 		<KeyWord name="SS_SH_S_M7M" func="no"/>
-		<KeyWord name="SS_SH_S_M7P" func="no"/>
 		<KeyWord name="SS_SH_S_M7_SPECIAL" func="no"/>
 		<KeyWord name="SS_SH_S_M8" func="no"/>
 		<KeyWord name="SS_SH_S_TL" func="no"/>
@@ -3205,7 +2504,6 @@
 		<KeyWord name="SS_SH_S_TS_5" func="no"/>
 		<KeyWord name="SS_SH_S_TS_6" func="no"/>
 		<KeyWord name="SS_SH_S_TS_HT" func="no"/>
-		<KeyWord name="SS_SH_TARGETDRONE" func="no"/>
 		<KeyWord name="SS_SH_TAXI" func="no"/>
 		<KeyWord name="SS_SH_TERRAFORMER1" func="no"/>
 		<KeyWord name="SS_SH_TERRAFORMER2" func="no"/>
@@ -3225,41 +2523,22 @@
 		<KeyWord name="SS_SH_TR_FREIGHTDRONE1_2" func="no"/>
 		<KeyWord name="SS_SH_TR_FREIGHTDRONE2" func="no"/>
 		<KeyWord name="SS_SH_TR_FREIGHTDRONE2_2" func="no"/>
-		<KeyWord name="SS_SH_TR_LOST_M1" func="no"/>
-		<KeyWord name="SS_SH_TR_LOST_M2" func="no"/>
-		<KeyWord name="SS_SH_TR_LOST_M3" func="no"/>
-		<KeyWord name="SS_SH_TR_LOST_M4" func="no"/>
-		<KeyWord name="SS_SH_TR_LOST_M6" func="no"/>
-		<KeyWord name="SS_SH_TR_LOST_M7" func="no"/>
-		<KeyWord name="SS_SH_TR_LOST_M7D" func="no"/>
-		<KeyWord name="SS_SH_TR_LOST_M7P" func="no"/>
-		<KeyWord name="SS_SH_TR_LOST_M8" func="no"/>
-		<KeyWord name="SS_SH_TR_LOST_TL" func="no"/>
-		<KeyWord name="SS_SH_TR_LOST_TM" func="no"/>
-		<KeyWord name="SS_SH_TR_LOST_TP" func="no"/>
 		<KeyWord name="SS_SH_TR_M0" func="no"/>
 		<KeyWord name="SS_SH_TR_M1" func="no"/>
 		<KeyWord name="SS_SH_TR_M1H" func="no"/>
-		<KeyWord name="SS_SH_TR_M1_1" func="no"/>
 		<KeyWord name="SS_SH_TR_M2" func="no"/>
 		<KeyWord name="SS_SH_TR_M2P" func="no"/>
 		<KeyWord name="SS_SH_TR_M3" func="no"/>
 		<KeyWord name="SS_SH_TR_M3H" func="no"/>
-		<KeyWord name="SS_SH_TR_M3_1" func="no"/>
 		<KeyWord name="SS_SH_TR_M3_P" func="no"/>
 		<KeyWord name="SS_SH_TR_M4" func="no"/>
-		<KeyWord name="SS_SH_TR_M4_1" func="no"/>
 		<KeyWord name="SS_SH_TR_M5" func="no"/>
-		<KeyWord name="SS_SH_TR_M5P" func="no"/>
-		<KeyWord name="SS_SH_TR_M5_1" func="no"/>
 		<KeyWord name="SS_SH_TR_M6" func="no"/>
 		<KeyWord name="SS_SH_TR_M6M" func="no"/>
 		<KeyWord name="SS_SH_TR_M7" func="no"/>
 		<KeyWord name="SS_SH_TR_M7M" func="no"/>
-		<KeyWord name="SS_SH_TR_M7P" func="no"/>
 		<KeyWord name="SS_SH_TR_MINE" func="no"/>
 		<KeyWord name="SS_SH_TR_ORBITALLASER" func="no"/>
-		<KeyWord name="SS_SH_TR_TL" func="no"/>
 		<KeyWord name="SS_SH_TR_TM" func="no"/>
 		<KeyWord name="SS_SH_TR_TPP" func="no"/>
 		<KeyWord name="SS_SH_TR_TSP" func="no"/>
@@ -3269,9 +2548,7 @@
 		<KeyWord name="SS_SH_T_DC" func="no"/>
 		<KeyWord name="SS_SH_T_DRONE" func="no"/>
 		<KeyWord name="SS_SH_T_M1" func="no"/>
-		<KeyWord name="SS_SH_T_M1P" func="no"/>
 		<KeyWord name="SS_SH_T_M2" func="no"/>
-		<KeyWord name="SS_SH_T_M2P" func="no"/>
 		<KeyWord name="SS_SH_T_M3" func="no"/>
 		<KeyWord name="SS_SH_T_M3P" func="no"/>
 		<KeyWord name="SS_SH_T_M3P_ENH" func="no"/>
@@ -3307,8 +2584,6 @@
 		<KeyWord name="SS_SH_T_M7" func="no"/>
 		<KeyWord name="SS_SH_T_M7M" func="no"/>
 		<KeyWord name="SS_SH_T_M7_SPECIAL" func="no"/>
-		<KeyWord name="SS_SH_T_M7_TALON" func="no"/>
-		<KeyWord name="SS_SH_T_M7_TERN" func="no"/>
 		<KeyWord name="SS_SH_T_M8" func="no"/>
 		<KeyWord name="SS_SH_T_TL" func="no"/>
 		<KeyWord name="SS_SH_T_TM" func="no"/>
@@ -3333,7 +2608,6 @@
 		<KeyWord name="SS_SH_USC_DRONE" func="no"/>
 		<KeyWord name="SS_SH_USC_M1" func="no"/>
 		<KeyWord name="SS_SH_USC_M2" func="no"/>
-		<KeyWord name="SS_SH_USC_M2P" func="no"/>
 		<KeyWord name="SS_SH_USC_M3" func="no"/>
 		<KeyWord name="SS_SH_USC_M3P" func="no"/>
 		<KeyWord name="SS_SH_USC_M3P_PROTO" func="no"/>
@@ -3343,29 +2617,22 @@
 		<KeyWord name="SS_SH_USC_M6" func="no"/>
 		<KeyWord name="SS_SH_USC_M6_PROTO" func="no"/>
 		<KeyWord name="SS_SH_USC_M7" func="no"/>
-		<KeyWord name="SS_SH_USC_M7M" func="no"/>
 		<KeyWord name="SS_SH_USC_M8" func="no"/>
 		<KeyWord name="SS_SH_USC_TL" func="no"/>
 		<KeyWord name="SS_SH_USC_TL_MINING" func="no"/>
 		<KeyWord name="SS_SH_USC_TP" func="no"/>
 		<KeyWord name="SS_SH_USC_TS" func="no"/>
 		<KeyWord name="SS_SH_USC_TS_1" func="no"/>
-		<KeyWord name="SS_SH_USC_TS_2" func="no"/>
 		<KeyWord name="SS_SH_X_M1" func="no"/>
 		<KeyWord name="SS_SH_X_M2" func="no"/>
 		<KeyWord name="SS_SH_X_M2P" func="no"/>
-		<KeyWord name="SS_SH_X_M2_IX" func="no"/>
 		<KeyWord name="SS_SH_X_M3" func="no"/>
 		<KeyWord name="SS_SH_X_M3P" func="no"/>
 		<KeyWord name="SS_SH_X_M4" func="no"/>
 		<KeyWord name="SS_SH_X_M5" func="no"/>
-		<KeyWord name="SS_SH_X_M5P" func="no"/>
 		<KeyWord name="SS_SH_X_M6" func="no"/>
 		<KeyWord name="SS_SH_X_M6M" func="no"/>
 		<KeyWord name="SS_SH_X_M7" func="no"/>
-		<KeyWord name="SS_SH_X_M7M" func="no"/>
-		<KeyWord name="SS_SH_X_M7P" func="no"/>
-		<KeyWord name="SS_SH_X_M8" func="no"/>
 		<KeyWord name="SS_SH_X_SHUTTLE" func="no"/>
 		<KeyWord name="SS_SH_Y_DRONE" func="no"/>
 		<KeyWord name="SS_SH_Y_M0" func="no"/>
@@ -3381,7 +2648,6 @@
 		<KeyWord name="SS_SH_Y_M4_1" func="no"/>
 		<KeyWord name="SS_SH_Y_M4_2" func="no"/>
 		<KeyWord name="SS_SH_Y_M5" func="no"/>
-		<KeyWord name="SS_SH_Y_M5P" func="no"/>
 		<KeyWord name="SS_SH_Y_M5_1" func="no"/>
 		<KeyWord name="SS_SH_Y_M5_2" func="no"/>
 		<KeyWord name="SS_SH_Y_M5_ADV" func="no"/>
@@ -3389,268 +2655,74 @@
 		<KeyWord name="SS_SH_Y_M7M" func="no"/>
 		<KeyWord name="SS_SH_Y_M7_1" func="no"/>
 		<KeyWord name="SS_SH_Y_M7_2" func="no"/>
-		<KeyWord name="SS_SH_Y_M8" func="no"/>
 		<KeyWord name="SS_SH_Y_TL" func="no"/>
 		<KeyWord name="SS_SH_Y_TM" func="no"/>
 		<KeyWord name="SS_SH_Y_TM_1" func="no"/>
 		<KeyWord name="SS_WARE_ACCELKIT" func="no"/>
-		<KeyWord name="SS_WARE_ADVJUMP" func="no"/>
-		<KeyWord name="SS_WARE_ADVJUMP_ACCEL" func="no"/>
-		<KeyWord name="SS_WARE_ADVJUMP_FTL" func="no"/>
-		<KeyWord name="SS_WARE_ADVJUMP_KIT" func="no"/>
-		<KeyWord name="SS_WARE_ADVJUMP_SOLAR" func="no"/>
-		<KeyWord name="SS_WARE_AFERTILIZER" func="no"/>
 		<KeyWord name="SS_WARE_AMMUNITION_ALPHA" func="no"/>
 		<KeyWord name="SS_WARE_AMMUNITION_BETA" func="no"/>
 		<KeyWord name="SS_WARE_AMMUNITION_GAMMA" func="no"/>
 		<KeyWord name="SS_WARE_ARMS_1" func="no"/>
 		<KeyWord name="SS_WARE_ARMS_2" func="no"/>
 		<KeyWord name="SS_WARE_ARMS_2B" func="no"/>
-		<KeyWord name="SS_WARE_ARTEFACTS" func="no"/>
-		<KeyWord name="SS_WARE_AUTOEJECT" func="no"/>
 		<KeyWord name="SS_WARE_A_MK2DRONE" func="no"/>
 		<KeyWord name="SS_WARE_BEAMING" func="no"/>
 		<KeyWord name="SS_WARE_BESTBUY" func="no"/>
 		<KeyWord name="SS_WARE_BESTSELL" func="no"/>
-		<KeyWord name="SS_WARE_BIOORGANISMS" func="no"/>
 		<KeyWord name="SS_WARE_BIOSCANNER" func="no"/>
-		<KeyWord name="SS_WARE_BLACKCRYSTAL" func="no"/>
-		<KeyWord name="SS_WARE_BLUECRYSTAL" func="no"/>
 		<KeyWord name="SS_WARE_BLUEPRINT" func="no"/>
 		<KeyWord name="SS_WARE_BLUEPRINTSCANNER" func="no"/>
-		<KeyWord name="SS_WARE_BOARDING_TELE" func="no"/>
 		<KeyWord name="SS_WARE_BOOST" func="no"/>
-		<KeyWord name="SS_WARE_BOUNTYTRACK" func="no"/>
-		<KeyWord name="SS_WARE_CABIN_F" func="no"/>
-		<KeyWord name="SS_WARE_CABIN_F_O" func="no"/>
-		<KeyWord name="SS_WARE_CABIN_L" func="no"/>
-		<KeyWord name="SS_WARE_CABIN_L_O" func="no"/>
-		<KeyWord name="SS_WARE_CABIN_M" func="no"/>
-		<KeyWord name="SS_WARE_CABIN_M_O" func="no"/>
-		<KeyWord name="SS_WARE_CABIN_S" func="no"/>
-		<KeyWord name="SS_WARE_CABIN_S_O" func="no"/>
-		<KeyWord name="SS_WARE_CABIN_XL" func="no"/>
-		<KeyWord name="SS_WARE_CABIN_XL_O" func="no"/>
 		<KeyWord name="SS_WARE_CAMERADRONE" func="no"/>
 		<KeyWord name="SS_WARE_CAMOUFLAGE" func="no"/>
-		<KeyWord name="SS_WARE_CAPT_CABIN" func="no"/>
 		<KeyWord name="SS_WARE_CARGOSHIELD" func="no"/>
-		<KeyWord name="SS_WARE_CCHIPS" func="no"/>
-		<KeyWord name="SS_WARE_CEQUIPMENT" func="no"/>
-		<KeyWord name="SS_WARE_CLOTHES" func="no"/>
 		<KeyWord name="SS_WARE_CREDITS" func="no"/>
-		<KeyWord name="SS_WARE_CREDITS_UNUSED" func="no"/>
-		<KeyWord name="SS_WARE_CRYSTALLINE" func="no"/>
-		<KeyWord name="SS_WARE_CY_CARGOBEAM" func="no"/>
-		<KeyWord name="SS_WARE_CY_SCS" func="no"/>
-		<KeyWord name="SS_WARE_DEBRIS" func="no"/>
 		<KeyWord name="SS_WARE_DELIVERY" func="no"/>
-		<KeyWord name="SS_WARE_DIAMONDS" func="no"/>
-		<KeyWord name="SS_WARE_DISCOVERY" func="no"/>
-		<KeyWord name="SS_WARE_DOCKING_EXT" func="no"/>
-		<KeyWord name="SS_WARE_DPACKAGE" func="no"/>
-		<KeyWord name="SS_WARE_DRUGS" func="no"/>
-		<KeyWord name="SS_WARE_DUMMY1" func="no"/>
-		<KeyWord name="SS_WARE_DUMMY10" func="no"/>
-		<KeyWord name="SS_WARE_DUMMY11" func="no"/>
-		<KeyWord name="SS_WARE_DUMMY12" func="no"/>
-		<KeyWord name="SS_WARE_DUMMY13" func="no"/>
-		<KeyWord name="SS_WARE_DUMMY14" func="no"/>
-		<KeyWord name="SS_WARE_DUMMY15" func="no"/>
-		<KeyWord name="SS_WARE_DUMMY16" func="no"/>
-		<KeyWord name="SS_WARE_DUMMY17" func="no"/>
-		<KeyWord name="SS_WARE_DUMMY18" func="no"/>
-		<KeyWord name="SS_WARE_DUMMY19" func="no"/>
-		<KeyWord name="SS_WARE_DUMMY2" func="no"/>
-		<KeyWord name="SS_WARE_DUMMY20" func="no"/>
-		<KeyWord name="SS_WARE_DUMMY21" func="no"/>
-		<KeyWord name="SS_WARE_DUMMY22" func="no"/>
-		<KeyWord name="SS_WARE_DUMMY23" func="no"/>
-		<KeyWord name="SS_WARE_DUMMY24" func="no"/>
-		<KeyWord name="SS_WARE_DUMMY25" func="no"/>
-		<KeyWord name="SS_WARE_DUMMY26" func="no"/>
-		<KeyWord name="SS_WARE_DUMMY27" func="no"/>
-		<KeyWord name="SS_WARE_DUMMY28" func="no"/>
-		<KeyWord name="SS_WARE_DUMMY29" func="no"/>
-		<KeyWord name="SS_WARE_DUMMY3" func="no"/>
-		<KeyWord name="SS_WARE_DUMMY30" func="no"/>
-		<KeyWord name="SS_WARE_DUMMY31" func="no"/>
-		<KeyWord name="SS_WARE_DUMMY32" func="no"/>
-		<KeyWord name="SS_WARE_DUMMY33" func="no"/>
-		<KeyWord name="SS_WARE_DUMMY34" func="no"/>
-		<KeyWord name="SS_WARE_DUMMY35" func="no"/>
-		<KeyWord name="SS_WARE_DUMMY36" func="no"/>
-		<KeyWord name="SS_WARE_DUMMY37" func="no"/>
-		<KeyWord name="SS_WARE_DUMMY38" func="no"/>
-		<KeyWord name="SS_WARE_DUMMY39" func="no"/>
-		<KeyWord name="SS_WARE_DUMMY4" func="no"/>
-		<KeyWord name="SS_WARE_DUMMY40" func="no"/>
-		<KeyWord name="SS_WARE_DUMMY41" func="no"/>
-		<KeyWord name="SS_WARE_DUMMY42" func="no"/>
-		<KeyWord name="SS_WARE_DUMMY43" func="no"/>
-		<KeyWord name="SS_WARE_DUMMY44" func="no"/>
-		<KeyWord name="SS_WARE_DUMMY45" func="no"/>
-		<KeyWord name="SS_WARE_DUMMY5" func="no"/>
-		<KeyWord name="SS_WARE_DUMMY6" func="no"/>
-		<KeyWord name="SS_WARE_DUMMY7" func="no"/>
-		<KeyWord name="SS_WARE_DUMMY8" func="no"/>
-		<KeyWord name="SS_WARE_DUMMY9" func="no"/>
-		<KeyWord name="SS_WARE_ECHIPS" func="no"/>
-		<KeyWord name="SS_WARE_ECOMPONENTS" func="no"/>
-		<KeyWord name="SS_WARE_ESCAPECAP" func="no"/>
-		<KeyWord name="SS_WARE_ESCAPEPOD" func="no"/>
-		<KeyWord name="SS_WARE_EXPGUILD_ITEM" func="no"/>
-		<KeyWord name="SS_WARE_F217" func="no"/>
-		<KeyWord name="SS_WARE_F218" func="no"/>
-		<KeyWord name="SS_WARE_F219" func="no"/>
-		<KeyWord name="SS_WARE_F227" func="no"/>
-		<KeyWord name="SS_WARE_F228" func="no"/>
-		<KeyWord name="SS_WARE_F237" func="no"/>
-		<KeyWord name="SS_WARE_F238" func="no"/>
-		<KeyWord name="SS_WARE_F247" func="no"/>
-		<KeyWord name="SS_WARE_F248" func="no"/>
-		<KeyWord name="SS_WARE_F257" func="no"/>
-		<KeyWord name="SS_WARE_F258" func="no"/>
 		<KeyWord name="SS_WARE_FEES" func="no"/>
 		<KeyWord name="SS_WARE_FIGHTDRONE" func="no"/>
 		<KeyWord name="SS_WARE_FIREWALL" func="no"/>
-		<KeyWord name="SS_WARE_FISH" func="no"/>
-		<KeyWord name="SS_WARE_FOCUSCR" func="no"/>
-		<KeyWord name="SS_WARE_FRATIONS" func="no"/>
 		<KeyWord name="SS_WARE_FREIGHTDRONE" func="no"/>
-		<KeyWord name="SS_WARE_FRUITS" func="no"/>
-		<KeyWord name="SS_WARE_GAMES" func="no"/>
-		<KeyWord name="SS_WARE_GATECRYSTAL" func="no"/>
 		<KeyWord name="SS_WARE_GATELESSJUMP" func="no"/>
-		<KeyWord name="SS_WARE_GLOWINGCRYSTAL" func="no"/>
-		<KeyWord name="SS_WARE_GREENCRYSTAL" func="no"/>
-		<KeyWord name="SS_WARE_HCHIPS" func="no"/>
-		<KeyWord name="SS_WARE_HERB" func="no"/>
-		<KeyWord name="SS_WARE_HERBSPICE" func="no"/>
-		<KeyWord name="SS_WARE_HOLO" func="no"/>
 		<KeyWord name="SS_WARE_HULLPOLARIZE" func="no"/>
-		<KeyWord name="SS_WARE_HWEAPONS" func="no"/>
-		<KeyWord name="SS_WARE_ICE" func="no"/>
 		<KeyWord name="SS_WARE_INTERPLANETARY" func="no"/>
-		<KeyWord name="SS_WARE_JD_COMPONENTS" func="no"/>
-		<KeyWord name="SS_WARE_JD_ENERGY" func="no"/>
-		<KeyWord name="SS_WARE_JEWELLERY" func="no"/>
-		<KeyWord name="SS_WARE_JOURNAL_1" func="no"/>
-		<KeyWord name="SS_WARE_JOURNAL_10" func="no"/>
-		<KeyWord name="SS_WARE_JOURNAL_11" func="no"/>
-		<KeyWord name="SS_WARE_JOURNAL_12" func="no"/>
-		<KeyWord name="SS_WARE_JOURNAL_13" func="no"/>
-		<KeyWord name="SS_WARE_JOURNAL_14" func="no"/>
-		<KeyWord name="SS_WARE_JOURNAL_15" func="no"/>
-		<KeyWord name="SS_WARE_JOURNAL_2" func="no"/>
-		<KeyWord name="SS_WARE_JOURNAL_3" func="no"/>
-		<KeyWord name="SS_WARE_JOURNAL_4" func="no"/>
-		<KeyWord name="SS_WARE_JOURNAL_5" func="no"/>
-		<KeyWord name="SS_WARE_JOURNAL_6" func="no"/>
-		<KeyWord name="SS_WARE_JOURNAL_7" func="no"/>
-		<KeyWord name="SS_WARE_JOURNAL_8" func="no"/>
-		<KeyWord name="SS_WARE_JOURNAL_9" func="no"/>
 		<KeyWord name="SS_WARE_JUMPBEACON" func="no"/>
 		<KeyWord name="SS_WARE_JUMPBEACON_ONCE" func="no"/>
 		<KeyWord name="SS_WARE_JUMPDRIVE_KIT" func="no"/>
 		<KeyWord name="SS_WARE_LFLSCANNER" func="no"/>
-		<KeyWord name="SS_WARE_LFL_UPGRADE" func="no"/>
-		<KeyWord name="SS_WARE_LFOODSTUFF" func="no"/>
 		<KeyWord name="SS_WARE_LID" func="no"/>
 		<KeyWord name="SS_WARE_LIFESUPPORT" func="no"/>
 		<KeyWord name="SS_WARE_LOGBOOK" func="no"/>
-		<KeyWord name="SS_WARE_LUXURYFOOD" func="no"/>
 		<KeyWord name="SS_WARE_L_A" func="no"/>
 		<KeyWord name="SS_WARE_L_B" func="no"/>
-		<KeyWord name="SS_WARE_L_BOUNTY" func="no"/>
 		<KeyWord name="SS_WARE_L_G" func="no"/>
 		<KeyWord name="SS_WARE_L_P" func="no"/>
 		<KeyWord name="SS_WARE_L_PI" func="no"/>
 		<KeyWord name="SS_WARE_L_S" func="no"/>
 		<KeyWord name="SS_WARE_L_T" func="no"/>
 		<KeyWord name="SS_WARE_L_TR" func="no"/>
-		<KeyWord name="SS_WARE_MARBLE" func="no"/>
-		<KeyWord name="SS_WARE_MEDEQUIPMENT" func="no"/>
-		<KeyWord name="SS_WARE_MEDIC" func="no"/>
-		<KeyWord name="SS_WARE_MERCNET" func="no"/>
-		<KeyWord name="SS_WARE_MERCSAT" func="no"/>
-		<KeyWord name="SS_WARE_METAL" func="no"/>
-		<KeyWord name="SS_WARE_MINEQUIPMENT" func="no"/>
-		<KeyWord name="SS_WARE_MINERAL_ENH" func="no"/>
 		<KeyWord name="SS_WARE_MINE_1" func="no"/>
 		<KeyWord name="SS_WARE_MINE_2" func="no"/>
 		<KeyWord name="SS_WARE_MINE_3" func="no"/>
 		<KeyWord name="SS_WARE_MISSILEDEF" func="no"/>
-		<KeyWord name="SS_WARE_MOTION" func="no"/>
-		<KeyWord name="SS_WARE_MPERSONNEL" func="no"/>
-		<KeyWord name="SS_WARE_NARCOTICS" func="no"/>
 		<KeyWord name="SS_WARE_NEW2" func="no"/>
 		<KeyWord name="SS_WARE_NEW3" func="no"/>
 		<KeyWord name="SS_WARE_NEW4" func="no"/>
-		<KeyWord name="SS_WARE_NIVIDIUM" func="no"/>
-		<KeyWord name="SS_WARE_NIVIDIUM2" func="no"/>
 		<KeyWord name="SS_WARE_ORBITALLASER" func="no"/>
-		<KeyWord name="SS_WARE_ORE" func="no"/>
 		<KeyWord name="SS_WARE_ORECOLLECTOR" func="no"/>
-		<KeyWord name="SS_WARE_OVERTUNE" func="no"/>
-		<KeyWord name="SS_WARE_OVERTUNE_IA" func="no"/>
-		<KeyWord name="SS_WARE_OVERTUNE_POOR" func="no"/>
-		<KeyWord name="SS_WARE_OWP_LARGE" func="no"/>
-		<KeyWord name="SS_WARE_OWP_MEDIUM" func="no"/>
-		<KeyWord name="SS_WARE_OWP_SMALL" func="no"/>
-		<KeyWord name="SS_WARE_PACK_COMBAT" func="no"/>
-		<KeyWord name="SS_WARE_PACK_GENERAL" func="no"/>
-		<KeyWord name="SS_WARE_PACK_MINING" func="no"/>
-		<KeyWord name="SS_WARE_PACK_PIRACY" func="no"/>
-		<KeyWord name="SS_WARE_PACK_TRADE" func="no"/>
-		<KeyWord name="SS_WARE_PAINTING" func="no"/>
 		<KeyWord name="SS_WARE_PANDORA" func="no"/>
-		<KeyWord name="SS_WARE_PASSENGER" func="no"/>
-		<KeyWord name="SS_WARE_PC" func="no"/>
-		<KeyWord name="SS_WARE_PLASTICS" func="no"/>
-		<KeyWord name="SS_WARE_PMETALS" func="no"/>
-		<KeyWord name="SS_WARE_POLYMERS" func="no"/>
-		<KeyWord name="SS_WARE_PRIESTPETAL" func="no"/>
-		<KeyWord name="SS_WARE_PSIDEARMS" func="no"/>
-		<KeyWord name="SS_WARE_QUANTUMPR" func="no"/>
-		<KeyWord name="SS_WARE_R214" func="no"/>
-		<KeyWord name="SS_WARE_R215" func="no"/>
-		<KeyWord name="SS_WARE_R224" func="no"/>
-		<KeyWord name="SS_WARE_R225" func="no"/>
-		<KeyWord name="SS_WARE_R234" func="no"/>
-		<KeyWord name="SS_WARE_R235" func="no"/>
-		<KeyWord name="SS_WARE_R244" func="no"/>
-		<KeyWord name="SS_WARE_R245" func="no"/>
-		<KeyWord name="SS_WARE_R254" func="no"/>
-		<KeyWord name="SS_WARE_R255" func="no"/>
-		<KeyWord name="SS_WARE_R256" func="no"/>
 		<KeyWord name="SS_WARE_RECONDRONE" func="no"/>
-		<KeyWord name="SS_WARE_REDCRYSTAL" func="no"/>
 		<KeyWord name="SS_WARE_RELAYBEACON" func="no"/>
 		<KeyWord name="SS_WARE_REPAIR" func="no"/>
-		<KeyWord name="SS_WARE_REPAIRDRONE" func="no"/>
-		<KeyWord name="SS_WARE_RWASTE" func="no"/>
 		<KeyWord name="SS_WARE_SALVAGECON" func="no"/>
 		<KeyWord name="SS_WARE_SATELLITE" func="no"/>
 		<KeyWord name="SS_WARE_SATELLITE2" func="no"/>
 		<KeyWord name="SS_WARE_SCANNER2" func="no"/>
 		<KeyWord name="SS_WARE_SCANNER3" func="no"/>
-		<KeyWord name="SS_WARE_SCULPTURE" func="no"/>
-		<KeyWord name="SS_WARE_SECRETSCANNER" func="no"/>
 		<KeyWord name="SS_WARE_SENTRY" func="no"/>
-		<KeyWord name="SS_WARE_SHIELDBOOST" func="no"/>
-		<KeyWord name="SS_WARE_SHIELDCORE" func="no"/>
-		<KeyWord name="SS_WARE_SILICON" func="no"/>
-		<KeyWord name="SS_WARE_SILICONORE" func="no"/>
 		<KeyWord name="SS_WARE_SLAVE" func="no"/>
 		<KeyWord name="SS_WARE_SOLDIER_1" func="no"/>
 		<KeyWord name="SS_WARE_SOLDIER_2" func="no"/>
 		<KeyWord name="SS_WARE_SPACEFLYCOLLECTOR" func="no"/>
-		<KeyWord name="SS_WARE_SPACEFLYEGGS" func="no"/>
-		<KeyWord name="SS_WARE_SPECIAL_DISCOVERY" func="no"/>
-		<KeyWord name="SS_WARE_SPORT" func="no"/>
-		<KeyWord name="SS_WARE_SPYSAT" func="no"/>
-		<KeyWord name="SS_WARE_SSLAVECHIPS" func="no"/>
 		<KeyWord name="SS_WARE_STRAFE" func="no"/>
 		<KeyWord name="SS_WARE_SW_BUILD_MK1" func="no"/>
 		<KeyWord name="SS_WARE_SW_BUILD_MK2" func="no"/>
@@ -3687,8 +2759,6 @@
 		<KeyWord name="SS_WARE_SW_PIRACY" func="no"/>
 		<KeyWord name="SS_WARE_SW_SPECIAL_1" func="no"/>
 		<KeyWord name="SS_WARE_SW_SUPPLY_1" func="no"/>
-		<KeyWord name="SS_WARE_SW_TRADEEXT_2" func="no"/>
-		<KeyWord name="SS_WARE_SW_TRADEEXT_3" func="no"/>
 		<KeyWord name="SS_WARE_SW_TRADE_1" func="no"/>
 		<KeyWord name="SS_WARE_SW_TRADE_2" func="no"/>
 		<KeyWord name="SS_WARE_SW_X3TC_1" func="no"/>
@@ -3697,7 +2767,6 @@
 		<KeyWord name="SS_WARE_SW_X3TC_4" func="no"/>
 		<KeyWord name="SS_WARE_SW_X3TC_5" func="no"/>
 		<KeyWord name="SS_WARE_SW_X3TC_6" func="no"/>
-		<KeyWord name="SS_WARE_SY_COMP" func="no"/>
 		<KeyWord name="SS_WARE_TECH200" func="no"/>
 		<KeyWord name="SS_WARE_TECH204" func="no"/>
 		<KeyWord name="SS_WARE_TECH205" func="no"/>
@@ -3719,20 +2788,10 @@
 		<KeyWord name="SS_WARE_TECH276" func="no"/>
 		<KeyWord name="SS_WARE_TECH277" func="no"/>
 		<KeyWord name="SS_WARE_TECH278" func="no"/>
-		<KeyWord name="SS_WARE_TOBACCO" func="no"/>
-		<KeyWord name="SS_WARE_TPANNELING" func="no"/>
 		<KeyWord name="SS_WARE_TRANSFER" func="no"/>
-		<KeyWord name="SS_WARE_TRANSLATE" func="no"/>
-		<KeyWord name="SS_WARE_TRANSPCRYSTAL" func="no"/>
 		<KeyWord name="SS_WARE_TR_ARMS" func="no"/>
-		<KeyWord name="SS_WARE_TR_F5" func="no"/>
-		<KeyWord name="SS_WARE_TR_F6" func="no"/>
 		<KeyWord name="SS_WARE_TR_MINE" func="no"/>
 		<KeyWord name="SS_WARE_TR_ORBITALLASER" func="no"/>
-		<KeyWord name="SS_WARE_TR_R1" func="no"/>
-		<KeyWord name="SS_WARE_TR_R2" func="no"/>
-		<KeyWord name="SS_WARE_TR_R3" func="no"/>
-		<KeyWord name="SS_WARE_TR_R4" func="no"/>
 		<KeyWord name="SS_WARE_TR_TECH7" func="no"/>
 		<KeyWord name="SS_WARE_TR_TECH8" func="no"/>
 		<KeyWord name="SS_WARE_TURBO_MK1" func="no"/>
@@ -3740,13 +2799,7 @@
 		<KeyWord name="SS_WARE_UNFOCUS_JUMP" func="no"/>
 		<KeyWord name="SS_WARE_UNLIMIT_SALVAGE" func="no"/>
 		<KeyWord name="SS_WARE_USC_DRONE" func="no"/>
-		<KeyWord name="SS_WARE_VIPASSENGER" func="no"/>
 		<KeyWord name="SS_WARE_WARPING" func="no"/>
-		<KeyWord name="SS_WARE_WATER" func="no"/>
-		<KeyWord name="SS_WARE_WICHIPS" func="no"/>
-		<KeyWord name="SS_WARE_WINE" func="no"/>
-		<KeyWord name="SS_WARE_WORMHOLE_TRACK" func="no"/>
-		<KeyWord name="SS_WARE_YELLOWCRYSTAL" func="no"/>
 		<KeyWord name="STATION" func="no"/>
 		<KeyWord name="STATIONPRODUCT" func="no"/>
 		<KeyWord name="STATIONRESOURCE" func="no"/>
