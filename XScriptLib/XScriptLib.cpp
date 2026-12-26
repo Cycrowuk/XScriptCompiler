@@ -974,6 +974,7 @@ bool loadXmlData(const std::string& filename, const std::string& output)
 // .xs source file. Returns false if no function main() header is found.
 static bool _parseXsHeader(const std::wstring& path, CScriptData::ScriptDef& def)
 {
+	def.fromXs = true;   // only called for .xs source files
 	WIFSTREAM_OPEN(f, path);
 	if (!f.is_open()) return false;
 	f.imbue(std::locale(std::locale(), new std::codecvt_utf8<wchar_t>));
@@ -985,6 +986,16 @@ static bool _parseXsHeader(const std::wstring& path, CScriptData::ScriptDef& def
 		size_t start = line.find_first_not_of(L" \t\r\n");
 		if (start == std::wstring::npos) continue;
 		line = line.substr(start);
+
+		// "#DESCRIPTION "text"" directive — the script's description for the reference/data file
+		if (line.size() > 12 && line.compare(0, 12, L"#DESCRIPTION") == 0)
+		{
+			size_t q1 = line.find(L'"');
+			size_t q2 = line.rfind(L'"');
+			if (q1 != std::wstring::npos && q2 > q1)
+				def.description = line.substr(q1 + 1, q2 - q1 - 1);
+			continue;
+		}
 
 		// Look for "function" keyword
 		if (line.substr(0, 8) != L"function") continue;
@@ -1207,6 +1218,10 @@ static bool _parseXmlArguments(const std::wstring& path, CScriptData::ScriptDef&
 		std::vector<rapidxml::xml_node<wchar_t>*> children;
 		for (auto* c = root->first_node(L"sval"); c; c = c->next_sibling(L"sval"))
 			children.push_back(c);
+
+		// [2] Script description
+		if (children.size() > 2 && attr(children[2], L"type") == L"string")
+			def.description = attr(children[2], L"val");
 
 		// Need at least 8 children to have the arguments array at index 7
 		if (children.size() < 8) return false;

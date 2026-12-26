@@ -1416,7 +1416,7 @@ bool CScriptData::saveData(const std::wstring& filename)
 	// Always written even when empty so the reader can find the header.
 	{
 		unsigned int scriptCount = static_cast<unsigned int>(_scripts.size());
-		if (!_writeHeader(outfile, "SCRIPTS", 2, scriptCount))
+		if (!_writeHeader(outfile, "SCRIPTS", 4, scriptCount))
 			return false;
 
 		for (const auto& kvp : _scripts)
@@ -1436,6 +1436,15 @@ bool CScriptData::saveData(const std::wstring& filename)
 				outfile.write(reinterpret_cast<const char*>(&dtVal), sizeof(dtVal));
 			}
 			if (outfile.bad()) return false;
+
+			// v3: script description (written before the arguments)
+			unsigned short descLen = static_cast<unsigned short>(s.description.size());
+			outfile.write(reinterpret_cast<const char*>(&descLen), sizeof(descLen));
+			if (!WriteWideString(outfile, s.description)) return false;
+
+			// v4: flags (bit 0 = definition came from an .xs source file)
+			unsigned char scriptFlags = s.fromXs ? 1 : 0;
+			outfile.write(reinterpret_cast<const char*>(&scriptFlags), sizeof(scriptFlags));
 
 			unsigned int argCount = static_cast<unsigned int>(s.args.size());
 			outfile.write(reinterpret_cast<const char*>(&argCount), sizeof(argCount));
@@ -2161,6 +2170,21 @@ bool CScriptData::loadBinaryData(const std::wstring& filename)
 					s.returnTypes.insert(static_cast<DataTypes>(dtVal));
 				}
 
+				if (header.version >= 3)
+				{
+					unsigned short descSize;
+					infile.read(reinterpret_cast<char*>(&descSize), sizeof(descSize));
+					if (infile.fail()) return false;
+					s.description = ReadWideString(infile, descSize);
+				}
+				if (header.version >= 4)
+				{
+					unsigned char scriptFlags;
+					infile.read(reinterpret_cast<char*>(&scriptFlags), sizeof(scriptFlags));
+					if (infile.fail()) return false;
+					s.fromXs = (scriptFlags & 1) != 0;
+				}
+
 				unsigned int argCount;
 				infile.read(reinterpret_cast<char*>(&argCount), sizeof(argCount));
 				if (infile.fail()) return false;
@@ -2714,6 +2738,10 @@ bool CScriptData::viewData(const std::wstring& filename, const std::vector<std::
 			// Without --verbose, list names only
 			if (!verbose)
 				continue;
+
+			if (!sd->description.empty())
+				std::wcout << L"    description: " << sanitiseW(sd->description) << L"\n";
+			std::wcout << L"    source: " << (sd->fromXs ? L".xs" : L"compiled .xml/.pck") << L"\n";
 
 			// Return type(s)
 			if (sd->returnTypes.empty())

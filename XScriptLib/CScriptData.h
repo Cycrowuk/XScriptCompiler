@@ -156,6 +156,8 @@ namespace XScript
 		struct ScriptDef
 		{
 			std::wstring name;                           // base filename, e.g. "plugin.myscript"
+			std::wstring description;                    // from #DESCRIPTION (.xs) or the xml description field
+			bool fromXs = false;                         // true when the definition came from an .xs source file (not a compiled .xml/.pck)
 			std::unordered_set<DataTypes> returnTypes;   // empty = unknown (xml-only source)
 			std::vector<ScriptArgDef> args;
 		};
