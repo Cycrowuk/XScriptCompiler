@@ -1042,9 +1042,9 @@ static bool _parseXsHeader(const std::wstring& path, CScriptData::ScriptDef& def
 		// Only process "main"
 		if (funcName != L"main") continue;
 
-		// If no return type was declared, default to Unknown (type not specified)
+		// .xs source: no declared return type means the script returns nothing (null)
 		if (def.returnTypes.empty())
-			def.returnTypes.insert(DataTypes::Unknown);
+			def.returnTypes.insert(DataTypes::Null);
 
 		// line is already positioned just after the opening '('.
 		// Split the parameter list on top-level commas up to the closing ')', ignoring
