@@ -13,8 +13,12 @@ export default function Home({ meta }) {
   ];
   return (
     <>
-      <h1>{meta.game.name || 'XScript'} reference</h1>
-      <p className="muted">Generated from <code>{meta.file}</code> · engine {meta.game.engineMin}–{meta.game.engineMax} · updated {new Date(meta.modified).toLocaleString()}</p>
+      <div className="hero">
+        <img src={`${import.meta.env.BASE_URL}xs-128.png`} alt="XScript" />
+        <h1>{meta.game.name || 'XScript'} reference</h1>
+        <div className="pill">engine {meta.game.engineMin}–{meta.game.engineMax}</div>
+        <p>Generated from <code>{meta.file}</code> · updated {new Date(meta.modified).toLocaleString()}</p>
+      </div>
       <div className="tiles">
         {tiles.map(([label, n, to]) => (
           <Link key={label} to={to} className="tile"><div className="num">{n.toLocaleString()}</div>{label}</Link>

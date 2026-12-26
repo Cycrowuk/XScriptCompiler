@@ -119,23 +119,25 @@ const readers = {
     }
     return { name, args, hasBlock, routine };
   },
-  SCRIPTS(r) {
+  SCRIPTS(r, version) {
     const name = r.str(r.u16());
     const rtCount = r.u32();
     const returnTypes = [];
     for (let i = 0; i < rtCount; i++) returnTypes.push(r.u32());
+    const description = version >= 3 ? r.str(r.u16()) : '';      // SCRIPTS v3: script description (#DESCRIPTION / xml)
+    const scriptFlags = version >= 4 ? r.u8() : 0;                // SCRIPTS v4: bit 0 = defined by an .xs source file
     const argCount = r.u32();
     const args = [];
     for (let i = 0; i < argCount; i++) {
       const pardefId = r.u32();
       const argName = r.str(r.u16());
       const description = r.str(r.u16());
-      const altCount = r.u16();            // SCRIPTS v2: extra accepted types ("Integer|String $x")
+      const altCount = version >= 2 ? r.u16() : 0;   // SCRIPTS v2: extra accepted types ("Integer|String $x")
       const altPardefs = [];
       for (let k = 0; k < altCount; k++) altPardefs.push(r.u32());
       args.push({ pardefId, name: argName, description, altPardefs });
     }
-    return { name, returnTypes, args };
+    return { name, description, fromXs: (scriptFlags & 1) !== 0, returnTypes, args };
   },
   SFUNC(r) { return { id: r.u16(), funcId: r.u16() }; },
   SPECIALKEY(r) { const id = r.u16(); return { id, name: r.str(r.u16()) }; },

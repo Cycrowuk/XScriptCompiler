@@ -59,7 +59,8 @@ app.get('/api/functions', (req, res) => {
   if (namespace) list = list.filter(f => f.namespaces.some(n => n.namespace === namespace));
   if (returns) list = list.filter(f => f.returnTypes.includes(returns));
   if (category === '_none') list = list.filter(f => !f.categories.length);     // not in any menu category
-  else if (category) { const ids = db.categoryFnIds.get(category); list = ids ? list.filter(f => ids.has(f.id)) : []; }
+  // only commands listed directly in the category, not those in its sub-categories
+  else if (category) { const ids = db.categoryOwnIds.get(category); list = ids ? list.filter(f => ids.has(f.id)) : []; }
   if (refType) list = list.filter(f => f.refTypes.includes(refType));   // object type the method can be called on
   if (q) {
     list = list.map(f => ({ f, s: score(q, f.name, db.fnHay.get(f.id)) })).filter(x => x.s > 0)
@@ -116,8 +117,11 @@ app.get('/api/wares', (req, res) => {
 });
 app.get('/api/scripts', (req, res) => {
   const q = str(req.query.q).toLowerCase();
-  const list = q ? db.scripts.filter(s => s.name.toLowerCase().includes(q)) : db.scripts;
-  res.json(page(list, req, 500));
+  let list = q ? db.scripts.filter(s => `${s.name} ${s.description ?? ''}`.toLowerCase().includes(q)) : db.scripts;
+  if (req.query.internal === '0') list = list.filter(s => !s.name.startsWith('!'));   // hide internal scripts
+  // internal scripts (names starting with "!") first, then alphabetical
+  list = [...list].sort((x, y) => (y.name.startsWith('!') - x.name.startsWith('!')) || x.name.localeCompare(y.name, 'en', { sensitivity: 'base' }));
+  res.json(page(list, req, 5000));
 });
 
 // one box searches everything

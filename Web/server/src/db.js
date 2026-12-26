@@ -110,7 +110,7 @@ export function loadDatabase(file, categoriesFile = path.join(path.dirname(file)
   }));
   const macros = (s.MACRO ?? []).map(m => ({ name: m.name, args: m.args, hasBlock: m.hasBlock, routine: m.routine.map(r => ({ ...r, funcArgs: r.funcArgs.map(a => ({ ...a, function: functionById.get(a.funcId)?.name ?? null })) })) }));
   const scripts = (s.SCRIPTS ?? []).map(sc => ({
-    name: sc.name, returnTypes: sc.returnTypes.map(dtName),
+    name: sc.name, description: sc.description ?? '', fromXs: !!sc.fromXs, returnTypes: sc.returnTypes.map(dtName),
     args: sc.args.map(a => ({ ...pardefInfo(a.pardefId), argName: a.name, argDescription: a.description, alternatives: a.altPardefs.map(id => pardefInfo(id).name) })),
   }));
 
@@ -119,6 +119,7 @@ export function loadDatabase(file, categoriesFile = path.join(path.dirname(file)
   // A command can sit in several categories; a category includes everything in its sub-categories.
   const categoryTree = [];
   const categoryFnIds = new Map();           // category id -> Set of command ids (own + descendants)
+  const categoryOwnIds = new Map();          // category id -> Set of command ids listed directly in it (no sub-categories)
   const categoriesOfFn = new Map();          // command id -> [category ids that list it directly]
   // Preferred source: the CATEGORY / CATMAP sections of the data file (data version 4+).
   // Fallback for older data files: categories.json next to it (built by tools/buildCategories.js).
@@ -137,6 +138,7 @@ export function loadDatabase(file, categoriesFile = path.join(path.dirname(file)
       if (c.parent && byId.has(c.parent)) byId.get(c.parent).children.push(c); else categoryTree.push(c);
     }
     const fill = c => {
+      categoryOwnIds.set(c.id, new Set(c.own));
       const set = new Set(c.own);
       for (const child of c.children) for (const id of fill(child)) set.add(id);
       categoryFnIds.set(c.id, set);
@@ -155,7 +157,7 @@ export function loadDatabase(file, categoriesFile = path.join(path.dirname(file)
     return path.map(c => ({ id: c.id, name: c.name }));
   };
   const countIn = set => functions.reduce((n, f) => n + (set.has(f.id) ? 1 : 0), 0);
-  const categoryNodes = list => list.map(c => ({ id: c.id, name: c.name, count: countIn(categoryFnIds.get(c.id)), children: categoryNodes(c.children) }));
+  const categoryNodes = list => list.map(c => ({ id: c.id, name: c.name, count: countIn(categoryOwnIds.get(c.id)), total: countIn(categoryFnIds.get(c.id)), children: categoryNodes(c.children) }));
   const categories = { tree: categoryNodes(categoryTree), uncategorised: uncategorised.length, total: functions.length };
   functions.forEach(f => { f.categories = (categoriesOfFn.get(f.id) ?? []).map(categoryPath); });
 
@@ -180,7 +182,7 @@ export function loadDatabase(file, categoriesFile = path.join(path.dirname(file)
   const hay = (...parts) => parts.filter(Boolean).join(' ').toLowerCase();
   const fnHay = new Map(functions.map(f => [f.id, hay(f.name, f.description, f.aliases.join(' '), f.namespaces.map(n => `${n.namespace}::${n.alias}`).join(' '))]));
 
-  return { meta, categories, categoryFnIds, functions, functionById, constants, constantGroups, wares, datatypes, pardefs, objectCommands, properties, macros, scripts, namespaces, groups, fnHay };
+  return { meta, categories, categoryFnIds, categoryOwnIds, functions, functionById, constants, constantGroups, wares, datatypes, pardefs, objectCommands, properties, macros, scripts, namespaces, groups, fnHay };
 }
 
 /** simple relevance: exact name > prefix > contains in name > contains anywhere */

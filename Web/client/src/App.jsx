@@ -53,7 +53,7 @@ export default function App() {
   return (
     <>
       <header>
-        <NavLink to="/" className="brand">XScript Reference</NavLink>
+        <NavLink to="/" className="brand"><img src={`${import.meta.env.BASE_URL}xs-64.png`} alt="" />XScript Reference</NavLink>
         <nav>
           <NavLink to="/functions">Commands</NavLink>
           <NavLink to="/constants">Constants</NavLink>

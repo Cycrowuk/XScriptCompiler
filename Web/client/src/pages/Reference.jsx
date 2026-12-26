@@ -15,7 +15,7 @@ const SECTIONS = {
   },
   scripts: {
     label: 'Scripts', endpoint: 'scripts', paged: true,
-    columns: [['Script', s => <code>{s.name}</code>], ['Arguments', s => s.args.map(a => `${a.argName || a.name}: ${a.name}`).join(', ')], ['Returns', s => s.returnTypes.join(' | ')]],
+    columns: [['Script', s => <><code>{s.name}</code>{s.fromXs && <img className="xs-flag" src={`${import.meta.env.BASE_URL}xs-32.png`} width="16" height="16" alt=".xs" title="Defined from an .xs source file" />}</>], ['Description', s => s.description || ''], ['Arguments', s => s.args.map(a => `${a.argName || a.name}: ${a.name}`).join(', ')], ['Returns', s => s.returnTypes.join(' | ')]],
   },
   wares: {
     label: 'Wares', endpoint: 'wares', paged: true,
@@ -49,7 +49,9 @@ export default function Reference() {
 function Section({ def }) {
   const [params, setParams] = useSearchParams();
   const q = params.get('q') || '';
-  const { data, error, loading } = useApi(def.endpoint, def.paged ? { q, limit: 500 } : { q });
+  const isScripts = def.endpoint === 'scripts';
+  const showInternal = params.get('internal') !== '0';
+  const { data, error, loading } = useApi(def.endpoint, def.paged ? { q, limit: isScripts ? 5000 : 500, ...(isScripts && !showInternal ? { internal: 0 } : {}) } : { q });
   const rows = data ? (Array.isArray(data) ? data : data.items) : [];
   // lists that are not filtered by the server are filtered here
   const shown = def.paged || !q ? rows : rows.filter(r => JSON.stringify(r).toLowerCase().includes(q.toLowerCase()));
@@ -57,7 +59,13 @@ function Section({ def }) {
   return (
     <>
       <div className="filters">
-        <input value={q} onChange={e => setParams(e.target.value ? { q: e.target.value } : {}, { replace: true })} placeholder={`Filter ${def.label.toLowerCase()}`} />
+        <input value={q} onChange={e => { const n = new URLSearchParams(params); e.target.value ? n.set('q', e.target.value) : n.delete('q'); setParams(n, { replace: true }); }} placeholder={`Filter ${def.label.toLowerCase()}`} />
+        {isScripts && (
+          <label className="check">
+            <input type="checkbox" checked={showInternal} onChange={e => { const n = new URLSearchParams(params); e.target.checked ? n.delete('internal') : n.set('internal', '0'); setParams(n, { replace: true }); }} />
+            Show internal scripts (<code>!</code>)
+          </label>
+        )}
       </div>
       {error && <ErrorBox message={error} />}
       {loading && !data && <Loading />}
@@ -67,7 +75,7 @@ function Section({ def }) {
           <table>
             <thead><tr>{def.columns.map(([h]) => <th key={h}>{h}</th>)}</tr></thead>
             <tbody>
-              {shown.slice(0, 500).map((r, i) => <tr key={i}>{def.columns.map(([h, render]) => <td key={h}>{render(r)}</td>)}</tr>)}
+              {shown.slice(0, 5000).map((r, i) => <tr key={i}>{def.columns.map(([h, render]) => <td key={h}>{render(r)}</td>)}</tr>)}
             </tbody>
           </table>
         </>
