@@ -57,6 +57,18 @@ namespace bridge
 	// the data file could not be loaded. Library output goes to the sink.
 	int runCompile(const CompileRequest& req, const LineSink& sink, const CompileProgress& progress);
 
+	// decompiling: compiled scripts (.xml / .pck) back to .xs source, written to outDir as <name>.xs
+	struct DecompileRequest
+	{
+		std::wstring dataFile;                 // the .dat the scripts were made for
+		std::vector<std::wstring> files;       // the compiled scripts
+		std::wstring outDir;                   // must exist
+		bool useNamespace = false;             // --usenamespace
+	};
+	struct DecompileFileResult { bool ok = false; std::wstring output, message; };   // message: why it failed (the library's output)
+	using DecompileProgress = std::function<void(int index, int total, const std::wstring& file, bool done, const DecompileFileResult& result)>;
+	int runDecompile(const DecompileRequest& req, const LineSink& sink, const DecompileProgress& progress);   // number of failures, -1 = could not start
+
 	// The library's --viewdata summary of a .dat file (sections and counts)
 	bool viewData(const std::wstring& datFile, const LineSink& sink);
 

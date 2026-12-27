@@ -242,3 +242,25 @@ Script files can be deleted from the scripts list: select them and press Delete,
 Right-click the **Scripts** or **Libraries** node of the list for *New folder...* (created in the project folder and added to the project's script / library folders); the **Scripts** node also has *Compile all*.
 *New folder...* is on folder nodes too, where it creates a sub-folder. Folders without any script yet are shown in the list.
 
+## Decompile
+
+**Data Tools > Decompile** turns compiled scripts (`.xml` or `.pck`) back into `.xs` source. Add several files (or a folder, or drop them on the page), choose the data file they were made for
+(the project's by default) and an output folder (default `<project>/decompiled`; with a project open, a drop-down beside it offers the project's script and library folders, and Browse picks any other folder - it also works with no project loaded), and press *Decompile*. Every script is listed as OK or Failed with the reason (e.g. not a script, or an existing
+file when *Overwrite existing files* is off); double-click an OK row to open the result. *Use namespaces* is the `--usenamespace` option.
+Command line: `XScriptStudio project.xsproj --decompile "a.xml;b.pck" [--data file.dat] [--decompile-out folder]`; the exit code is the number of failures.
+
+## Edit details
+
+Right-click a script (or library file) in the tree and choose **Edit details...** to change its `#DESCRIPTION`, `#VERSION`, and the return types, name and arguments of its main function (the first function for a library) in the same dialog as New script.
+Only those lines are rewritten; the function body, other directives, comments, line endings (CRLF/LF) and a BOM are kept. A file whose function header cannot be read is reported and left alone.
+
+## Auto version
+
+Tick **Raise #VERSION automatically...** on the Compile tab to have Studio raise a script's `#VERSION` by one whenever the script has changed since it was last compiled (a script with no `#VERSION` gets `#VERSION 1`).
+After each successful compile the script's CRC is kept in `<project>.xsver` (next to the `.xsproj`, so it can be committed or ignored); the CRC ignores the `#VERSION` line and line ends, so changing the version by hand or converting CRLF/LF does not count as a change.
+The first compile of a script only starts tracking (its version is kept). If a compile fails, the old version is put back and the CRC is not updated. Scripts only; a changed library or include does not raise the version of the scripts that use it.
+Per script: right-click > **Auto version** > Project setting / Always / Never (stored in the `.xsproj` as `scriptAutoVersion`). It also applies to `--compile`.
+
+The dialog (New script and Edit details) also holds the script's **Compile settings**: its *Output format* (project default / XML / packed) and *Auto version* (project setting / always / never), and Edit details can switch the file between Script and Library.
+These are stored in the project (not in the script). With several scripts selected, right-click > Output format / Auto version still sets them all at once.
+

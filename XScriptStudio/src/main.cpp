@@ -19,6 +19,8 @@
 #include "DocsPage.h"
 #include "XmlModel.h"
 #include "PatchPage.h"
+#include "DecompilePage.h"
+#include "NewScriptDialog.h"
 #include <QFile>
 #include <cstdio>
 
@@ -101,6 +103,14 @@ int main(int argc, char* argv[])
 	cli.addOption(optNewProj);
 	QCommandLineOption optNewScript("newscript", "Show the New script dialog for the loaded project (with --grab: fill in an example, screenshot the dialog and create the file)");
 	cli.addOption(optNewScript);
+	QCommandLineOption optEditScript("editscript", "Show the Edit details dialog for this script (with --grab: screenshot it, change the description and version, add an argument and save)", "file");
+	cli.addOption(optEditScript);
+	QCommandLineOption optDecompile("decompile", "Decompile compiled scripts (separate several with ;) using the project's data file or --data, then quit; the exit code is the number of failures", "files");
+	QCommandLineOption optDecData("data", "Data file for --decompile (default: the project's)", "file");
+	QCommandLineOption optDecOut("decompile-out", "Output folder for --decompile (default: <project>/decompiled)", "folder");
+	cli.addOption(optDecompile);
+	cli.addOption(optDecData);
+	cli.addOption(optDecOut);
 	cli.addOption(optPatchBase);
 	cli.addOption(optPatchOut);
 	cli.process(app);
@@ -124,7 +134,7 @@ int main(int argc, char* argv[])
 
 	MainWindow w;
 	w.show();
-	const bool anyOption = cli.isSet(optBuild) || cli.isSet(optCompile) || cli.isSet(optVsCode) || cli.isSet(optView) || cli.isSet(optXml) || cli.isSet(optDocs) || cli.isSet(optPatchView) || cli.isSet(optNewProj) || cli.isSet(optNewScript);
+	const bool anyOption = cli.isSet(optBuild) || cli.isSet(optCompile) || cli.isSet(optVsCode) || cli.isSet(optView) || cli.isSet(optXml) || cli.isSet(optDocs) || cli.isSet(optPatchView) || cli.isSet(optNewProj) || cli.isSet(optNewScript) || cli.isSet(optDecompile) || cli.isSet(optEditScript);
 	if (!cli.positionalArguments().isEmpty())
 	{
 		const QString arg = cli.positionalArguments().first();
@@ -155,6 +165,25 @@ int main(int argc, char* argv[])
 			return app.exec();
 		}
 	}
+	if (cli.isSet(optDecompile))
+	{
+		DecompilePage* dp = w.decompilePage();
+		dp->refreshDefaults();
+		if (cli.isSet(optDecData)) dp->setDataFile(cli.value(optDecData));
+		if (cli.isSet(optDecOut)) dp->setOutputDir(cli.value(optDecOut));
+		QStringList files;
+		for (const QString& f : cli.value(optDecompile).split(';', Qt::SkipEmptyParts)) files << f;
+		dp->addFiles(files);
+		int rc = 0;
+		QObject::connect(dp, &DecompilePage::finished, &app, [&](int failures) {
+			rc = failures;
+			if (cli.isSet(optGrab)) { w.showDecompileTool(); w.toolWindow(MainWindow::BuildTool)->grab().save(cli.value(optGrab)); }
+			app.quit();
+		});
+		if (!dp->start()) return 1;
+		app.exec();
+		return rc < 0 ? 1 : rc;
+	}
 	if (cli.isSet(optNewScript) && cli.isSet(optGrab))
 	{
 		QTimer::singleShot(800, &app, [&] {
@@ -173,6 +202,24 @@ int main(int argc, char* argv[])
 		});
 		QMetaObject::invokeMethod(&w, "newScript", Qt::DirectConnection);
 		return 0;
+	}
+	if (cli.isSet(optEditScript))
+	{
+		if (cli.isSet(optGrab))
+			QTimer::singleShot(800, &app, [&] {
+				QWidget* m = QApplication::activeModalWidget();
+				if (!m) return;
+				m->grab().save(cli.value(optGrab));
+				auto edits = m->findChildren<QLineEdit*>();
+				for (QLineEdit* e : edits) if (e->placeholderText().startsWith("shown in")) e->setText("Edited description");
+				for (QPushButton* b : m->findChildren<QPushButton*>()) if (b->text() == "Add") b->click();
+				QTimer::singleShot(300, &app, [m] {
+					for (QPushButton* b : m->findChildren<QPushButton*>()) if (b->text() == "Save") b->click();
+				});
+			});
+		newscript::Options eo;
+		newscript::Result er;
+		return newscript::editFile(cli.value(optEditScript), eo, &er, &w) ? 0 : 1;
 	}
 	if (cli.isSet(optNewProj))
 	{

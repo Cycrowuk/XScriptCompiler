@@ -1,5 +1,6 @@
 #pragma once
 #include "BuildSettings.h"
+#include <QByteArray>
 #include <QDateTime>
 #include <QList>
 #include <QMap>
@@ -47,6 +48,8 @@ public:
 	bool autoBuildData = true;           // build the data file automatically when the game XML changed (build mode only)
 	QString dataStamp;                   // size/time of the game XML the data file was last built from (in memory + saved)
 	QString compileFormat = "xml";       // default format of compiled scripts: "xml" or "pck" (packed)
+	bool autoVersion = false;            // raise #VERSION of a script when it was changed since it was last compiled (a script can override: scriptAutoVersion)
+	QMap<QString, QString> scriptAutoVersion; // per-script override (relative path -> "on" / "off"); missing = follow autoVersion
 	QMap<QString, QString> scriptFormats; // per-script override (relative path -> "xml" / "pck"); missing = the default
 	QString compileDir = "compiled";   // where compiled .xml scripts go (relative to the project folder or absolute)
 	bool vscodeDiagnostics = true;   // after compiling, write the errors/warnings to .vscode/xscript-diagnostics.json for the VS Code extension
@@ -80,6 +83,10 @@ public:
 	bool dataStale(QString* why = nullptr) const;             // build mode only: the data file is missing or older than / built from a different game XML
 	QString outputFormat(const QString& absPath) const;       // "xml" or "pck" for a script (its override, else the default)
 	bool hasFormatOverride(const QString& absPath) const;
+	QString autoVersionSetting(const QString& absPath) const;     // "", "on" or "off" (the script's own setting; "" = follow the project)
+	bool autoVersionFor(const QString& absPath) const;
+	void setScriptAutoVersion(const QString& absPath, const QString& setting);
+	QString versionStatePath() const;                              // <project>.xsver: the CRC of each script at its last compile
 	void setScriptFormat(const QString& absPath, const QString& format);   // "" = back to the default
 	QString compiledFile(const QString& absPath) const;       // <compile folder>/<script name>.xml|.pck
 	QString textFilePath() const;                     // textFile, absolute ("" when none)                   // compileDir, absolute
@@ -97,3 +104,13 @@ public:
 	bool save(QString* error = nullptr);              // writes to `file`
 	static QString readDescription(const QString& xsFile);
 };
+
+// Automatic version numbers: a CRC of the script (ignoring the #VERSION line and the line ends) is kept from the last successful compile;
+// when it differs, #VERSION is raised by one before the next compile.
+namespace autoversion
+{
+	QString contentCrc(const QByteArray& fileBytes);                                          // 8 hex digits
+	bool raise(const QByteArray& original, QByteArray* result, int* oldVersion, int* newVersion);   // adds "#VERSION 1" when there is none
+	QMap<QString, QString> loadState(const QString& file);
+	bool saveState(const QString& file, const QMap<QString, QString>& state);
+}

@@ -32,6 +32,7 @@ class BuildPage;
 class ViewPage;
 class XmlEditorPage;
 class PatchPage;
+class DecompilePage;
 class DocsPage;
 
 // A tool (Build Data, View Data, XML Editor, Documentation) in its own top-level window. Closing it only hides it.
@@ -62,6 +63,8 @@ public:
 	ViewPage* viewPage() const { return _view; }
 	XmlEditorPage* xmlPage() const { return _xml; }
 	PatchPage* patchPage() { return _patchPage; }
+	DecompilePage* decompilePage() { return _decompPage; }
+	void showDecompileTool();
 	void showPatchTool();
 	DocsPage* docsPage() const { return _docs; }
 	ToolWindow* toolWindow(Tool t) const { return _tools[t]; }
@@ -87,6 +90,7 @@ protected:
 private slots:
 	void newProject();
 	void newScript();
+	void editScriptDetails();
 	void deleteSelectedScripts();
 	void newScriptFolder(const QString& parentDir, bool library);
 	void openProject();
@@ -131,6 +135,7 @@ private:
 	ViewPage* _view;
 	XmlEditorPage* _xml;
 	PatchPage* _patchPage = nullptr;
+	DecompilePage* _decompPage = nullptr;
 	DocsPage* _docs;
 	ToolWindow* _tools[4] = {};
 
@@ -169,6 +174,7 @@ private:
 	bool _textFilling = false;
 	QLineEdit *_pkgDir = nullptr, *_pkgForum = nullptr, *_pkgEmail = nullptr, *_pkgWeb = nullptr;
 	QComboBox* _compFormat = nullptr;
+	QCheckBox* _autoVersion = nullptr;
 	QCheckBox* _autoBuild = nullptr;
 	QLineEdit *_patchFile = nullptr, *_patchedXml = nullptr;
 	QLabel* _patchStatus = nullptr;

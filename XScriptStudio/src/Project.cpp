@@ -265,6 +265,116 @@ void Project::setScriptFormat(const QString& absPath, const QString& format)
 	if (format == "xml" || format == "pck") scriptFormats.insert(rel(absPath), format);
 }
 
+QString Project::autoVersionSetting(const QString& absPath) const
+{
+	const QString k = key(absPath);
+	for (auto it = scriptAutoVersion.begin(); it != scriptAutoVersion.end(); ++it) if (key(abs(it.key())) == k) return it.value();
+	return QString();
+}
+
+bool Project::autoVersionFor(const QString& absPath) const
+{
+	const QString s = autoVersionSetting(absPath);
+	return s == "on" ? true : s == "off" ? false : autoVersion;
+}
+
+void Project::setScriptAutoVersion(const QString& absPath, const QString& setting)
+{
+	const QString k = key(absPath);
+	for (auto it = scriptAutoVersion.begin(); it != scriptAutoVersion.end();)
+		if (key(abs(it.key())) == k) it = scriptAutoVersion.erase(it); else ++it;
+	if (setting == "on" || setting == "off") scriptAutoVersion.insert(rel(absPath), setting);
+}
+
+QString Project::versionStatePath() const
+{
+	if (file.isEmpty()) return QString();
+	const QFileInfo fi(file);
+	return fi.absolutePath() + "/" + fi.completeBaseName() + ".xsver";
+}
+
+namespace autoversion
+{
+	static quint32 crc32(const QByteArray& d)
+	{
+		static quint32 table[256];
+		static bool init = false;
+		if (!init)
+		{
+			for (quint32 i = 0; i < 256; ++i) { quint32 c = i; for (int k = 0; k < 8; ++k) c = (c & 1) ? 0xEDB88320u ^ (c >> 1) : c >> 1; table[i] = c; }
+			init = true;
+		}
+		quint32 c = 0xFFFFFFFFu;
+		for (char b : d) c = table[(c ^ (quint8)b) & 0xFF] ^ (c >> 8);
+		return c ^ 0xFFFFFFFFu;
+	}
+
+	static const QRegularExpression& versionLine()
+	{
+		static const QRegularExpression rx("^[ \\t]*#VERSION\\b[ \\t]*(\\d+)", QRegularExpression::MultilineOption);
+		return rx;
+	}
+
+	QString contentCrc(const QByteArray& fileBytes)
+	{
+		QByteArray b = fileBytes;
+		if (b.startsWith("\xEF\xBB\xBF")) b.remove(0, 3);
+		QString s = QString::fromLatin1(b);      // byte for byte
+		s.remove('\r');
+		QStringList lines = s.split('\n');
+		QByteArray norm;
+		for (const QString& l : lines)
+		{
+			if (versionLine().match(l).hasMatch()) continue;
+			norm += l.toLatin1(); norm += '\n';
+		}
+		return QString("%1").arg(crc32(norm), 8, 16, QChar('0'));
+	}
+
+	bool raise(const QByteArray& original, QByteArray* result, int* oldVersion, int* newVersion)
+	{
+		QByteArray b = original, bom;
+		if (b.startsWith("\xEF\xBB\xBF")) { bom = b.left(3); b.remove(0, 3); }
+		QString s = QString::fromLatin1(b);
+		const auto m = versionLine().match(s);
+		int o = 0;
+		if (m.hasMatch())
+		{
+			o = m.captured(1).toInt();
+			s.replace(m.capturedStart(1), m.capturedLength(1), QString::number(o + 1));
+		}
+		else s.prepend(QString("#VERSION 1") + (b.contains("\r\n") ? "\r\n" : "\n"));
+		if (oldVersion) *oldVersion = o;
+		if (newVersion) *newVersion = o + 1;
+		if (result) *result = bom + s.toLatin1();
+		return true;
+	}
+
+	QMap<QString, QString> loadState(const QString& file)
+	{
+		QMap<QString, QString> r;
+		QFile f(file);
+		if (file.isEmpty() || !f.open(QIODevice::ReadOnly)) return r;
+		const QJsonObject o = QJsonDocument::fromJson(f.readAll()).object().value("crc").toObject();
+		for (auto it = o.begin(); it != o.end(); ++it) r.insert(it.key(), it.value().toString());
+		return r;
+	}
+
+	bool saveState(const QString& file, const QMap<QString, QString>& state)
+	{
+		if (file.isEmpty()) return false;
+		QJsonObject c;
+		for (auto it = state.begin(); it != state.end(); ++it) c[it.key()] = it.value();
+		QJsonObject o;
+		o["comment"] = "CRC of each script at its last compile, used by Auto version in XScript Studio";
+		o["crc"] = c;
+		QSaveFile f(file);
+		if (!f.open(QIODevice::WriteOnly)) return false;
+		f.write(QJsonDocument(o).toJson());
+		return f.commit();
+	}
+}
+
 QString Project::compiledFile(const QString& absPath) const
 {
 	return compileDirPath() + "/" + QFileInfo(absPath).completeBaseName() + "." + outputFormat(absPath);
@@ -308,6 +418,12 @@ bool Project::load(const QString& path, QString* error)
 	autoBuildData = o.value("autoBuildData").toBool(true);
 	dataStamp = o.value("dataStamp").toString();
 	compileFormat = o.value("compileFormat").toString("xml") == "pck" ? "pck" : "xml";
+	autoVersion = o.value("autoVersion").toBool(false);
+	scriptAutoVersion.clear();
+	{
+		const QJsonObject av = o.value("scriptAutoVersion").toObject();
+		for (auto it = av.begin(); it != av.end(); ++it) if (it.value().toString() == "on" || it.value().toString() == "off") scriptAutoVersion.insert(it.key(), it.value().toString());
+	}
 	scriptFormats.clear();
 	{
 		const QJsonObject sf = o.value("scriptFormats").toObject();
@@ -369,6 +485,13 @@ bool Project::save(QString* error)
 	o["dataFile"] = dataFile;
 	o["compileDir"] = compileDir;
 	o["compileFormat"] = compileFormat;
+	if (autoVersion) o["autoVersion"] = true;
+	if (!scriptAutoVersion.isEmpty())
+	{
+		QJsonObject av;
+		for (auto it = scriptAutoVersion.begin(); it != scriptAutoVersion.end(); ++it) av[it.key()] = it.value();
+		o["scriptAutoVersion"] = av;
+	}
 	o["patchFile"] = patchFile; o["patchedXml"] = patchedXml; o["patchStamp"] = patchStamp;
 	o["autoBuildData"] = autoBuildData;
 	o["dataStamp"] = dataStamp;

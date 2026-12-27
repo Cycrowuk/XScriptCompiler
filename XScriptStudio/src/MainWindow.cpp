@@ -7,6 +7,7 @@
 #include "ViewPage.h"
 #include "XmlEditorPage.h"
 #include "PatchPage.h"
+#include "DecompilePage.h"
 #include <QShortcut>
 #include <QInputDialog>
 #include "NewScriptDialog.h"
@@ -31,6 +32,7 @@
 #include <QListWidget>
 #include <QMenu>
 #include <QActionGroup>
+#include <QSharedPointer>
 #include <QSet>
 #include <QTimer>
 #include <algorithm>
@@ -121,6 +123,7 @@ MainWindow::MainWindow()
 	_xml = new XmlEditorPage;
 	_docs = new DocsPage;
 	_patchPage = new PatchPage;
+	_decompPage = new DecompilePage;
 	_xml->setSettingsProvider([this] { return _build->settings(); });
 
 	// Build Data, View Data and XML Editor share one window with a side bar; the documentation has its own window
@@ -132,7 +135,7 @@ MainWindow::MainWindow()
 	_dataNav->setObjectName("sideNav");
 	_dataNav->setFixedWidth(170);
 	_dataNav->setFrameShape(QFrame::NoFrame);
-	for (const QString& n : { tr("Build Data"), tr("View Data"), tr("XML Editor"), tr("Build Patch") })
+	for (const QString& n : { tr("Build Data"), tr("View Data"), tr("XML Editor"), tr("Build Patch"), tr("Decompile") })
 	{
 		auto* it = new QListWidgetItem(n);
 		it->setSizeHint(QSize(150, 40));
@@ -143,10 +146,29 @@ MainWindow::MainWindow()
 	_dataPages->addWidget(_view);
 	_dataPages->addWidget(_xml);
 	_dataPages->addWidget(_patchPage);
+	_dataPages->addWidget(_decompPage);
 	dh->addWidget(_dataNav);
 	dh->addWidget(_dataPages, 1);
 	connect(_dataNav, &QListWidget::currentRowChanged, _dataPages, &QStackedWidget::setCurrentIndex);
-	connect(_dataNav, &QListWidget::currentRowChanged, this, [this](int row) { if (row == 3) { _patchPage->setProjectAvailable(_hasProject); _patchPage->setProjectFolder(_hasProject ? _project.folder() : QString()); _patchPage->refreshBase(); } });
+	connect(_dataNav, &QListWidget::currentRowChanged, this, [this](int row) { if (row == 4) _decompPage->refreshDefaults(); if (row == 3) { _patchPage->setProjectAvailable(_hasProject); _patchPage->setProjectFolder(_hasProject ? _project.folder() : QString()); _patchPage->refreshBase(); } });
+	_decompPage->setFolderChoices([this] {
+		QList<QPair<QString, QString>> r;
+		if (!_hasProject) return r;
+		auto add = [&](const QString& kind, const QStringList& dirs) {
+			for (const QString& d : dirs) { const QString a = QDir::cleanPath(_project.abs(d.isEmpty() ? QStringLiteral(".") : d)); r.append({ kind + ": " + QDir::toNativeSeparators(d.isEmpty() ? QStringLiteral(".") : d), a }); }
+		};
+		add(tr("Scripts"), _project.scriptDirs.isEmpty() ? QStringList{ QStringLiteral(".") } : _project.scriptDirs);
+		add(tr("Libraries"), _project.libraryDirs);
+		r.append({ tr("Project: decompiled"), QDir::cleanPath(_project.folder() + "/decompiled") });
+		return r;
+	});
+	_decompPage->setDefaults([this] { return _hasProject ? _project.dataFilePath() : QString(); }, [this] { return _hasProject ? _project.folder() + "/decompiled" : QString(); });
+	connect(_decompPage, &DecompilePage::finished, this, [this](int) {
+		if (!_hasProject) return;
+		const QString pf = QDir::cleanPath(_project.folder()) + "/", od = QDir(_decompPage->outputDir()).absolutePath() + "/";
+		if (od.startsWith(pf, Qt::CaseInsensitive)) refreshScripts();
+	});
+	connect(_decompPage, &DecompilePage::statusMessage, this, [this](const QString& t) { statusBar()->showMessage(t, 6000); });
 	_patchPage->setBaseProvider([this] { return _hasProject && !_project.build.gameXml.isEmpty() ? _project.abs(_project.build.gameXml) : _build->settings().gameXml; });
 	_dataNav->setCurrentRow(0);
 	ToolWindow* dataWin = makeTool(BuildTool, tr("Data Tools"), dataRoot, "dataWindow");
@@ -202,6 +224,13 @@ void MainWindow::showTool(Tool t)
 {
 	if (t != DocsTool) _dataNav->setCurrentRow(t == BuildTool ? 0 : t == ViewTool ? 1 : 2);
 	_tools[t]->bringToFront();
+}
+
+void MainWindow::showDecompileTool()
+{
+	_dataNav->setCurrentRow(4);
+	_decompPage->refreshDefaults();
+	_tools[BuildTool]->bringToFront();
 }
 
 void MainWindow::showPatchTool()
@@ -479,6 +508,10 @@ void MainWindow::buildUi()
 	_compFormat->setToolTip(tr("The default format of the compiled scripts. Individual scripts can override it: right-click a script > Output format."));
 	cl->addRow(tr("Output format"), _compFormat);
 	connect(_compFormat, &QComboBox::currentIndexChanged, this, [this] { onSettingsEdited(); if (!_loading && _hasProject) refreshScripts(); });
+	_autoVersion = new QCheckBox(tr("Raise #VERSION automatically when a script has changed since it was last compiled"));
+	_autoVersion->setToolTip(tr("Keeps a CRC of each script at its last successful compile (in <project>.xsver). When the script differs, its #VERSION is raised by one before compiling (one is added when the script has none). A script can override this: right-click > Auto version."));
+	cl->addRow(_autoVersion);
+	connect(_autoVersion, &QCheckBox::toggled, this, &MainWindow::onSettingsEdited);
 	_defines = new QLineEdit;
 	_defines->setPlaceholderText(tr("e.g. DEBUG MYMOD (space separated, like --define:NAME)"));
 	cl->addRow(tr("Defines"), _defines);
@@ -1073,10 +1106,46 @@ void MainWindow::compileProject(const QStringList& filesIn)
 		req.includes.push_back(a.toStdWString());
 	}
 
+	// automatic version numbers: raise #VERSION of the scripts that changed since their last successful compile
+	struct AutoVer { QString crc; QByteArray original; bool bumped = false; };
+	QMap<QString, AutoVer> autoVer;
+	QStringList autoVerLog;
+	const QString verState = _project.versionStatePath();
+	auto verCrcs = QSharedPointer<QMap<QString, QString>>::create(autoversion::loadState(verState));
+	{
+		QSet<QString> libs;
+		for (const ScriptEntry& e : _project.scripts()) if (e.library) libs.insert(e.path);
+		for (const QString& f : files)
+		{
+			if (libs.contains(f) || !_project.autoVersionFor(f)) continue;
+			QFile rf(f);
+			if (!rf.open(QIODevice::ReadOnly)) continue;
+			const QByteArray bytes = rf.readAll();
+			rf.close();
+			AutoVer av;
+			av.crc = autoversion::contentCrc(bytes);
+			const QString stored = verCrcs->value(_project.rel(f));
+			if (!stored.isEmpty() && stored != av.crc)
+			{
+				QByteArray res; int o = 0, n = 0;
+				QFile wf(f);
+				if (autoversion::raise(bytes, &res, &o, &n) && wf.open(QIODevice::WriteOnly | QIODevice::Truncate) && wf.write(res) == res.size())
+				{
+					av.original = bytes; av.bumped = true;
+					autoVerLog << tr("%1: version raised from %2 to %3 (the script changed)").arg(QFileInfo(f).fileName()).arg(o).arg(n);
+				}
+				else autoVerLog << tr("%1: could not raise the version (the file is not writable)").arg(QFileInfo(f).fileName());
+			}
+			else if (stored.isEmpty()) autoVerLog << tr("%1: version tracking started (the version is kept)").arg(QFileInfo(f).fileName());
+			autoVer.insert(f, av);
+		}
+	}
+
 	_compiling = true;
 	for (QAction* a : { _actCompile }) a->setEnabled(false);
 	_compLog->clear();
 	_compLog->appendPlainText(tr("Compiling %n script(s) into %1", "", files.size()).arg(QDir::toNativeSeparators(outDir)));
+	for (const QString& l : autoVerLog) _compLog->appendPlainText(l);
 	_compProgress->setRange(0, files.size());
 	_compProgress->setValue(0);
 	_compProgress->setFormat("%v / %m");
@@ -1084,7 +1153,7 @@ void MainWindow::compileProject(const QStringList& filesIn)
 	setCompileStatus(tr("Compiling..."), "#1d4ed8");
 	QPointer<MainWindow> self(this);
 	const QStringList compiledPaths = files;
-	QThread* th = QThread::create([self, req, compiledPaths]() {
+	QThread* th = QThread::create([self, req, compiledPaths, autoVer, verCrcs, verState]() {
 		auto post = [self](std::function<void(MainWindow*)> fn) {
 			QMetaObject::invokeMethod(self.data(), [self, fn] { if (self) fn(self.data()); }, Qt::QueuedConnection);
 		};
@@ -1097,7 +1166,9 @@ void MainWindow::compileProject(const QStringList& filesIn)
 				const QString name = QFileInfo(path).fileName();
 				if (done && res.ok) ++ok;
 				if (done) warns += res.warnings;
-				post([i, path, name, done, res](MainWindow* w) {
+				const AutoVer ai = autoVer.value(path);
+				const bool tracked = autoVer.contains(path);
+				post([i, path, name, done, res, ai, tracked, verCrcs](MainWindow* w) {
 					w->_compProgress->setValue(done ? i + 1 : i);
 					w->setCompileStatus(w->tr("Compiling %1 ...").arg(name), "#1d4ed8");
 					if (!done) return;
@@ -1111,6 +1182,15 @@ void MainWindow::compileProject(const QStringList& filesIn)
 						fr.messages.append(d);
 					}
 					w->_results.insert(path, fr);
+					if (tracked)
+					{
+						if (res.ok) verCrcs->insert(w->_project.rel(path), ai.crc);
+						else if (ai.bumped)
+						{
+							QFile wf(path);   // the compile failed: put the old version back
+							if (wf.open(QIODevice::WriteOnly | QIODevice::Truncate)) wf.write(ai.original);
+						}
+					}
 					if (!res.texts.empty() || res.ok)
 					{
 						const QString rel = w->_project.rel(path);
@@ -1129,7 +1209,8 @@ void MainWindow::compileProject(const QStringList& filesIn)
 					if (QTreeWidgetItem* it = w->_itemByPath.value(path)) w->styleScriptItem(it);
 				});
 			});
-		post([failed, total, ok, warns, compiledPaths](MainWindow* w) {
+		post([failed, total, ok, warns, compiledPaths, verCrcs, verState](MainWindow* w) {
+			if (!verCrcs->isEmpty() && failed >= 0) autoversion::saveState(verState, *verCrcs);
 			w->_compiling = false;
 			w->_actCompile->setEnabled(true);
 			w->_compProgress->setVisible(false);
@@ -1442,6 +1523,38 @@ void MainWindow::deleteSelectedScripts()
 	else statusBar()->showMessage(tr("Deleted %n script file(s)", "", files.size()), 6000);
 }
 
+void MainWindow::editScriptDetails()
+{
+	if (!_hasProject) return;
+	const QStringList sel = selectedScriptPaths();
+	if (sel.size() != 1) return;
+	bool lib = false;
+	for (const ScriptEntry& e : _project.scripts()) if (e.path == sel[0]) lib = e.library;
+	newscript::Options o;
+	o.dataFile = _project.dataFilePath();
+	o.editLibrary = lib;
+	o.outputFormat = _project.hasFormatOverride(sel[0]) ? _project.outputFormat(sel[0]) : QString();
+	o.autoVersion = _project.autoVersionSetting(sel[0]);
+	o.projectFormat = _project.compileFormat;
+	o.projectAutoVersion = _project.autoVersion;
+	newscript::Result r;
+	if (!newscript::editFile(sel[0], o, &r, this)) return;
+	bool changed = false;
+	if (r.library != lib)
+	{
+		if (_project.setLibraryFile(sel[0], r.library)) { fillList(_libFiles, _project.libraryFiles); changed = true; }
+		else QMessageBox::information(this, tr("Library files"), tr("%1 is a library because it is inside a library folder or is a global include; remove it from that list instead.").arg(QFileInfo(sel[0]).fileName()));
+	}
+	if (!r.library)
+	{
+		if (r.outputFormat != o.outputFormat) { _project.setScriptFormat(sel[0], r.outputFormat); changed = true; }
+		if (r.autoVersion != o.autoVersion) { _project.setScriptAutoVersion(sel[0], r.autoVersion); changed = true; }
+	}
+	if (changed) markDirty();
+	refreshScripts();
+	statusBar()->showMessage(tr("Saved the details of %1").arg(QDir::toNativeSeparators(sel[0])), 6000);
+}
+
 void MainWindow::newScript()
 {
 	if (!_hasProject) return;
@@ -1460,9 +1573,16 @@ void MainWindow::newScript()
 	for (const QString& d : _project.libraryDirs) addFolder(d, true);
 	if (!o.folders.isEmpty()) o.defaultFolder = o.folders.first().path;
 	newscript::Result r;
+	o.projectFormat = _project.compileFormat;
+	o.projectAutoVersion = _project.autoVersion;
 	if (!newscript::run(this, o, &r)) return;
 	bool changed = false;
 	if (r.library && _project.setLibraryFile(r.file, true)) { fillList(_libFiles, _project.libraryFiles); changed = true; }
+	if (!r.library)
+	{
+		if (!r.outputFormat.isEmpty()) { _project.setScriptFormat(r.file, r.outputFormat); changed = true; }
+		if (!r.autoVersion.isEmpty()) { _project.setScriptAutoVersion(r.file, r.autoVersion); changed = true; }
+	}
 	if (changed) markDirty();
 	refreshScripts();
 	statusBar()->showMessage(tr("Created %1").arg(QDir::toNativeSeparators(r.file)), 6000);
@@ -1488,6 +1608,7 @@ void MainWindow::applyProject()
 	_dataFile->setText(_project.dataFile);
 	_compDir->setText(_project.compileDir);
 	_compFormat->setCurrentIndex(_project.compileFormat == "pck" ? 1 : 0);
+	_autoVersion->setChecked(_project.autoVersion);
 	_defines->setText(_project.defines.join(' '));
 	_sendDiag->setChecked(_project.vscodeDiagnostics);
 	fillPackagerLists();
@@ -1570,6 +1691,7 @@ void MainWindow::onSettingsEdited()
 	_project.dataMode = _modeBuild->isChecked() ? Project::BuildFromXml : Project::UseDataFile;
 	_project.dataFile = _dataFile->text().trimmed();
 	_project.compileFormat = _compFormat->currentData().toString();
+	_project.autoVersion = _autoVersion->isChecked();
 	_project.compileDir = _compDir->text().trimmed().isEmpty() ? QStringLiteral("compiled") : _compDir->text().trimmed();
 	_project.defines = _defines->text().split(QRegularExpression("[\\s,;]+"), Qt::SkipEmptyParts);
 	for (QString& d : _project.defines) if (d.startsWith("--define:")) d = d.mid(9);
@@ -2150,7 +2272,7 @@ void MainWindow::showScriptMenu(const QPoint& pos)
 		// Output format > Project default / XML / Packed: checked when all selected scripts agree
 		QStringList scr;
 		for (const ScriptEntry& e : _project.scripts()) if (!e.library && sel2.contains(e.path)) scr << e.path;
-		if (!scr.isEmpty())
+		if (scr.size() > 1)   // one script: Edit details...
 		{
 			bool anyOverride = false, allXml = true, allPck = true;
 			for (const QString& p : scr)
@@ -2177,6 +2299,31 @@ void MainWindow::showScriptMenu(const QPoint& pos)
 			connect(aPck, &QAction::triggered, this, [setFmt] { setFmt("pck"); });
 		}
 	}
+	{
+		// Auto version > Project setting / Always / Never
+		QStringList scr;
+		for (const ScriptEntry& e : _project.scripts()) if (!e.library && sel2.contains(e.path)) scr << e.path;
+		if (scr.size() > 1)
+		{
+			QString common = _project.autoVersionSetting(scr.first());
+			for (const QString& p : scr) if (_project.autoVersionSetting(p) != common) { common = QStringLiteral("?"); break; }
+			QMenu* av = m.addMenu(tr("Auto version"));
+			av->setToolTip(tr("Raise #VERSION when the script changed since its last compile"));
+			auto* g = new QActionGroup(av);
+			g->setExclusive(true);
+			QAction* aDef = av->addAction(_project.autoVersion ? tr("Project setting (on)") : tr("Project setting (off)"));
+			QAction* aOn = av->addAction(tr("Always"));
+			QAction* aOff = av->addAction(tr("Never"));
+			for (QAction* a : { aDef, aOn, aOff }) { a->setCheckable(true); g->addAction(a); }
+			aDef->setChecked(common.isEmpty());
+			aOn->setChecked(common == "on");
+			aOff->setChecked(common == "off");
+			auto setAv = [this, scr](const QString& v) { for (const QString& p : scr) _project.setScriptAutoVersion(p, v); markDirty(); };
+			connect(aDef, &QAction::triggered, this, [setAv] { setAv(QString()); });
+			connect(aOn, &QAction::triggered, this, [setAv] { setAv("on"); });
+			connect(aOff, &QAction::triggered, this, [setAv] { setAv("off"); });
+		}
+	}
 	m.addSeparator();
 	{
 		QStringList toCompile;
@@ -2185,6 +2332,13 @@ void MainWindow::showScriptMenu(const QPoint& pos)
 		for (const ScriptEntry& e : _project.scripts()) if (!e.library && sel.contains(e.path)) toCompile << e.path;
 		QAction* ca = m.addAction(tr("Compile selected"), this, [this, toCompile] { compileProject(toCompile); });
 		ca->setEnabled(!toCompile.isEmpty() && !_compiling);
+	}
+	{
+		const QStringList one = selectedScriptPaths();
+		bool fileOnly = _scripts->selectedItems().size() == 1 && !_scripts->selectedItems().first()->data(0, Qt::UserRole).toString().isEmpty();
+		QAction* ed = m.addAction(tr("Edit details..."), this, [this] { editScriptDetails(); });
+		ed->setEnabled(fileOnly && one.size() == 1);
+		ed->setToolTip(tr("Change the description, version, and the main function's return types and arguments"));
 	}
 	m.addAction(tr("Edit in Visual Studio Code"), this, [this] { editInVsCode(selectedScriptPaths()); });
 	{

@@ -596,4 +596,74 @@ int runCompile(const CompileRequest& req, const LineSink& sinkOut, const Compile
 	setTextExportFile(std::wstring());
 	return failed;
 }
+
+int runDecompile(const DecompileRequest& req, const LineSink& sinkOut, const DecompileProgress& progress)
+{
+	std::lock_guard<std::mutex> lock(g_runMutex);
+	std::vector<std::wstring> cur;
+	bool collecting = false;
+	const LineSink sink = [&](const std::wstring& l) { if (collecting) cur.push_back(l); sinkOut(l); };
+	Capture capture(sink);
+	int failed = 0;
+	try
+	{
+		setLogCallback(nullptr);
+		sink(L"Loading data file: " + req.dataFile + L" ...");
+		if (!loadData(req.dataFile))
+		{
+			sink(L"FAILED - the data file could not be loaded. If it was built with an older XScript Compiler, rebuild it.");
+			return -1;
+		}
+		sink(L"OK");
+		std::wstring outDir = req.outDir;
+		if (!outDir.empty() && outDir.back() != L'/' && outDir.back() != L'\\') outDir += L'/';
+		const int total = (int)req.files.size();
+		for (int i = 0; i < total; ++i)
+		{
+			const std::wstring& in = req.files[i];
+			size_t slash = in.find_last_of(L"/\\");
+			std::wstring name = slash == std::wstring::npos ? in : in.substr(slash + 1);
+			size_t dot = name.find_last_of(L'.');
+			if (dot != std::wstring::npos && dot > 0) name = name.substr(0, dot);
+			const std::wstring out = outDir + name + L".xs";
+			progress(i, total, in, false, DecompileFileResult());
+			DecompileFileResult res;
+			res.output = out;
+			sink(L"Decompiling script: " + in + L" ...");
+			cur.clear();
+			bool ok = false;
+			std::wstring why;
+			collecting = true;
+			try { ok = decompileScriptFile(in, out, req.useNamespace); }
+			catch (const std::exception& e) { const char* w = e.what(); why = std::wstring(w, w + strlen(w)); }
+			collecting = false;
+			if (ok) sink(L"\tOK -> " + out);
+			else
+			{
+				sink(L"\tFAILED");
+				++failed;
+				if (why.empty())
+					for (const std::wstring& l : cur)
+					{
+						if (l.empty()) continue;
+						std::wstring t = l;
+						while (!t.empty() && (t[0] == L'\t' || t[0] == L' ')) t.erase(0, 1);
+						if (!why.empty()) why += L"\n";
+						why += t;
+					}
+				if (why.empty()) why = L"The script could not be decompiled (is it a compiled script, and was the data file made for it?).";
+			}
+			res.ok = ok;
+			res.message = why;
+			progress(i, total, in, true, res);
+		}
+	}
+	catch (const std::exception& e)
+	{
+		const char* w = e.what();
+		sink(L"Error: " + std::wstring(w, w + strlen(w)));
+		return -1;
+	}
+	return failed;
+}
 }
