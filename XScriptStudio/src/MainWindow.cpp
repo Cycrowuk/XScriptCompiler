@@ -3,11 +3,14 @@
 #include "DocsPage.h"
 #include "LibBridge.h"
 #include "Packager.h"
+#include "XmlModel.h"
 #include "ViewPage.h"
 #include "XmlEditorPage.h"
+#include "PatchPage.h"
 
 #include <QAction>
 #include <QApplication>
+#include <memory>
 #include <QCheckBox>
 #include <QCloseEvent>
 #include <QDesktopServices>
@@ -29,6 +32,7 @@
 #include <QTimer>
 #include <algorithm>
 #include <QComboBox>
+#include <QDirIterator>
 #include <QSpinBox>
 #include <QCoreApplication>
 #include <QSaveFile>
@@ -109,9 +113,11 @@ void ToolWindow::closeEvent(QCloseEvent* e)
 MainWindow::MainWindow()
 {
 	_build = new BuildPage;
+	_build->setPrepareHook([this](QString* xml, QString* err, QStringList* log) { return prepareBuildXml(xml, err, log); });
 	_view = new ViewPage;
 	_xml = new XmlEditorPage;
 	_docs = new DocsPage;
+	_patchPage = new PatchPage;
 	_xml->setSettingsProvider([this] { return _build->settings(); });
 
 	// Build Data, View Data and XML Editor share one window with a side bar; the documentation has its own window
@@ -123,7 +129,7 @@ MainWindow::MainWindow()
 	_dataNav->setObjectName("sideNav");
 	_dataNav->setFixedWidth(170);
 	_dataNav->setFrameShape(QFrame::NoFrame);
-	for (const QString& n : { tr("Build Data"), tr("View Data"), tr("XML Editor") })
+	for (const QString& n : { tr("Build Data"), tr("View Data"), tr("XML Editor"), tr("Build Patch") })
 	{
 		auto* it = new QListWidgetItem(n);
 		it->setSizeHint(QSize(150, 40));
@@ -133,9 +139,12 @@ MainWindow::MainWindow()
 	_dataPages->addWidget(_build);
 	_dataPages->addWidget(_view);
 	_dataPages->addWidget(_xml);
+	_dataPages->addWidget(_patchPage);
 	dh->addWidget(_dataNav);
 	dh->addWidget(_dataPages, 1);
 	connect(_dataNav, &QListWidget::currentRowChanged, _dataPages, &QStackedWidget::setCurrentIndex);
+	connect(_dataNav, &QListWidget::currentRowChanged, this, [this](int row) { if (row == 3) { _patchPage->setProjectAvailable(_hasProject); _patchPage->setProjectFolder(_hasProject ? _project.folder() : QString()); _patchPage->refreshBase(); } });
+	_patchPage->setBaseProvider([this] { return _hasProject && !_project.build.gameXml.isEmpty() ? _project.abs(_project.build.gameXml) : _build->settings().gameXml; });
 	_dataNav->setCurrentRow(0);
 	ToolWindow* dataWin = makeTool(BuildTool, tr("Data Tools"), dataRoot, "dataWindow");
 	_tools[ViewTool] = _tools[XmlTool] = dataWin;
@@ -151,9 +160,17 @@ MainWindow::MainWindow()
 
 	connect(_build, &BuildPage::statusMessage, this, [this](const QString& t) { statusBar()->showMessage(t, 6000); _tools[BuildTool]->showStatus(t); });
 	connect(_view, &ViewPage::statusMessage, this, [this](const QString& t) { statusBar()->showMessage(t, 6000); _tools[ViewTool]->showStatus(t); });
+	connect(_patchPage, &PatchPage::statusMessage, this, [this](const QString& t) { statusBar()->showMessage(t, 6000); _tools[BuildTool]->showStatus(t); });
+	connect(_patchPage, &PatchPage::useAsProjectPatch, this, [this](const QString& f) {
+		if (!_hasProject) return;
+		_patchFile->setText(_project.rel(f));
+		onSettingsEdited();
+		updateDataStatus();
+		statusBar()->showMessage(tr("%1 is now the project's patch").arg(QDir::toNativeSeparators(f)), 6000);
+	});
 	connect(_xml, &XmlEditorPage::statusMessage, this, [this](const QString& t) { statusBar()->showMessage(t, 6000); _tools[XmlTool]->showStatus(t); });
 	connect(_build, &BuildPage::profileChanged, this, &MainWindow::onBuildFormChanged);
-	connect(_build, &BuildPage::dataBuilt, this, [this](const QString& f) { _view->loadFile(f, true); updateDataStatus(); });
+	connect(_build, &BuildPage::dataBuilt, this, [this](const QString& f) { if (_hasProject) _project.dataStamp = _project.gameXmlStamp(); _view->loadFile(f, true); updateDataStatus(); });
 	connect(_view, &ViewPage::snapshotChanged, this, [this] { _docs->setSnapshot(_view->snapshot(), _view->currentFile()); });
 
 	loadLastSettings();
@@ -182,6 +199,12 @@ void MainWindow::showTool(Tool t)
 {
 	if (t != DocsTool) _dataNav->setCurrentRow(t == BuildTool ? 0 : t == ViewTool ? 1 : 2);
 	_tools[t]->bringToFront();
+}
+
+void MainWindow::showPatchTool()
+{
+	_dataNav->setCurrentRow(3);
+	_tools[BuildTool]->bringToFront();
 }
 
 void MainWindow::setProjectTab(int index) { if (_projTabs) _projTabs->setCurrentIndex(index); }
@@ -336,6 +359,62 @@ void MainWindow::buildUi()
 	dl->addWidget(_modeBuild);
 	dl->addWidget(_buildSummary);
 	dl->addLayout(bb);
+	_autoBuild = new QCheckBox(tr("Build the data file automatically when the game XML has changed"));
+	_autoBuild->setToolTip(tr("Checked before compiling, opening VS Code, and so on. Turn it off to build only with Build now."));
+	dl->addWidget(_autoBuild);
+	{
+		auto* pb = new QGroupBox(tr("Patch the game XML"));
+		auto* pl2 = new QFormLayout(pb);
+		auto* pnote2 = new QLabel(tr("An XML patch is applied to the game XML before the data is built, so your changes survive an update of the base file. "
+			"The patched XML is regenerated whenever the base file or the patch changes, and the data is built from it."));
+		pnote2->setWordWrap(true); pnote2->setObjectName("muted");
+		pl2->addRow(pnote2);
+		_patchFile = new QLineEdit; _patchFile->setPlaceholderText(tr("patch file (empty = no patch)"));
+		auto* pbrowse = new QPushButton(tr("Browse..."));
+		auto* pnew = new QPushButton(tr("New..."));
+		pnew->setToolTip(tr("Creates a patch file with examples of the operations"));
+		_btnPatchEdit = new QPushButton(tr("Edit"));
+		auto* prow2 = new QHBoxLayout;
+		prow2->addWidget(_patchFile, 1); prow2->addWidget(pbrowse); prow2->addWidget(pnew); prow2->addWidget(_btnPatchEdit);
+		pl2->addRow(tr("Patch file"), prow2);
+		_patchedXml = new QLineEdit; _patchedXml->setPlaceholderText(tr("automatic: <output folder>/<game XML>_patched.xml"));
+		pl2->addRow(tr("Patched XML"), _patchedXml);
+		_btnPatchApply = new QPushButton(tr("Apply patch now"));
+		_patchStatus = new QLabel; _patchStatus->setWordWrap(true);
+		auto* prow3 = new QHBoxLayout; prow3->addWidget(_btnPatchApply); prow3->addWidget(_patchStatus, 1);
+		pl2->addRow(prow3);
+		dl->addWidget(pb);
+		connect(_patchFile, &QLineEdit::textEdited, this, [this] { onSettingsEdited(); });
+		connect(_patchedXml, &QLineEdit::textEdited, this, [this] { onSettingsEdited(); });
+		connect(pbrowse, &QPushButton::clicked, this, [this] {
+			const QString f = QFileDialog::getOpenFileName(this, tr("XML patch file"), _project.patchPath().isEmpty() ? _project.folder() : _project.patchPath(), tr("XML patch (*.xspatch *.xml);;All files (*)"));
+			if (f.isEmpty()) return;
+			_patchFile->setText(_project.rel(f)); onSettingsEdited();
+		});
+		connect(pnew, &QPushButton::clicked, this, [this] {
+			if (!_hasProject) return;
+			const QString start = _project.folder() + "/data/" + (_project.name.isEmpty() ? QStringLiteral("game") : _project.name.simplified().replace(' ', '_')) + ".xspatch";
+			const QString f = QFileDialog::getSaveFileName(this, tr("New XML patch"), start, tr("XML patch (*.xspatch *.xml)"), nullptr, QFileDialog::DontConfirmOverwrite);
+			if (f.isEmpty()) return;
+			if (!QFileInfo::exists(f))
+			{
+				QDir().mkpath(QFileInfo(f).absolutePath());
+				QFile out(f);
+				if (!out.open(QIODevice::WriteOnly) || out.write(xmlpatch::templateText()) < 0) { QMessageBox::warning(this, tr("New XML patch"), tr("Could not write %1").arg(QDir::toNativeSeparators(f))); return; }
+			}
+			_patchFile->setText(_project.rel(f)); onSettingsEdited();
+			QDesktopServices::openUrl(QUrl::fromLocalFile(f));
+		});
+		connect(_btnPatchEdit, &QPushButton::clicked, this, [this] { if (!_project.patchPath().isEmpty()) QDesktopServices::openUrl(QUrl::fromLocalFile(_project.patchPath())); });
+		connect(_btnPatchApply, &QPushButton::clicked, this, [this] {
+			QString xml, err; QStringList log;
+			_project.patchStamp.clear();   // force
+			if (!prepareBuildXml(&xml, &err, &log)) { _patchStatus->setText(tr("<span style='color:#b3261e'>%1</span>").arg(err.toHtmlEscaped())); return; }
+			_patchStatus->setText(log.join("<br>").toHtmlEscaped().replace("&lt;br&gt;", "<br>"));
+			updateDataStatus();
+		});
+	}
+	connect(_autoBuild, &QCheckBox::toggled, this, [this] { onSettingsEdited(); });
 	dl->addSpacing(8);
 	dl->addWidget(_modeFile);
 	dl->addLayout(fb);
@@ -380,7 +459,7 @@ void MainWindow::buildUi()
 	// Compile
 	auto* comp = new QWidget;
 	auto* cl = new QFormLayout(comp);
-	auto* cinfo = new QLabel(tr("<b>Compile</b> turns every script (not the library files) into a game script .xml using the project's data file. "
+	auto* cinfo = new QLabel(tr("<b>Compile</b> turns every script (not the library files) into a game script (.xml or packed .pck) using the project's data file. "
 		"Use Tools > Compile project (F7), or right-click scripts in the list to compile just those."));
 	cinfo->setWordWrap(true);
 	cl->addRow(cinfo);
@@ -390,6 +469,12 @@ void MainWindow::buildUi()
 	auto* crow = new QHBoxLayout;
 	crow->addWidget(_compDir, 1); crow->addWidget(_btnBrowseComp);
 	cl->addRow(tr("Output folder"), crow);
+	_compFormat = new QComboBox;
+	_compFormat->addItem(tr("XML (.xml)"), "xml");
+	_compFormat->addItem(tr("Packed (.pck)"), "pck");
+	_compFormat->setToolTip(tr("The default format of the compiled scripts. Individual scripts can override it: right-click a script > Output format."));
+	cl->addRow(tr("Output format"), _compFormat);
+	connect(_compFormat, &QComboBox::currentIndexChanged, this, [this] { onSettingsEdited(); });
 	_defines = new QLineEdit;
 	_defines->setPlaceholderText(tr("e.g. DEBUG MYMOD (space separated, like --define:NAME)"));
 	cl->addRow(tr("Defines"), _defines);
@@ -607,11 +692,12 @@ void MainWindow::buildUi()
 	rt->addWidget(st); rt->addWidget(_filter, 1); rt->addWidget(_showLibs); rt->addWidget(refresh);
 	rv->addLayout(rt);
 	_scripts = new QTreeWidget;
-	_scripts->setColumnCount(4);
-	_scripts->setHeaderLabels({ tr("Script"), tr("Type"), tr("Status"), tr("Description") });
+	_scripts->setColumnCount(5);
+	_scripts->setHeaderLabels({ tr("Script"), tr("Type"), tr("Status"), tr("Output"), tr("Description") });
 	_scripts->setColumnWidth(0, 280);
 	_scripts->setColumnWidth(1, 100);
 	_scripts->setColumnWidth(2, 150);
+	_scripts->setColumnWidth(3, 70);
 	_scripts->setSelectionMode(QAbstractItemView::ExtendedSelection);
 	_scripts->setEditTriggers(QAbstractItemView::NoEditTriggers);
 	_scripts->setAlternatingRowColors(true);
@@ -864,9 +950,57 @@ void MainWindow::setCompileStatus(const QString& text, const QString& color)
 	_compStatus->setStyleSheet(color.isEmpty() ? QString() : QStringLiteral("color:%1;font-weight:600;").arg(color));
 }
 
+// BuildPage hook: the data is built from the patched XML, which is (re)made here when the base file or the patch changed
+bool MainWindow::prepareBuildXml(QString* xml, QString* error, QStringList* log)
+{
+	if (xml) xml->clear();
+	if (!_hasProject || !_project.patchEnabled()) return true;
+	if (!QFileInfo::exists(_project.patchPath())) { if (error) *error = tr("The patch file %1 does not exist.").arg(QDir::toNativeSeparators(_project.patchPath())); return false; }
+	QString why;
+	if (_project.patchStale(&why) || _project.patchStamp.isEmpty())
+	{
+		QStringList l;
+		if (!_project.applyPatch(error, &l)) return false;
+		markDirty();
+		if (log) { *log << tr("Applied %1 to %2 (%3)").arg(QDir::toNativeSeparators(_project.patchPath()), QDir::toNativeSeparators(_project.abs(_project.build.gameXml)), why.isEmpty() ? tr("forced") : why); for (const QString& x : l) *log << (x.contains("nothing matches") || x.contains("missing") || x.contains("unknown") ? tr("Warning: %1").arg(x) : x); }
+		_compLog->appendPlainText(l.value(0));
+		for (int i = 1; i < l.size(); ++i) _compLog->appendPlainText(tr("Patch warning: %1").arg(l[i]));
+	}
+	if (xml) *xml = _project.patchedPath();
+	return true;
+}
+
+void MainWindow::ensureData(std::function<void(bool)> cont)
+{
+	QString why;
+	const bool needs = _hasProject && _project.autoBuildData && _project.dataStale(&why) && _project.canBuildData();
+	if (!needs && !_build->isBuilding()) { cont(true); return; }
+	if (_autoBuilding) { cont(false); return; }
+	_autoBuilding = true;
+	auto done = std::make_shared<QMetaObject::Connection>();
+	*done = connect(_build, &BuildPage::buildStateChanged, this, [this, done, cont](bool building) {
+		if (building) return;
+		disconnect(*done);
+		_autoBuilding = false;
+		const bool ok = _build->lastBuildOk();
+		if (ok) { _project.dataStamp = _project.gameXmlStamp(); updateDataStatus(); }
+		else setCompileStatus(tr("The automatic data build failed - see the Build Data window"), "#b3261e");
+		cont(ok);
+	});
+	if (_build->isBuilding()) { setCompileStatus(tr("Waiting for the data build to finish..."), "#1d4ed8"); return; }
+	_compLog->appendPlainText(tr("Data file out of date (%1) - building it first").arg(why));
+	setCompileStatus(tr("Building the data file (%1)...").arg(why), "#1d4ed8");
+	_build->startBuildNoPrompt();
+}
+
 void MainWindow::compileProject(const QStringList& filesIn)
 {
 	if (!_hasProject || _compiling) return;
+	if (!_autoBuilding && (_build->isBuilding() || (_project.autoBuildData && _project.dataStale())))
+	{
+		ensureData([this, filesIn](bool ok) { if (ok) compileProject(filesIn); else emit compileFinished(false); });
+		return;
+	}
 	if (_build->isBuilding()) { setCompileStatus(tr("A data file is being built - try again when it finishes."), "#b3261e"); return; }
 	const QString dat = _project.dataFilePath();
 	if (dat.isEmpty() || !QFileInfo::exists(dat))
@@ -887,7 +1021,7 @@ void MainWindow::compileProject(const QStringList& filesIn)
 	bridge::CompileRequest req;
 	req.dataFile = dat.toStdWString();
 	req.outDir = outDir.toStdWString();
-	for (const QString& f : files) req.files.push_back(f.toStdWString());
+	for (const QString& f : files) { req.files.push_back(f.toStdWString()); req.outExt[f.toStdWString()] = _project.outputFormat(f).toStdWString(); }
 	for (const QString& d : _project.scanFolders()) req.scanDirs.push_back(d.toStdWString());
 	for (const QString& e : _project.excludeFiles()) req.excludes.push_back(e.toStdWString());
 	for (const QString& d : _project.defines) req.defines.push_back(d.toStdWString());
@@ -1074,7 +1208,35 @@ void MainWindow::newProject()
 	auto* fl = new QHBoxLayout; fl->addWidget(folder, 1); fl->addWidget(browse);
 	auto* author = new QLineEdit(QSettings().value("project/lastAuthor").toString());
 	auto* version = new QLineEdit("1.0");
+	// profiles (config.json): the game XML and data file of the installation plus package settings
+	const QList<packager::Profile> profiles = packager::loadProfiles();
+	auto* profile = new QComboBox;
+	profile->addItem(tr("Blank project (use the last settings)"));
+	for (const packager::Profile& pr : profiles) profile->addItem(pr.name);
+	auto* profileNote = new QLabel;
+	profileNote->setWordWrap(true);
+	profileNote->setObjectName("muted");
+	auto showProfile = [&, profile, profileNote] {
+		const int i = profile->currentIndex() - 1;
+		if (i < 0 || i >= profiles.size()) { profileNote->setText(tr("No game data is assigned; set it up on the Data tab afterwards.")); return; }
+		const packager::Profile& pr = profiles[i];
+		QStringList l;
+		if (!pr.description.isEmpty()) l << pr.description;
+		QStringList missing;
+		for (const QString& f : { pr.data, pr.xml }) if (!f.isEmpty() && !QFileInfo::exists(expandAppDir(packager::storedPath(f)))) missing << QDir::toNativeSeparators(expandAppDir(packager::storedPath(f)));
+		if (!missing.isEmpty()) l << tr("<span style='color:#b3261e'>Not found in this installation: %1</span>").arg(missing.join(", ").toHtmlEscaped());
+		profileNote->setText(l.join("<br>"));
+	};
+	{
+		const QString lastId = QSettings().value("project/lastProfile").toString();
+		for (int i = 0; i < profiles.size(); ++i) if (profiles[i].id == lastId) profile->setCurrentIndex(i + 1);
+		if (!QSettings().contains("project/lastProfile") && !profiles.isEmpty()) profile->setCurrentIndex(1);   // first start: the first profile
+		showProfile();
+		connect(profile, QOverload<int>::of(&QComboBox::currentIndexChanged), &dlg, showProfile);
+	}
 	form->addRow(tr("Mod name"), name);
+	form->addRow(tr("Game profile"), profile);
+	form->addRow(profileNote);
 	form->addRow(tr("Project folder"), fl);
 	form->addRow(tr("Author"), author);
 	form->addRow(tr("Version"), version);
@@ -1111,6 +1273,33 @@ void MainWindow::newProject()
 		p.build.output = "default_data.dat";
 		p.build.scanDirs.clear();
 		p.build.scanScripts = true;
+		const int pi = profile->currentIndex() - 1;
+		QSettings().setValue("project/lastProfile", pi >= 0 && pi < profiles.size() ? profiles[pi].id : QString());
+		if (pi >= 0 && pi < profiles.size())
+		{
+			const packager::Profile& pr = profiles[pi];
+			if (!pr.xml.isEmpty()) p.build.gameXml = packager::storedPath(pr.xml);
+			p.build.gameDir = pr.gameDir.isEmpty() ? QString() : packager::storedPath(pr.gameDir);
+			if (!pr.data.isEmpty()) { p.dataMode = Project::UseDataFile; p.dataFile = packager::storedPath(pr.data); }
+			if (!pr.game.isEmpty()) p.pkgGame = pr.game;
+			if (!pr.pluginType.isEmpty()) p.pkgPluginType = pr.pluginType;
+			if (!pr.scriptType.isEmpty()) p.pkgScriptType = pr.scriptType;
+			if (!pr.depends.isEmpty()) p.pkgDepends = pr.depends;
+			if (pr.compileFormat == "xml" || pr.compileFormat == "pck") p.compileFormat = pr.compileFormat;
+		}
+		{
+			// existing src/ and lib/ folders are used as they are (a project file that went missing can be created again in the old folder);
+			// a folder without any .xs files is a fresh start and gets both
+			const QString dir = QFileInfo(path).absolutePath();
+			QDirIterator it(dir, QStringList() << "*.xs", QDir::Files, QDirIterator::Subdirectories);
+			if (!it.hasNext())
+			{
+				QDir().mkpath(dir + "/src");
+				QDir().mkpath(dir + "/lib");
+			}
+			if (QFileInfo(dir + "/src").isDir()) p.scriptDirs = QStringList() << "src";
+			if (QFileInfo(dir + "/lib").isDir()) p.libraryDirs = QStringList() << "lib";
+		}
 		QString err;
 		if (!p.save(&err)) { QMessageBox::warning(&dlg, tr("New project"), tr("Could not create the project:\n%1").arg(err)); continue; }
 		QSettings().setValue("project/lastFolder", folder->text().trimmed());
@@ -1185,10 +1374,13 @@ void MainWindow::applyProject()
 	_desc->setPlainText(_project.description);
 	_projFile->setText(QDir::toNativeSeparators(_project.file));
 	_results.clear();
+	_autoBuild->setChecked(_project.autoBuildData);
+	_patchFile->setText(_project.patchFile); _patchedXml->setText(_project.patchedXml); _patchStatus->clear();
 	_modeBuild->setChecked(_project.dataMode == Project::BuildFromXml);
 	_modeFile->setChecked(_project.dataMode == Project::UseDataFile);
 	_dataFile->setText(_project.dataFile);
 	_compDir->setText(_project.compileDir);
+	_compFormat->setCurrentIndex(_project.compileFormat == "pck" ? 1 : 0);
 	_defines->setText(_project.defines.join(' '));
 	_sendDiag->setChecked(_project.vscodeDiagnostics);
 	fillPackagerLists();
@@ -1230,7 +1422,11 @@ void MainWindow::applyProject()
 
 void MainWindow::pushBuildToPage()
 {
-	_build->setSettings(_project.effectiveBuild());   // setSettings does not report a change
+	_build->setBaseDir(_project.folder());
+	BuildSettings shown = _project.effectiveBuild();
+	shown.gameXml = _project.build.gameXml; shown.output = _project.build.output; shown.gameDir = _project.build.gameDir;   // shown as stored (relative to the project folder)
+	shown.scanDirs = _project.build.scanDirs;
+	_build->setSettings(shown);   // setSettings does not report a change
 	_build->setImplicit(_project.scanFolders(), _project.excludeFiles());
 }
 
@@ -1238,10 +1434,10 @@ void MainWindow::pushBuildToPage()
 void MainWindow::onBuildFormChanged()
 {
 	if (!_hasProject || _loading) return;
-	BuildSettings s = _build->settings();
+	BuildSettings s = _build->rawSettings();   // as typed: a relative path (e.g. "../..") stays relative to the project folder
 	_project.build.gameXml = _project.rel(s.gameXml);
 	_project.build.output = _project.rel(s.output);
-	_project.build.gameDir = s.gameDir.trimmed().isEmpty() ? QString() : _project.rel(s.gameDir);
+	_project.build.gameDir = s.gameDir.trimmed().isEmpty() ? QString() : _project.relUp(s.gameDir);
 	_project.build.gameMod = s.gameMod;
 	_project.build.verbose = s.verbose;
 	_project.build.scanScripts = s.scanScripts;
@@ -1259,8 +1455,11 @@ void MainWindow::onSettingsEdited()
 	_project.version = _version->text();
 	_project.website = _website->text();
 	_project.description = _desc->toPlainText();
+	_project.autoBuildData = _autoBuild->isChecked();
+	_project.patchFile = _patchFile->text().trimmed(); _project.patchedXml = _patchedXml->text().trimmed();
 	_project.dataMode = _modeBuild->isChecked() ? Project::BuildFromXml : Project::UseDataFile;
 	_project.dataFile = _dataFile->text().trimmed();
+	_project.compileFormat = _compFormat->currentData().toString();
 	_project.compileDir = _compDir->text().trimmed().isEmpty() ? QStringLiteral("compiled") : _compDir->text().trimmed();
 	_project.defines = _defines->text().split(QRegularExpression("[\\s,;]+"), Qt::SkipEmptyParts);
 	for (QString& d : _project.defines) if (d.startsWith("--define:")) d = d.mid(9);
@@ -1284,8 +1483,12 @@ void MainWindow::updateDataStatus()
 	_btnBrowseData->setEnabled(!build);
 	_btnOpenBuild->setEnabled(build);
 	_btnBuildNow->setEnabled(build);
+	_autoBuild->setEnabled(build);
+	_btnPatchApply->setEnabled(build && _project.patchEnabled());
+	_btnPatchEdit->setEnabled(_project.patchEnabled());
 	const BuildSettings b = _project.effectiveBuild();
 	QString sum = tr("Game XML: %1\nOutput: %2").arg(b.gameXml.isEmpty() ? tr("(not set)") : QDir::toNativeSeparators(b.gameXml), b.output.isEmpty() ? tr("(not set)") : QDir::toNativeSeparators(b.output));
+	if (_project.patchEnabled()) sum += tr("\nPatched with %1 into %2").arg(QDir::toNativeSeparators(_project.patchPath()), QDir::toNativeSeparators(_project.patchedPath()));
 	if (!b.gameDir.isEmpty()) sum += tr("\nGame directory: %1").arg(QDir::toNativeSeparators(b.gameDir));
 	sum += tr("\nScans %n script folder(s), skipping %1 library file(s)", "", b.projectScanDirs.size()).arg(b.excludeFiles.size());
 	_buildSummary->setText(sum);
@@ -1293,7 +1496,13 @@ void MainWindow::updateDataStatus()
 	QFileInfo fi(f);
 	if (f.isEmpty()) _dataStatus->setText(tr("No data file set."));
 	else if (!fi.exists()) _dataStatus->setText(tr("<span style='color:#b3261e'>%1 does not exist yet.</span>").arg(QDir::toNativeSeparators(f).toHtmlEscaped()));
-	else _dataStatus->setText(tr("<b>Data file:</b> %1<br>%2 KB, %3").arg(QDir::toNativeSeparators(f).toHtmlEscaped()).arg(fi.size() / 1024).arg(fi.lastModified().toString(Qt::TextDate)));
+	else
+	{
+		QString why;
+		QString t = tr("<b>Data file:</b> %1<br>%2 KB, %3").arg(QDir::toNativeSeparators(f).toHtmlEscaped()).arg(fi.size() / 1024).arg(fi.lastModified().toString(Qt::TextDate));
+		if (_project.dataStale(&why)) t += tr("<br><span style='color:#a15c00'>Out of date: %1%2</span>").arg(why, _project.autoBuildData ? tr(" - it will be rebuilt automatically when needed") : QString());
+		_dataStatus->setText(t);
+	}
 	_btnViewData->setEnabled(fi.exists());
 }
 
@@ -1590,6 +1799,11 @@ void MainWindow::writeVsCodeDiagnostics(const QStringList& compiled)
 bool MainWindow::editInVsCode(const QStringList& files)
 {
 	if (!_hasProject) return false;
+	if (!_autoBuilding && (_build->isBuilding() || (_project.autoBuildData && _project.dataStale())))
+	{
+		ensureData([this, files](bool ok) { if (ok) editInVsCode(files); });
+		return true;
+	}
 	QString exe = findVsCode();
 	if (exe.isEmpty())
 	{
@@ -1669,7 +1883,8 @@ void MainWindow::refreshScripts()
 		it->setText(0, parts.isEmpty() ? e.relPath : parts.last());
 		it->setIcon(0, fileIcon);
 		it->setText(1, e.library ? (e.globalInclude ? tr("Global include") : e.viaFolder ? tr("Library (folder)") : tr("Library")) : tr("Script"));
-		it->setText(3, e.description);
+		it->setText(4, e.description);
+		if (!e.library) it->setText(3, QString(_project.outputFormat(e.path)) + (_project.hasFormatOverride(e.path) ? QStringLiteral(" *") : QString()));
 		it->setData(0, Qt::UserRole, e.path);
 		it->setData(0, Qt::UserRole + 1, e.library);
 		if (e.library)
@@ -1736,6 +1951,8 @@ void MainWindow::showScriptMenu(const QPoint& pos)
 {
 	if (_scripts->selectedItems().isEmpty() || selectedScriptPaths().isEmpty()) return;
 	QMenu m(this);
+	const QStringList selList2 = selectedScriptPaths();
+	const QSet<QString> sel2(selList2.begin(), selList2.end());
 	// File Type > Script / Library: the entry matching the selection is checked (neither when mixed)
 	int libs = 0, scripts = 0;
 	{
@@ -1753,6 +1970,37 @@ void MainWindow::showScriptMenu(const QPoint& pos)
 	aLib->setChecked(libs > 0 && scripts == 0);
 	connect(aScript, &QAction::triggered, this, [this] { setMarks(false); });
 	connect(aLib, &QAction::triggered, this, [this] { setMarks(true); });
+	{
+		// Output format > Project default / XML / Packed: checked when all selected scripts agree
+		QStringList scr;
+		for (const ScriptEntry& e : _project.scripts()) if (!e.library && sel2.contains(e.path)) scr << e.path;
+		if (!scr.isEmpty())
+		{
+			bool anyOverride = false, allXml = true, allPck = true;
+			for (const QString& p : scr)
+			{
+				if (_project.hasFormatOverride(p)) anyOverride = true;
+				if (_project.outputFormat(p) == "pck") allXml = false; else allPck = false;
+			}
+			QMenu* fm = m.addMenu(tr("Output format"));
+			auto* fg = new QActionGroup(fm);
+			QAction* aDef = fm->addAction(tr("Project default (%1)").arg(_project.compileFormat));
+			QAction* aXml = fm->addAction(tr("XML (.xml)"));
+			QAction* aPck = fm->addAction(tr("Packed (.pck)"));
+			for (QAction* a : { aDef, aXml, aPck }) { a->setCheckable(true); fg->addAction(a); }
+			aDef->setChecked(!anyOverride);
+			aXml->setChecked(anyOverride && allXml);
+			aPck->setChecked(anyOverride && allPck);
+			auto setFmt = [this, scr](const QString& f) {
+				for (const QString& p : scr) _project.setScriptFormat(p, f);
+				markDirty();
+				refreshScripts();
+			};
+			connect(aDef, &QAction::triggered, this, [setFmt] { setFmt(QString()); });
+			connect(aXml, &QAction::triggered, this, [setFmt] { setFmt("xml"); });
+			connect(aPck, &QAction::triggered, this, [setFmt] { setFmt("pck"); });
+		}
+	}
 	m.addSeparator();
 	{
 		QStringList toCompile;

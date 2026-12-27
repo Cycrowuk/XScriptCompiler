@@ -28,6 +28,17 @@ namespace packager
 		QString source;          // the file the lists were read from ("" = built-in)
 		QString error;           // set when a file was found but could not be read
 	};
+	// Starting points for a new project ("profiles" in config.json): the game XML and data file to use, plus package settings.
+	// Relative xml / data paths are relative to the program folder (the installation has xml/ and data/ folders).
+	struct Profile
+	{
+		QString id, name, description;
+		QString xml, data, gameDir;
+		QString game, pluginType, scriptType, compileFormat;
+		QStringList depends;     // SPK "Depend:" lines
+	};
+	QList<Profile> loadProfiles();   // from <program folder>/config/config.json, then the user's config.json (same id = replaced)
+	QString storedPath(const QString& profilePath);   // relative -> "$(APPDIR)/..." as stored in a project
 	Config loadConfig();
 	QString userConfigPath();
 	QString ensureUserConfig();   // creates the user's config.json from the current lists when it does not exist; returns its path

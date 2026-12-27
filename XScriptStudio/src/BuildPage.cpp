@@ -181,9 +181,9 @@ BuildPage::BuildPage(QWidget* parent) : QWidget(parent)
 
 	// a game XML picked first suggests an output name next to it
 	connect(_gameXml, &QLineEdit::editingFinished, this, [this] {
-		if (_output->text().trimmed().isEmpty() && QFileInfo::exists(_gameXml->text()))
+		if (_output->text().trimmed().isEmpty() && QFileInfo::exists(resolve(_gameXml->text())))
 		{
-			QFileInfo fi(_gameXml->text());
+			QFileInfo fi(resolve(_gameXml->text()));
 			_output->setText(QDir::toNativeSeparators(fi.absolutePath() + "/XScript_" + fi.completeBaseName().toUpper() + ".dat"));
 		}
 	});
@@ -206,17 +206,36 @@ QWidget* BuildPage::pathRow(QLineEdit* edit, const QString& title, int kind, con
 	h->addWidget(edit, 1);
 	h->addWidget(b);
 	connect(b, &QPushButton::clicked, this, [=] {
-		QString start = edit->text().isEmpty() ? QString() : QFileInfo(edit->text()).absolutePath();
+		QString start = edit->text().isEmpty() ? QString() : QFileInfo(resolve(edit->text())).absolutePath();
 		QString p;
 		if (kind == PickFile) p = QFileDialog::getOpenFileName(this, title, start, filter);
-		else if (kind == PickSaveFile) p = QFileDialog::getSaveFileName(this, title, edit->text().isEmpty() ? start : edit->text(), filter);
+		else if (kind == PickSaveFile) p = QFileDialog::getSaveFileName(this, title, edit->text().isEmpty() ? start : resolve(edit->text()), filter);
 		else p = QFileDialog::getExistingDirectory(this, title, start);
 		if (!p.isEmpty()) { edit->setText(QDir::toNativeSeparators(p)); edit->editingFinished(); }
 	});
 	return w;
 }
 
+QString BuildPage::resolve(const QString& path) const
+{
+	const QString p = expandAppDir(path.trimmed());
+	if (p.isEmpty() || _base.isEmpty() || QFileInfo(p).isAbsolute()) return p;
+	return QDir::cleanPath(_base + "/" + p);
+}
+
+void BuildPage::setBaseDir(const QString& dir) { _base = dir; }
+
 BuildSettings BuildPage::settings() const
+{
+	BuildSettings s = rawSettings();
+	s.gameXml = resolve(s.gameXml);
+	s.output = resolve(s.output);
+	s.gameDir = resolve(s.gameDir);
+	for (QString& d : s.scanDirs) d = resolve(d);
+	return s;
+}
+
+BuildSettings BuildPage::rawSettings() const
 {
 	BuildSettings s;
 	s.gameXml = _gameXml->text().trimmed();
@@ -310,13 +329,16 @@ void BuildPage::updateEnabled()
 
 void BuildPage::applyAddonFolder()
 {
-	QString xml = _gameXml->text().trimmed();
+	QString xml = resolve(_gameXml->text());
 	if (_gameDir->text().trimmed().isEmpty() || !QFileInfo::exists(xml)) return;
 	QString addon = BuildSettings::readAddonFromXml(xml);
 	bool changed = false;
-	QString dir = BuildSettings::withAddon(_gameDir->text(), addon, &changed);
+	BuildSettings::withAddon(resolve(_gameDir->text()), addon, &changed);   // checked against the real folder
 	if (changed)
 	{
+		// the addon folder is appended to the directory as it was typed, so a relative one stays relative
+		QString dir = QDir::cleanPath(_gameDir->text().trimmed()) + "/" + addon.trimmed();
+		if (!QFileInfo(_gameDir->text().trimmed()).isRelative()) dir = QDir::toNativeSeparators(dir);
 		_gameDir->setText(dir);
 		emit statusMessage(tr("Added the addon folder \"%1\" named in the game XML to the game directory").arg(addon));
 	}
@@ -343,7 +365,7 @@ void BuildPage::removeScanDir()
 
 void BuildPage::openOutputFolder()
 {
-	QFileInfo fi(_output->text().trimmed());
+	QFileInfo fi(resolve(_output->text()));
 	QDir dir = fi.absoluteDir();
 	if (!dir.exists()) { QMessageBox::information(this, tr("Open output folder"), tr("The output folder does not exist yet.")); return; }
 	QDesktopServices::openUrl(QUrl::fromLocalFile(dir.absolutePath()));
@@ -380,6 +402,19 @@ void BuildPage::startBuild()
 	BuildSettings s = settings();
 	QString why;
 	if (!s.isValid(&why)) { QMessageBox::warning(this, tr("Build data file"), why); return; }
+	QStringList prepLog;
+	if (_prepare)
+	{
+		QString xml, err;
+		if (!_prepare(&xml, &err, &prepLog))
+		{
+			if (_noPrompt) { _log->clear(); appendLog(err, "error"); _lastOk = false; emit buildStateChanged(true); emit buildStateChanged(false); }
+			else QMessageBox::warning(this, tr("Build data file"), err);
+			return;
+		}
+		if (!xml.isEmpty()) s.gameXml = xml;   // built from the patched XML
+		if (!s.isValid(&why)) { QMessageBox::warning(this, tr("Build data file"), why); return; }
+	}
 
 	QDir().mkpath(QFileInfo(s.output).absolutePath());
 	if (QFileInfo::exists(s.output) && !_noPrompt)
@@ -394,6 +429,7 @@ void BuildPage::startBuild()
 	_warnings = 0;
 	_tabs->setCurrentWidget(_log);
 	appendLog(tr("[%1] %2").arg(QDateTime::currentDateTime().toString("hh:mm:ss"), s.commandLine()), "head");
+	for (const QString& l : prepLog) appendLog(l, l.startsWith(tr("Warning")) ? "warn" : "");
 	_building = true;
 	_result->setText(tr("Building..."));
 	_result->setProperty("state", "busy");
@@ -428,7 +464,7 @@ void BuildPage::onFinished(bool ok)
 	QString msg;
 	if (ok)
 	{
-		QFileInfo fi(_output->text().trimmed());
+		QFileInfo fi(resolve(_output->text()));
 		msg = tr("Built %1 (%2 KB)").arg(fi.fileName()).arg(fi.size() / 1024);
 		if (_warnings) msg += tr(" - %n warning(s)", "", _warnings);
 		appendLog(msg, "ok");
@@ -445,5 +481,5 @@ void BuildPage::onFinished(bool ok)
 	updateEnabled();
 	emit buildStateChanged(false);
 	emit statusMessage(msg);
-	if (ok) emit dataBuilt(_output->text().trimmed());
+	if (ok) emit dataBuilt(resolve(_output->text()));
 }

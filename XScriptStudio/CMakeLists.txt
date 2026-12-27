@@ -38,6 +38,7 @@ set(STUDIO_SOURCES
   src/XmlEditorPage.cpp
   src/LibBridge.cpp
   src/Packager.cpp
+  src/PatchPage.cpp
   resources/studio.qrc)
 if(WIN32)
   list(APPEND STUDIO_SOURCES resources/studio.rc)
@@ -58,6 +59,12 @@ if(WIN32)
       COMMENT "Deploying Qt runtime")
   endif()
 endif()
+# the config, xml and data folders go next to the program
+foreach(dir config xml data)
+  add_custom_command(TARGET XScriptStudio POST_BUILD
+    COMMAND ${CMAKE_COMMAND} -E copy_directory "${CMAKE_CURRENT_SOURCE_DIR}/${dir}" "$<TARGET_FILE_DIR:XScriptStudio>/${dir}"
+    COMMENT "Copying ${dir}")
+endforeach()
 if(NOT WIN32)
   target_compile_options(XScriptStudio PRIVATE -Wall -Wno-unknown-pragmas)
 endif()

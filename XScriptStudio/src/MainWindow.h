@@ -31,6 +31,7 @@ class QToolBar;
 class BuildPage;
 class ViewPage;
 class XmlEditorPage;
+class PatchPage;
 class DocsPage;
 
 // A tool (Build Data, View Data, XML Editor, Documentation) in its own top-level window. Closing it only hides it.
@@ -60,6 +61,8 @@ public:
 	BuildPage* buildPage() const { return _build; }
 	ViewPage* viewPage() const { return _view; }
 	XmlEditorPage* xmlPage() const { return _xml; }
+	PatchPage* patchPage() { return _patchPage; }
+	void showPatchTool();
 	DocsPage* docsPage() const { return _docs; }
 	ToolWindow* toolWindow(Tool t) const { return _tools[t]; }
 	void showTool(Tool t);
@@ -69,6 +72,9 @@ public:
 	const Project& project() const { return _project; }
 	void compileProject(const QStringList& files = QStringList());
 	// opens the project folder (and the files) in Visual Studio Code after writing the project's settings (data file etc.) to .vscode/settings.json
+	// Runs cont(true) once the data file is current: straight away, or after an automatic build when the project builds its data and
+	// the game XML changed. cont(false) when that build failed.
+	void ensureData(std::function<void(bool)> cont);
 	bool editInVsCode(const QStringList& files = QStringList());   // all non-library scripts when empty
 	bool isCompiling() const { return _compiling; }
 
@@ -121,6 +127,7 @@ private:
 	BuildPage* _build;
 	ViewPage* _view;
 	XmlEditorPage* _xml;
+	PatchPage* _patchPage = nullptr;
 	DocsPage* _docs;
 	ToolWindow* _tools[4] = {};
 
@@ -158,6 +165,13 @@ private:
 	QLabel* _textInfo = nullptr;
 	bool _textFilling = false;
 	QLineEdit *_pkgDir = nullptr, *_pkgForum = nullptr, *_pkgEmail = nullptr, *_pkgWeb = nullptr;
+	QComboBox* _compFormat = nullptr;
+	QCheckBox* _autoBuild = nullptr;
+	QLineEdit *_patchFile = nullptr, *_patchedXml = nullptr;
+	QLabel* _patchStatus = nullptr;
+	QPushButton *_btnPatchApply = nullptr, *_btnPatchEdit = nullptr;
+	bool prepareBuildXml(QString* xml, QString* error, QStringList* log);   // BuildPage hook: applies the XML patch when it is due
+	bool _autoBuilding = false;
 	QComboBox *_pkgGame = nullptr, *_pkgGameVer = nullptr, *_pkgPluginType = nullptr, *_pkgScriptType = nullptr;
 	void fillPackagerLists();                // fills the game / plugin type / script type boxes from packager.json
 	void setGameBoxes(const QString& game);  // "X3FL 1.3" -> game and version boxes

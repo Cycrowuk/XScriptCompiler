@@ -150,3 +150,71 @@ A sample is in `XScriptStudio/config/config.json`:
     { "packager": { "games": [ { "id": "X3FL", "name": "X3: Farnham's Legacy", "versions": ["1.3"] } ],
       "pluginTypes": ["Mod", "Normal"], "scriptTypes": ["Normal", "Expansion Mod", "Library"] } }
 
+## Output format (xml / pck)
+
+The Compile tab has an **Output format** box: the project default for compiled scripts, `.xml` or packed `.pck`. A single script can override it:
+right-click it in the scripts list > **Output format** > Project default / XML / Packed (works on a multi-selection). The **Output** column of the list shows
+the format of each script, with a `*` when it is overridden. The overrides are saved in the project (`scriptFormats`). Packaging uses the format each script was compiled with.
+Changing the format does not delete the file of the other format from the compile folder; only the current format is packaged.
+
+## Relative paths in the Build Data page
+
+Paths in a project's Build Data page (game XML, output file, game directory, ...) can be relative to the project folder and are saved that way.
+For a project inside the game folder, enter `../..` (or whatever leads to the game directory) as the *Game directory*; it is resolved against the project
+folder when the data is built, and is kept as typed. A folder picked with Browse is stored relative to the project folder when it is on the same drive.
+
+## Automatic data building
+
+A project that builds its data file from the game XML keeps track of the XML it was built from (size and modified time, saved in the project as `dataStamp`).
+When the XML changes (or the data file is missing), the data file is rebuilt automatically before the commands that need it: compiling (also `--compile`) and opening VS Code.
+The Data tab shows "Out of date" when a rebuild is due. Untick **Build the data file automatically when the game XML has changed** on the Data tab to turn this off;
+the data is then only built with Build now. A failed automatic build stops the command. Projects that use an existing data file are never rebuilt.
+
+## Patching the game XML
+
+Set a **patch file** on the Data tab (or create one with **New...**, which writes a commented example) to keep your changes to the base game XML separate from it.
+Whenever the data is built, Studio applies the patch to the base XML and writes the result to the *Patched XML* file (default `<data output folder>/<game XML name>_patched.xml`);
+the data is built from that file. The patched file is regenerated when the base XML or the patch changes (and before an automatic data build), and the automatic data build then notices
+the new patched file, so updating the base game XML is all that is needed. **Apply patch now** forces it.
+
+A patch is an XML file:
+
+    <XScriptPatch>
+      <set path="Races/Race[@id=15]" code="Guilds" name="Guilds"/>          <!-- set attributes; text="..." sets the element text -->
+      <add path="Races"><Race id="20" code="X" name="X" description=""/></add>   <!-- append; where="start|end|before|after" -->
+      <add path="Races/Race[@id=19]" where="after"><Race .../></add>
+      <replace path="Races/Race[@id=16]"><Race .../></replace>
+      <remove path="Races/Race[@id=17]"/>
+    </XScriptPatch>
+
+A path is `/`-separated element names starting below the root element; a step can be `Name`, `Name[@attr=value]` (several allowed), `Name[n]` (n-th match) or `*`.
+Operations are applied in order. One that finds nothing is reported as a warning in the build log and skipped. The patched file is written by Studio's XML writer
+(tab indented, the same as the XML Editor), so it is not byte-for-byte the base file with edits.
+
+### Building a patch from a modified XML
+
+If you already have a complete, modified game XML, let Studio work the patch out: **Data Tools > Build Patch**. Choose the base XML (the project's game XML by default) and the modified XML and press *Compare*.
+Every difference is listed (changed attributes or text, added entries, removed entries) with a check box; untick what you do not want, and the patch on the right follows. **Save patch...** writes it, and
+**Save and use in project...** also sets it as the project's patch file.
+
+Entries are matched by their `id` (or `name`, `code`, ... whichever pairs up the most entries), or by position when there is no such attribute. Entries that were only moved are not reported.
+After comparing, Studio applies the whole patch to the base and checks that the result equals the modified file; the line above the list says if it does not (for example after moved entries).
+`set` also understands `unset="attr1,attr2"` to remove attributes.
+Command line: `XScriptStudio --makepatch modified.xml --base base.xml --patch-out my.xspatch` (exit code 0 = the patch reproduces the modified file, 2 = it does not).
+
+## Game profiles (default data files)
+
+The installation has `xml/` (the game data XML files) and `data/` (the default data files built from them) next to the program, next to `config/config.json`.
+The **New project** dialog offers a *Game profile* from the `profiles` list of `config.json`; a profile assigns the XML and the data file and can set package information:
+
+    "profiles": [
+      { "id": "x3fl_up", "name": "X3: Farnham's Legacy (Unofficial Patch)", "description": "...",
+        "xml": "xml/x3fl_up.xml", "data": "data/x3fl_up.dat",
+        "game": "X3FL 1.3", "pluginType": "Mod", "scriptType": "Normal",
+        "depends": [ "Unofficial Patch|1.3.20|Cycrow" ],
+        "gameDir": "", "compileFormat": "xml" } ]
+
+`xml` and `data` are relative to the program folder (or absolute). A project made from a profile uses the data file straight away (*Use an existing data file*), keeps the XML for the XML Editor and for switching
+to *Build the data file*, and stores the paths as `$(APPDIR)/...`, so the project works wherever Studio is installed. `$(APPDIR)` can be used in any path of a project.
+Profiles in the user's `config.json` are added to (or, with the same `id`, replace) the ones next to the program. Only `id`/`name` are required. The Visual Studio / CMake builds copy `config`, `xml` and `data` to the output folder.
+

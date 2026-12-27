@@ -1,5 +1,7 @@
 #include "Project.h"
 
+#include "XmlModel.h"
+
 #include <QDir>
 #include <QDirIterator>
 #include <QFile>
@@ -21,18 +23,115 @@ namespace
 
 QString Project::folder() const { return file.isEmpty() ? QString() : QFileInfo(file).absolutePath(); }
 
-QString Project::abs(const QString& p) const
+QString Project::abs(const QString& stored) const
 {
-	if (p.isEmpty()) return QString();
+	if (stored.isEmpty()) return QString();
+	const QString p = expandAppDir(stored);
 	if (QFileInfo(p).isAbsolute() || folder().isEmpty()) return clean(p);
 	return clean(folder() + "/" + p);
 }
 
 QString Project::rel(const QString& absPath) const
 {
-	if (absPath.isEmpty() || folder().isEmpty()) return absPath;
+	if (absPath.isEmpty() || folder().isEmpty() || !QFileInfo(absPath).isAbsolute()) return absPath;   // already relative: keep as typed
 	QString r = QDir(folder()).relativeFilePath(absPath);
 	return r.startsWith("..") ? clean(absPath) : r;   // outside the project folder: keep absolute
+}
+
+QString Project::relUp(const QString& absPath) const
+{
+	if (absPath.isEmpty() || folder().isEmpty() || !QFileInfo(absPath).isAbsolute()) return absPath;
+	const QString r = QDir(folder()).relativeFilePath(absPath);
+	return QDir::isAbsolutePath(r) ? clean(absPath) : r;   // a different drive stays absolute
+}
+
+namespace
+{
+	QString fileStamp(const QString& path)
+	{
+		const QFileInfo fi(path);
+		return fi.exists() ? QString::number(fi.size()) + "|" + QString::number(fi.lastModified().toMSecsSinceEpoch()) : QString();
+	}
+}
+
+QString Project::patchPath() const { return patchEnabled() ? abs(patchFile.trimmed()) : QString(); }
+
+QString Project::patchedPath() const
+{
+	if (!patchedXml.trimmed().isEmpty()) return abs(patchedXml.trimmed());
+	const QString base = abs(build.gameXml);
+	if (base.isEmpty()) return QString();
+	const QString outDir = build.output.trimmed().isEmpty() ? folder() : QFileInfo(abs(build.output)).absolutePath();
+	return clean(outDir + "/" + QFileInfo(base).completeBaseName() + "_patched.xml");
+}
+
+QString Project::effectiveGameXml() const { return patchEnabled() ? patchedPath() : abs(build.gameXml); }
+
+QString Project::patchInputStamp() const { return fileStamp(abs(build.gameXml)) + "#" + fileStamp(patchPath()); }
+
+bool Project::patchStale(QString* why) const
+{
+	if (!patchEnabled() || build.gameXml.trimmed().isEmpty()) return false;
+	if (!QFileInfo::exists(abs(build.gameXml)) || !QFileInfo::exists(patchPath())) return false;   // cannot be made
+	if (!QFileInfo::exists(patchedPath())) { if (why) *why = QObject::tr("the patched XML has not been made yet"); return true; }
+	if (!patchStamp.isEmpty())
+	{
+		if (patchStamp != patchInputStamp()) { if (why) *why = QObject::tr("the game XML or its patch has changed"); return true; }
+		return false;
+	}
+	const QDateTime made = QFileInfo(patchedPath()).lastModified();
+	if (QFileInfo(abs(build.gameXml)).lastModified() > made || QFileInfo(patchPath()).lastModified() > made)
+	{ if (why) *why = QObject::tr("the game XML or its patch is newer than the patched XML"); return true; }
+	return false;
+}
+
+bool Project::applyPatch(QString* error, QStringList* log)
+{
+	auto fail = [&](const QString& m) { if (error) *error = m; return false; };
+	QFile bf(abs(build.gameXml)), pf(patchPath());
+	if (!bf.open(QIODevice::ReadOnly)) return fail(QObject::tr("Cannot read the game XML %1").arg(QDir::toNativeSeparators(bf.fileName())));
+	if (!pf.open(QIODevice::ReadOnly)) return fail(QObject::tr("Cannot read the patch file %1").arg(QDir::toNativeSeparators(pf.fileName())));
+	QByteArray out;
+	const xmlpatch::Result r = xmlpatch::apply(bf.readAll(), pf.readAll(), &out);
+	if (!r.ok) return fail(r.error);
+	if (log)
+	{
+		*log = r.log;
+		log->prepend(QObject::tr("Patch applied: %1 operation(s) changed the XML, %2 found nothing").arg(r.applied).arg(r.unmatched));
+	}
+	const QString dst = patchedPath();
+	QDir().mkpath(QFileInfo(dst).absolutePath());
+	QSaveFile sf(dst);
+	if (!sf.open(QIODevice::WriteOnly) || sf.write(out) != out.size() || !sf.commit()) return fail(QObject::tr("Cannot write %1").arg(QDir::toNativeSeparators(dst)));
+	patchStamp = patchInputStamp();
+	return true;
+}
+
+bool Project::canBuildData() const
+{
+	if (build.output.trimmed().isEmpty() || !QFileInfo::exists(abs(build.gameXml))) return false;
+	return !patchEnabled() || QFileInfo::exists(patchPath());
+}
+
+QString Project::gameXmlStamp() const { return fileStamp(effectiveGameXml()); }
+
+bool Project::dataStale(QString* why) const
+{
+	if (dataMode != BuildFromXml) return false;
+	const QString out = abs(build.output);
+	if (!canBuildData()) return false;   // nothing it could be built from
+	if (patchStale(why)) return true;
+	const QString xml = effectiveGameXml();
+	const QFileInfo data(out);
+	if (!data.exists()) { if (why) *why = QObject::tr("the data file does not exist yet"); return true; }
+	const QString now = gameXmlStamp();
+	if (!dataStamp.isEmpty())
+	{
+		if (dataStamp != now) { if (why) *why = QObject::tr("the game XML has changed since the data file was built"); return true; }
+		return false;
+	}
+	if (QFileInfo(xml).lastModified() > data.lastModified()) { if (why) *why = QObject::tr("the game XML is newer than the data file"); return true; }
+	return false;
 }
 
 QString Project::compileDirPath() const { return abs(compileDir.isEmpty() ? QString("compiled") : compileDir); }
@@ -143,6 +242,34 @@ BuildSettings Project::effectiveBuild() const
 	return s;
 }
 
+bool Project::hasFormatOverride(const QString& absPath) const
+{
+	const QString k = key(absPath);
+	for (auto it = scriptFormats.begin(); it != scriptFormats.end(); ++it) if (key(abs(it.key())) == k) return true;
+	return false;
+}
+
+QString Project::outputFormat(const QString& absPath) const
+{
+	const QString k = key(absPath);
+	for (auto it = scriptFormats.begin(); it != scriptFormats.end(); ++it)
+		if (key(abs(it.key())) == k) return it.value() == "pck" ? "pck" : "xml";
+	return compileFormat == "pck" ? "pck" : "xml";
+}
+
+void Project::setScriptFormat(const QString& absPath, const QString& format)
+{
+	const QString k = key(absPath);
+	for (auto it = scriptFormats.begin(); it != scriptFormats.end();)
+		if (key(abs(it.key())) == k) it = scriptFormats.erase(it); else ++it;
+	if (format == "xml" || format == "pck") scriptFormats.insert(rel(absPath), format);
+}
+
+QString Project::compiledFile(const QString& absPath) const
+{
+	return compileDirPath() + "/" + QFileInfo(absPath).completeBaseName() + "." + outputFormat(absPath);
+}
+
 bool Project::setLibraryFile(const QString& absPath, bool isLibrary)
 {
 	const QString k = key(absPath);
@@ -177,6 +304,15 @@ bool Project::load(const QString& path, QString* error)
 	dataMode = o.value("dataMode").toString() == "file" ? UseDataFile : BuildFromXml;
 	dataFile = o.value("dataFile").toString();
 	compileDir = o.value("compileDir").toString("compiled");
+	patchFile = o.value("patchFile").toString(); patchedXml = o.value("patchedXml").toString(); patchStamp = o.value("patchStamp").toString();
+	autoBuildData = o.value("autoBuildData").toBool(true);
+	dataStamp = o.value("dataStamp").toString();
+	compileFormat = o.value("compileFormat").toString("xml") == "pck" ? "pck" : "xml";
+	scriptFormats.clear();
+	{
+		const QJsonObject sf = o.value("scriptFormats").toObject();
+		for (auto it = sf.begin(); it != sf.end(); ++it) if (it.value().toString() == "xml" || it.value().toString() == "pck") scriptFormats.insert(it.key(), it.value().toString());
+	}
 	{
 		const QJsonObject k = o.value("package").toObject();
 		pkgDir = k.value("dir").toString("package");
@@ -232,6 +368,15 @@ bool Project::save(QString* error)
 	o["dataMode"] = dataMode == UseDataFile ? "file" : "build";
 	o["dataFile"] = dataFile;
 	o["compileDir"] = compileDir;
+	o["compileFormat"] = compileFormat;
+	o["patchFile"] = patchFile; o["patchedXml"] = patchedXml; o["patchStamp"] = patchStamp;
+	o["autoBuildData"] = autoBuildData;
+	o["dataStamp"] = dataStamp;
+	{
+		QJsonObject sf;
+		for (auto it = scriptFormats.begin(); it != scriptFormats.end(); ++it) sf[it.key()] = it.value();
+		o["scriptFormats"] = sf;
+	}
 	{
 		QJsonObject k;
 		k["dir"] = pkgDir; k["game"] = pkgGame; k["forumLink"] = pkgForumLink; k["email"] = pkgEmail; k["webAddress"] = pkgWebAddress;

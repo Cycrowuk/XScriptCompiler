@@ -528,7 +528,8 @@ int runCompile(const CompileRequest& req, const LineSink& sinkOut, const Compile
 			std::wstring name = slash == std::wstring::npos ? in : in.substr(slash + 1);
 			size_t dot = name.find_last_of(L'.');
 			if (dot != std::wstring::npos && dot > 0) name = name.substr(0, dot);
-			const std::wstring out = outDir + name + L".xml";
+			const auto ex = req.outExt.find(in);
+			const std::wstring out = outDir + name + L"." + (ex != req.outExt.end() && ex->second == L"pck" ? L"pck" : L"xml");
 			progress(i, total, in, false, CompileFileResult());
 			sink(L"Compiling script: " + in + L" ...");
 			bool ok = false;

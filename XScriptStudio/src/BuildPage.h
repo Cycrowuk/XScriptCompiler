@@ -1,4 +1,5 @@
 #pragma once
+#include <functional>
 #include <QWidget>
 #include "BuildSettings.h"
 
@@ -19,7 +20,9 @@ public:
 	explicit BuildPage(QWidget* parent = nullptr);
 	~BuildPage() override;
 
-	BuildSettings settings() const;
+	BuildSettings settings() const;          // the paths resolved against the project folder (absolute), ready to use
+	BuildSettings rawSettings() const;       // the paths as typed (may be relative to the project folder)
+	void setBaseDir(const QString& dir);     // the project folder relative paths are resolved against ("" = none)
 	void setSettings(const BuildSettings& s);
 	// project-supplied extras that are not shown in the form: folders with the project's scripts, library files to skip
 	void setImplicit(const QStringList& scanDirs, const QStringList& excludes);
@@ -38,6 +41,9 @@ signals:
 
 public slots:
 	void startBuild();
+	// Called before every build: makes sure the XML to build from is current (e.g. applies the XML patch). It returns false (with a message in *error)
+	// to stop the build, and sets *xml to the file to build from when that is not the Game data XML box ("" = use the box), and *log to lines for the build log.
+	void setPrepareHook(std::function<bool(QString* xml, QString* error, QStringList* log)> hook) { _prepare = std::move(hook); }
 	void startBuildNoPrompt();   // for --build: overwrites without asking
 
 private slots:
@@ -51,6 +57,8 @@ private slots:
 	void applyAddonFolder();   // appends the addon folder named in the game XML to the game directory
 
 private:
+	QString resolve(const QString& path) const;
+	QString _base;
 	QWidget* pathRow(QLineEdit* edit, const QString& title, int kind, const QString& filter = QString());
 	void appendLog(const QString& text, const QString& kind);
 	void updateEnabled();
@@ -80,5 +88,6 @@ private:
 	bool _loading = false;
 	bool _lastOk = false;
 	bool _noPrompt = false;
+	std::function<bool(QString*, QString*, QStringList*)> _prepare;
 	int _warnings = 0;
 };

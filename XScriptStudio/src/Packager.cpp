@@ -40,7 +40,7 @@ namespace
 		{
 			if (e.library) continue;
 			const QFileInfo src(e.path);
-			const QFileInfo out(p.compileDirPath() + "/" + src.completeBaseName() + ".xml");
+			const QFileInfo out(p.compiledFile(e.path));
 			if (!out.exists()) { missing << src.fileName(); continue; }
 			if (src.lastModified() > out.lastModified()) r.warnings << QObject::tr("%1 was changed after it was compiled").arg(src.fileName());
 			const QString dst = st + "/scripts/" + out.fileName();
@@ -178,6 +178,47 @@ Config loadConfig()
 		break;
 	}
 	return c;
+}
+
+QString storedPath(const QString& p)
+{
+	const QString t = p.trimmed();
+	if (t.isEmpty() || QFileInfo(t).isAbsolute() || t.startsWith("$(APPDIR)")) return t;
+	return "$(APPDIR)/" + t;
+}
+
+QList<Profile> loadProfiles()
+{
+	QList<Profile> out;
+	const QStringList candidates = { QCoreApplication::applicationDirPath() + "/config/config.json", userConfigPath() };
+	for (const QString& path : candidates)
+	{
+		QFile f(path);
+		if (!f.open(QIODevice::ReadOnly)) continue;
+		const QJsonDocument d = QJsonDocument::fromJson(f.readAll());
+		if (!d.isObject()) continue;
+		for (const QJsonValue& v : d.object().value("profiles").toArray())
+		{
+			const QJsonObject o = v.toObject();
+			Profile p;
+			p.name = o.value("name").toString().trimmed();
+			p.id = o.value("id").toString(p.name).trimmed();
+			if (p.id.isEmpty() || p.name.isEmpty()) continue;
+			p.description = o.value("description").toString();
+			p.xml = o.value("xml").toString().trimmed();
+			p.data = o.value("data").toString().trimmed();
+			p.gameDir = o.value("gameDir").toString().trimmed();
+			p.game = o.value("game").toString().trimmed();
+			p.pluginType = o.value("pluginType").toString().trimmed();
+			p.scriptType = o.value("scriptType").toString().trimmed();
+			p.compileFormat = o.value("compileFormat").toString().trimmed().toLower();
+			for (const QJsonValue& x : o.value("depends").toArray()) if (!x.toString().trimmed().isEmpty()) p.depends << x.toString().trimmed();
+			bool replaced = false;
+			for (Profile& e : out) if (e.id == p.id) { e = p; replaced = true; }
+			if (!replaced) out << p;
+		}
+	}
+	return out;
 }
 
 QString userConfigPath() { return QStandardPaths::writableLocation(QStandardPaths::AppConfigLocation) + "/config.json"; }

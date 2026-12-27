@@ -1,5 +1,5 @@
 {
-  "_comment": "XScript Studio settings that can be edited outside the program. 'packager' holds the lists of the SPK package information; the drop-down boxes also accept other typed values. Use 'Reload lists' in the program to apply.",
+  "_comment": "XScript Studio settings that can be edited outside the program. 'packager' holds the lists of the SPK package information; the drop-down boxes also accept other typed values. Use 'Reload lists' in the program to apply. 'profiles' are the starting points offered in the New project dialog: xml and data are relative to the program folder (the xml/ and data/ folders of the installation); depends holds SPK Depend: lines.",
   "packager": {
     "games": [
       {
@@ -51,5 +51,57 @@
       "Custom Start",
       "Package Update"
     ]
-  }
+  },
+  "profiles": [
+    {
+      "id": "x3fl_up",
+      "name": "X3: Farnham's Legacy (Unofficial Patch)",
+      "description": "Game data of the Unofficial Patch for Farnham's Legacy; the package depends on the Unofficial Patch.",
+      "xml": "xml/x3fl_up.xml",
+      "data": "data/x3fl_up.dat",
+      "game": "X3FL 1.3",
+      "pluginType": "Mod",
+      "scriptType": "Normal",
+      "depends": [
+        "Unofficial Patch|1.3.20|Cycrow"
+      ]
+    },
+    {
+      "id": "x3fl",
+      "name": "X3: Farnham's Legacy",
+      "description": "Game data of the unpatched Farnham's Legacy.",
+      "xml": "xml/x3fl.xml",
+      "data": "data/x3fl.dat",
+      "game": "X3FL 1.3",
+      "pluginType": "Mod",
+      "scriptType": "Normal"
+    },
+    {
+      "id": "x3ap",
+      "name": "X3: Albion Prelude",
+      "xml": "xml/x3ap.xml",
+      "data": "data/x3ap.dat",
+      "game": "X3AP 4.0",
+      "pluginType": "Mod",
+      "scriptType": "Normal"
+    },
+    {
+      "id": "x3tc",
+      "name": "X3: Terran Conflict",
+      "xml": "xml/x3tc.xml",
+      "data": "data/x3tc.dat",
+      "game": "X3TC 3.3",
+      "pluginType": "Mod",
+      "scriptType": "Normal"
+    },
+    {
+      "id": "x3r",
+      "name": "X3: Reunion",
+      "xml": "xml/x3r.xml",
+      "data": "data/x3r.dat",
+      "game": "X3 2.5",
+      "pluginType": "Mod",
+      "scriptType": "Normal"
+    }
+  ]
 }

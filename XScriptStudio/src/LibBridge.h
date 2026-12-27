@@ -2,6 +2,7 @@
 // Thin, Qt-free wrapper around XScriptLib. Keeping every XScriptLib call in LibBridge.cpp stops the
 // library's headers (pch.h, windows.h on Windows) from leaking into the Qt code.
 #include <functional>
+#include <map>
 #include <string>
 #include <vector>
 
@@ -31,6 +32,7 @@ namespace bridge
 	{
 		std::wstring dataFile;                 // the .dat to compile against
 		std::vector<std::wstring> files;       // the .xs files to compile
+		std::map<std::wstring, std::wstring> outExt;   // script file -> output extension ("xml" / "pck"); missing = xml
 		std::wstring outDir;                   // compiled .xml files are written here (created when missing)
 		std::vector<std::wstring> scanDirs;    // script folders scanned (in memory) so call() can be type-checked
 		std::vector<std::wstring> excludes;    // library files the scan skips

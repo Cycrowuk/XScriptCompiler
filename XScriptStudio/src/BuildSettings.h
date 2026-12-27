@@ -1,4 +1,12 @@
 #pragma once
+#include <QCoreApplication>
+#include <QString>
+// "$(APPDIR)" in a stored path stands for the folder of the program (used by the profiles that point to the xml/ and data/ folders of the installation)
+inline QString expandAppDir(const QString& p)
+{
+	static const QString token = QStringLiteral("$(APPDIR)");
+	return p.startsWith(token) ? QCoreApplication::applicationDirPath() + p.mid(token.size()) : p;
+}
 #include <QString>
 #include <QStringList>
 

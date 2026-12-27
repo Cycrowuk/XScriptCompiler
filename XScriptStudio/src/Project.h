@@ -2,6 +2,7 @@
 #include "BuildSettings.h"
 #include <QDateTime>
 #include <QList>
+#include <QMap>
 #include <QString>
 #include <QStringList>
 
@@ -40,6 +41,13 @@ public:
 	QStringList includeFiles;     // global includes: added to every compiled script (--include)
 	DataMode dataMode = BuildFromXml;
 	QString dataFile;             // used when dataMode == UseDataFile
+	QString patchFile;                   // optional XML patch applied to the game XML (see xmlpatch in XmlModel.h); "" = no patch
+	QString patchedXml;                  // the file the patch result is written to ("" = <output folder>/<game XML name>_patched.xml)
+	QString patchStamp;                  // stamp of the base XML + patch the patched file was made from
+	bool autoBuildData = true;           // build the data file automatically when the game XML changed (build mode only)
+	QString dataStamp;                   // size/time of the game XML the data file was last built from (in memory + saved)
+	QString compileFormat = "xml";       // default format of compiled scripts: "xml" or "pck" (packed)
+	QMap<QString, QString> scriptFormats; // per-script override (relative path -> "xml" / "pck"); missing = the default
 	QString compileDir = "compiled";   // where compiled .xml scripts go (relative to the project folder or absolute)
 	bool vscodeDiagnostics = true;   // after compiling, write the errors/warnings to .vscode/xscript-diagnostics.json for the VS Code extension
 	QList<TextEntry> extraTexts;        // additional texts added by hand (Texts tab): written on every compile
@@ -58,7 +66,22 @@ public:
 	QString folder() const;                           // project folder (absolute)
 	QString abs(const QString& p) const;              // resolve a stored path
 	QString rel(const QString& absPath) const;        // make a path storable (relative when inside the folder)
+	QString relUp(const QString& absPath) const;      // like rel(), but may go up ("../..") when the path is on the same drive
 	QString compileDirPath() const;
+	bool patchEnabled() const { return !patchFile.trimmed().isEmpty(); }
+	QString patchPath() const;                                // absolute patch file
+	QString patchedPath() const;                              // absolute path of the patched XML
+	QString effectiveGameXml() const;                         // the XML the data is built from: the patched file when a patch is set, else the game XML
+	QString patchInputStamp() const;                          // size/time of the base XML and the patch file
+	bool patchStale(QString* why = nullptr) const;            // the patched file must be (re)made
+	bool applyPatch(QString* error, QStringList* log = nullptr);   // base XML + patch -> patched XML
+	bool canBuildData() const;                                // the inputs of a data build exist (the patched XML may still have to be made)
+	QString gameXmlStamp() const;                             // "size|modified" of the game XML ("" when missing)
+	bool dataStale(QString* why = nullptr) const;             // build mode only: the data file is missing or older than / built from a different game XML
+	QString outputFormat(const QString& absPath) const;       // "xml" or "pck" for a script (its override, else the default)
+	bool hasFormatOverride(const QString& absPath) const;
+	void setScriptFormat(const QString& absPath, const QString& format);   // "" = back to the default
+	QString compiledFile(const QString& absPath) const;       // <compile folder>/<script name>.xml|.pck
 	QString textFilePath() const;                     // textFile, absolute ("" when none)                   // compileDir, absolute
 	QString dataFilePath() const;                     // the .dat this project uses (existing file, or the build output), absolute; "" when none
 
