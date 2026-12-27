@@ -559,6 +559,20 @@ void addGlobalInclude(const std::string& file)
 	g_globalIncludes.push_back(w);
 }
 
+void addGlobalInclude(const std::wstring& file)
+{
+	std::wstring w = file;
+	for (auto& c : w)
+		if (c == L'\\')
+			c = L'/';
+	g_globalIncludes.push_back(w);
+}
+
+void clearGlobalIncludes()
+{
+	g_globalIncludes.clear();
+}
+
 // Runs the --include files through the parser, as if the script started with #include lines
 static void parseGlobalIncludes(XScript::CScriptParser& parser, bool prePass)
 {
@@ -575,6 +589,11 @@ static void parseGlobalIncludes(XScript::CScriptParser& parser, bool prePass)
 void setTextExportFile(const std::string& file)
 {
 	g_textExportFile = XScript::Utils::s2ws(file);
+}
+
+void setTextExportFile(const std::wstring& file)
+{
+	g_textExportFile = file;
 }
 
 static std::wstring _xmlEscapeText(const std::wstring& t)
@@ -656,6 +675,23 @@ static int _setTextEntry(std::wstring& xml, long page, long id, const std::wstri
 	return 1;
 }
 
+static std::vector<TextEntryInfo> g_compiledTexts;
+static std::vector<TextEntryInfo> g_extraTexts;
+
+void clearCompiledTexts() { g_compiledTexts.clear(); }
+const std::vector<TextEntryInfo>& compiledTexts() { return g_compiledTexts; }
+void clearExtraTexts() { g_extraTexts.clear(); }
+void addExtraText(long page, long id, const std::wstring& text)
+{
+	TextEntryInfo t;
+	t.page = page;
+	t.id = id;
+	t.text = text;
+	g_extraTexts.push_back(t);
+}
+
+static bool exportTextMap(const std::map<std::pair<long, long>, XScript::CScriptParser::TextEntry>& entries);
+
 static bool exportScriptTexts(const XScript::CScriptParser& parser)
 {
 	if (g_textExportFile.empty())
@@ -666,7 +702,43 @@ static bool exportScriptTexts(const XScript::CScriptParser& parser)
 		std::cout << "\tNo T() texts found, text file not changed" << std::endl;
 		return true;
 	}
+	for (const auto& e : entries)
+	{
+		TextEntryInfo t;
+		t.page = e.first.first;
+		t.id = e.first.second;
+		t.text = e.second.text;
+		t.file = e.second.file;
+		t.line = static_cast<int>(e.second.line);
+		g_compiledTexts.push_back(t);
+	}
+	return exportTextMap(entries);
+}
 
+bool exportExtraTexts()
+{
+	if (g_textExportFile.empty() || g_extraTexts.empty())
+		return true;
+	std::map<std::pair<long, long>, XScript::CScriptParser::TextEntry> entries;
+	for (const auto& t : g_extraTexts)
+	{
+		bool fromScript = false;   // a text of a script always wins over an additional one
+		for (const auto& c : g_compiledTexts)
+			if (c.page == t.page && c.id == t.id) { fromScript = true; break; }
+		if (fromScript)
+		{
+			std::cout << "\tAdditional text " << t.page << "/" << t.id << " skipped - a script defines it" << std::endl;
+			continue;
+		}
+		XScript::CScriptParser::TextEntry e;
+		e.text = t.text;
+		entries[std::make_pair(t.page, t.id)] = e;
+	}
+	return exportTextMap(entries);
+}
+
+static bool exportTextMap(const std::map<std::pair<long, long>, XScript::CScriptParser::TextEntry>& entries)
+{
 	std::wstring xml;
 	bool exists = false;
 	{

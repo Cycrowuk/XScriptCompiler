@@ -26,6 +26,35 @@ namespace bridge
 	// is sent to the sink. Only one build/view can run at a time (the library keeps global state).
 	bool runBuild(const BuildRequest& req, const LineSink& sink);
 
+	struct CompileText { long page = 0, id = 0; std::wstring text, file; int line = 0; };   // a text exported with --text (page as written in the script)
+	struct CompileRequest
+	{
+		std::wstring dataFile;                 // the .dat to compile against
+		std::vector<std::wstring> files;       // the .xs files to compile
+		std::wstring outDir;                   // compiled .xml files are written here (created when missing)
+		std::vector<std::wstring> scanDirs;    // script folders scanned (in memory) so call() can be type-checked
+		std::vector<std::wstring> excludes;    // library files the scan skips
+		std::vector<std::wstring> defines;     // --define symbols
+		std::vector<std::wstring> includes;    // --include files, added to every script
+		std::vector<CompileText> extraTexts;   // additional texts written to textFile after the scripts
+		std::wstring textFile;                 // --text: game text file (.xml / .pck) the default texts are written to; empty = none
+	};
+	// what the compiler said about one file
+	struct CompileMessage
+	{
+		bool error = false;
+		std::wstring text;               // the message with its location, then any source line / caret lines after a '\n'
+		int code = 0;                    // the [#N] number
+		std::wstring file, message;      // where (as the compiler printed it) and the message alone
+		int line = 0, column = 0;        // 1-based; 0 = not given
+	};
+	struct CompileFileResult { bool ok = false; int errors = 0, warnings = 0; std::vector<CompileMessage> messages; std::vector<CompileText> texts; };
+	// progress: (index starting at 0, total, file, false before the file / true afterwards, the result - only meaningful when done). Called from the calling thread.
+	using CompileProgress = std::function<void(int index, int total, const std::wstring& file, bool done, const CompileFileResult& result)>;
+	// Compiles the files in-process like `--load_data <dat> --compile <files> --outdir <dir>`. Returns the number of failed files, or -1 when
+	// the data file could not be loaded. Library output goes to the sink.
+	int runCompile(const CompileRequest& req, const LineSink& sink, const CompileProgress& progress);
+
 	// The library's --viewdata summary of a .dat file (sections and counts)
 	bool viewData(const std::wstring& datFile, const LineSink& sink);
 

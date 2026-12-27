@@ -26,7 +26,25 @@ void xscriptLibLog(const std::wstring& msg);
 
 // Sets the text file (.xml or .pck) that default texts from T(page, id, "text", ...) are written to
 void setTextExportFile(const std::string& file);
+void setTextExportFile(const std::wstring& file);   // an empty name turns the text export off
+
+// Texts of the --text export, for programs that manage them (XScript Studio)
+struct TextEntryInfo
+{
+	long page = 0;               // as written in the script (before the game's text prefix is added)
+	long id = 0;
+	std::wstring text;
+	std::wstring file;           // where the compiler found it (T() call or #text line); empty for texts added with addExtraText
+	int line = 0;
+};
+void clearCompiledTexts();                                  // forget the texts collected by the compiles so far
+const std::vector<TextEntryInfo>& compiledTexts();          // the T() / #text texts exported by the compiles since clearCompiledTexts(), in compile order
+void clearExtraTexts();
+void addExtraText(long page, long id, const std::wstring& text);   // an additional text, written by exportExtraTexts()
+bool exportExtraTexts();                                    // writes the additional texts to the --text file like the script texts (does nothing without one)
 void addGlobalInclude(const std::string& file); // --include: file included at the start of every compiled script
+void addGlobalInclude(const std::wstring& file);
+void clearGlobalIncludes();                     // forget all --include files (for programs that compile several times)
 bool compileScriptFile(const std::string& filename, const std::string& out);
 bool compileScriptFile(const std::wstring& filename, const std::wstring& out);
 bool compileScriptFile(const std::string& filename, const std::string& out, const std::vector<std::string>& defines);

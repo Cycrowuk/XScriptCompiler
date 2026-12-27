@@ -35,6 +35,10 @@ QString Project::rel(const QString& absPath) const
 	return r.startsWith("..") ? clean(absPath) : r;   // outside the project folder: keep absolute
 }
 
+QString Project::compileDirPath() const { return abs(compileDir.isEmpty() ? QString("compiled") : compileDir); }
+
+QString Project::textFilePath() const { return textFile.trimmed().isEmpty() ? QString() : abs(textFile.trimmed()); }
+
 QString Project::dataFilePath() const
 {
 	return dataMode == UseDataFile ? abs(dataFile) : abs(build.output);
@@ -63,6 +67,8 @@ QList<ScriptEntry> Project::scripts() const
 
 	QStringList libDirs;
 	for (const QString& d : libraryDirs) libDirs << key(abs(d));
+	QSet<QString> incFiles;
+	for (const QString& f : includeFiles) incFiles.insert(key(abs(f)));
 	QSet<QString> libFiles;
 	for (const QString& f : libraryFiles) libFiles.insert(key(abs(f)));
 
@@ -76,6 +82,7 @@ QList<ScriptEntry> Project::scripts() const
 		e.relPath = QDir(folder()).relativeFilePath(e.path);
 		for (const QString& d : libDirs) if (k.startsWith(d + "/")) { e.library = true; e.viaFolder = true; }
 		if (!e.library && (forceLibrary || libFiles.contains(k))) e.library = true;
+		if (incFiles.contains(k)) { e.library = true; e.viaFolder = true; e.globalInclude = true; }
 		e.description = readDescription(e.path);
 		out << e;
 	};
@@ -91,6 +98,7 @@ QList<ScriptEntry> Project::scripts() const
 		while (it.hasNext()) consider(it.next(), true);
 	}
 	for (const QString& f : libraryFiles) if (QFileInfo::exists(abs(f))) consider(abs(f), true);
+	for (const QString& f : includeFiles) if (QFileInfo::exists(abs(f))) consider(abs(f), true);
 
 	std::sort(out.begin(), out.end(), [](const ScriptEntry& a, const ScriptEntry& b) {
 		// "!" scripts first, then alphabetical by path
@@ -139,6 +147,7 @@ bool Project::setLibraryFile(const QString& absPath, bool isLibrary)
 {
 	const QString k = key(absPath);
 	for (const QString& d : libraryDirs) if (k.startsWith(key(abs(d)) + "/")) return false;
+	for (const QString& f : includeFiles) if (key(abs(f)) == k) return false;
 	for (int i = libraryFiles.size() - 1; i >= 0; i--) if (key(abs(libraryFiles[i])) == k) libraryFiles.removeAt(i);
 	if (isLibrary) libraryFiles << rel(absPath);
 	return true;
@@ -164,8 +173,28 @@ bool Project::load(const QString& path, QString* error)
 	scriptDirs = list(o.value("scriptDirs"));
 	libraryDirs = list(o.value("libraryDirs"));
 	libraryFiles = list(o.value("libraryFiles"));
+	includeFiles = list(o.value("globalIncludes"));
 	dataMode = o.value("dataMode").toString() == "file" ? UseDataFile : BuildFromXml;
 	dataFile = o.value("dataFile").toString();
+	compileDir = o.value("compileDir").toString("compiled");
+	defines = list(o.value("defines"));
+	vscodeDiagnostics = o.value("vscodeDiagnostics").toBool(true);
+	textExport = o.value("textExport").toBool(false);
+	textFile = o.value("textFile").toString();
+	auto readTexts = [](const QJsonValue& v) {
+		QList<TextEntry> out;
+		for (const QJsonValue& e : v.toArray())
+		{
+			const QJsonObject t = e.toObject();
+			TextEntry x;
+			x.page = t.value("page").toInt(); x.id = t.value("id").toInt(); x.text = t.value("text").toString();
+			x.script = t.value("script").toString(); x.source = t.value("source").toString();
+			out << x;
+		}
+		return out;
+	};
+	extraTexts = readTexts(o.value("extraTexts"));
+	generatedTexts = readTexts(o.value("generatedTexts"));
 	QJsonObject b = o.value("build").toObject();
 	build.gameXml = b.value("gameXml").toString();
 	build.output = b.value("output").toString();
@@ -189,8 +218,28 @@ bool Project::save(QString* error)
 	o["scriptDirs"] = arr(scriptDirs);
 	o["libraryDirs"] = arr(libraryDirs);
 	o["libraryFiles"] = arr(libraryFiles);
+	o["globalIncludes"] = arr(includeFiles);
 	o["dataMode"] = dataMode == UseDataFile ? "file" : "build";
 	o["dataFile"] = dataFile;
+	o["compileDir"] = compileDir;
+	o["defines"] = arr(defines);
+	o["vscodeDiagnostics"] = vscodeDiagnostics;
+	o["textExport"] = textExport;
+	o["textFile"] = textFile;
+	auto writeTexts = [](const QList<TextEntry>& l) {
+		QJsonArray a;
+		for (const TextEntry& x : l)
+		{
+			QJsonObject t;
+			t["page"] = x.page; t["id"] = x.id; t["text"] = x.text;
+			if (!x.script.isEmpty()) t["script"] = x.script;
+			if (!x.source.isEmpty()) t["source"] = x.source;
+			a.append(t);
+		}
+		return a;
+	};
+	o["extraTexts"] = writeTexts(extraTexts);
+	o["generatedTexts"] = writeTexts(generatedTexts);
 	QJsonObject b;
 	b["gameXml"] = build.gameXml; b["output"] = build.output; b["gameDir"] = build.gameDir; b["gameMod"] = build.gameMod;
 	b["workingDirs"] = arr(build.scanDirs); b["verbose"] = build.verbose; b["scanScripts"] = build.scanScripts;

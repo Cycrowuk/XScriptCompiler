@@ -133,3 +133,5 @@ v1.2.0
 
 Unreleased
 	Added --exclude <file|folder/> to skip library scripts when scanning with --scan_scripts
+	XScriptLib: added clearGlobalIncludes() and an addGlobalInclude(std::wstring) overload (used by XScript Studio)
+	XScriptLib: added a setTextExportFile(std::wstring) overload (used by XScript Studio)

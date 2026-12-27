@@ -1,10 +1,19 @@
 #pragma once
+#include <QDateTime>
+#include <QHash>
+#include <QList>
+#include <QPair>
+#include <QString>
 #include "Project.h"
 #include <QMainWindow>
 #include <QStatusBar>
 #include <functional>
 
 class QCheckBox;
+class QDockWidget;
+class QProgressBar;
+class QSpinBox;
+class QComboBox;
 class QLabel;
 class QLineEdit;
 class QListWidget;
@@ -15,6 +24,8 @@ class QRadioButton;
 class QStackedWidget;
 class QTabWidget;
 class QTableWidget;
+class QTreeWidget;
+class QTreeWidgetItem;
 class QToolBar;
 class BuildPage;
 class ViewPage;
@@ -55,6 +66,13 @@ public:
 	bool loadProfile(const QString& file);        // .xsbuild build profile (command line)
 	bool openProjectFile(const QString& file);    // .xsproj
 	const Project& project() const { return _project; }
+	void compileProject(const QStringList& files = QStringList());
+	// opens the project folder (and the files) in Visual Studio Code after writing the project's settings (data file etc.) to .vscode/settings.json
+	bool editInVsCode(const QStringList& files = QStringList());   // all non-library scripts when empty
+	bool isCompiling() const { return _compiling; }
+
+signals:
+	void compileFinished(bool ok);
 
 protected:
 	void closeEvent(QCloseEvent* e) override;
@@ -74,6 +92,7 @@ private slots:
 private:
 	void buildUi();
 	void buildMenus();
+	void buildCompileBar();
 	ToolWindow* makeTool(Tool t, const QString& title, QWidget* page, const QString& key);
 	bool maybeSaveProject();
 	void applyProject();
@@ -87,6 +106,8 @@ private:
 	void removeFromList(QListWidget* list, QStringList& store);
 	void fillList(QListWidget* list, const QStringList& stored);
 	void setMarks(bool library);
+	QStringList selectedScriptPaths() const;
+	void setCompileStatus(const QString& text, const QString& color = QString());
 	void saveLastSettings();
 	void loadLastSettings();
 
@@ -116,9 +137,43 @@ private:
 	QPlainTextEdit* _desc;
 	QLabel *_projFile, *_dataStatus, *_buildSummary, *_count;
 	QRadioButton *_modeFile, *_modeBuild;
+	struct Diag { bool error = false; int code = 0, line = 0, column = 0; QString file, message, text; };   // one compiler message (text = with location and source lines)
+	struct FileResult { bool ok = false; int errors = 0, warnings = 0; QDateTime when; QList<Diag> messages; };   // last compile of one script
+	void writeVsCodeDiagnostics(const QStringList& compiled);
+	QHash<QString, FileResult> _results;                 // by absolute path
+	QHash<QString, QTreeWidgetItem*> _itemByPath;
+	QString findVsCode();
+	bool writeVsCodeSettings(QString* error);
+	void styleScriptItem(QTreeWidgetItem* it);
+	void updateFolderSummaries();
+	QListWidget* _includes;
+	QCheckBox *_sendDiag, *_textOn;
+	QLineEdit* _textFile;
+	QPushButton* _btnTextBrowse;
+	QSpinBox *_textId, *_textLang;
+	QLabel* _textLangName;
+	QComboBox* _textFmt;
+	QTableWidget* _textTable = nullptr;
+	QLabel* _textInfo = nullptr;
+	bool _textFilling = false;
+	void refreshTexts();                     // fills the Texts tab: locked script texts + editable additional texts
+	void textCellChanged(int row, int col);
+	void generateTextName();                 // sets the text file from the ID / language / format fields
+	void readTextName(const QString& file);  // sets the ID / language / format fields from a name like 0001-L044.xml
+	void browseTextFile();
+	void updateTextControls();
+	QLineEdit *_compDir, *_defines;
+	QPushButton* _btnBrowseComp;
+	QLabel* _compStatus;
+	QProgressBar* _compProgress;
+	QPlainTextEdit* _compLog;
+	QDockWidget* _compDock;
+	QPushButton* _btnCompLog;
+	QAction* _actCompile;
+	bool _compiling = false;
 	QPushButton *_btnBuildNow, *_btnOpenBuild, *_btnBrowseData, *_btnViewData;
 	QListWidget *_scriptDirs, *_libDirs, *_libFiles;
-	QTableWidget* _scripts;
+	QTreeWidget* _scripts;
 	QLineEdit* _filter;
 	QCheckBox* _showLibs;
 	QList<ScriptEntry> _entries;

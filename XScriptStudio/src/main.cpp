@@ -59,6 +59,10 @@ int main(int argc, char* argv[])
 	cli.addVersionOption();
 	cli.addPositionalArgument("file", "Project (.xsproj) or build profile (.xsbuild) to open", "[file]");
 	QCommandLineOption optBuild("build", "Build the data file straight away (exit code 0 = built, 1 = failed) and quit when done");
+	QCommandLineOption optCompile("compile", "With a project: compile all its scripts and quit (exit code 0 = all compiled; with --grab: screenshot the window)");
+	cli.addOption(optCompile);
+	QCommandLineOption optVsCode("vscode", "With a project: open it in Visual Studio Code (writing .vscode/settings.json) and quit");
+	cli.addOption(optVsCode);
 	QCommandLineOption optGrab("grab", "Save a screenshot of the window to <png> (used with --build)", "png");
 	cli.addOption(optBuild);
 	QCommandLineOption optTab("tab", "Tab to show in the screenshot: log or summary", "tab");
@@ -80,7 +84,7 @@ int main(int argc, char* argv[])
 
 	MainWindow w;
 	w.show();
-	const bool anyOption = cli.isSet(optBuild) || cli.isSet(optView) || cli.isSet(optXml) || cli.isSet(optDocs);
+	const bool anyOption = cli.isSet(optBuild) || cli.isSet(optCompile) || cli.isSet(optVsCode) || cli.isSet(optView) || cli.isSet(optXml) || cli.isSet(optDocs);
 	if (!cli.positionalArguments().isEmpty())
 	{
 		const QString arg = cli.positionalArguments().first();
@@ -145,6 +149,20 @@ int main(int argc, char* argv[])
 			QTimer::singleShot(300, &app, [&] { w.toolWindow(MainWindow::ViewTool)->grab().save(cli.value(optGrab)); app.exit(0); });
 			return app.exec();
 		}
+	}
+	if (cli.isSet(optVsCode))
+		return w.editInVsCode() ? 0 : 1;
+	if (cli.isSet(optCompile))
+	{
+		QObject::connect(&w, &MainWindow::compileFinished, &app, [&](bool ok) {
+			QTimer::singleShot(300, &app, [&, ok] {
+				QMetaObject::invokeMethod(&w, "saveProject", Qt::DirectConnection);   // keeps the script texts found by the compile in the project
+				if (cli.isSet(optGrab)) w.grab().save(cli.value(optGrab));
+				app.exit(ok ? 0 : 1);
+			});
+		});
+		QTimer::singleShot(0, &w, [&w] { w.compileProject(); });
+		return app.exec();
 	}
 	if (cli.isSet(optBuild))
 	{

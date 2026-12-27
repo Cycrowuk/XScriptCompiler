@@ -6,6 +6,7 @@
 
 #include <iostream>
 #include <mutex>
+#include <cstring>
 #include <sstream>
 
 namespace bridge
@@ -443,4 +444,155 @@ bool loadSnapshot(const std::wstring& datFile, DataSnapshot& out, std::string& e
 	catch (...) { error = "Unexpected error while reading the data file."; return false; }
 }
 
+}
+
+namespace bridge
+{
+// splits "[file:line:col] - message" / "[file:line] message" into its parts
+static int _wtoi_compat(const wchar_t* s) { int v = 0; while (*s >= L'0' && *s <= L'9') v = v * 10 + (*s++ - L'0'); return v; }
+
+static void splitLocation(const std::wstring& text, CompileMessage& m)
+{
+	m.message = text;
+	if (text.empty() || text[0] != L'[') return;
+	size_t close = text.find(L"] - ");
+	size_t skip = 4;
+	if (close == std::wstring::npos) { close = text.find(L"] "); skip = 2; }
+	if (close == std::wstring::npos) return;
+	std::wstring loc = text.substr(1, close - 1);
+	auto number = [](const std::wstring& s, int& out) {
+		if (s.empty()) return false;
+		for (wchar_t ch : s) if (ch < L'0' || ch > L'9') return false;
+		out = std::stoi(s);
+		return true;
+	};
+	int a = 0, b = 0;
+	size_t p2 = loc.rfind(L':');
+	if (p2 == std::wstring::npos) return;
+	if (!number(loc.substr(p2 + 1), b)) return;
+	std::wstring file = loc.substr(0, p2);
+	size_t p1 = file.rfind(L':');
+	if (p1 != std::wstring::npos && number(file.substr(p1 + 1), a)) { m.line = a; m.column = b; file = file.substr(0, p1); }
+	else m.line = b;
+	m.file = file;
+	m.message = text.substr(close + skip);
+}
+
+int runCompile(const CompileRequest& req, const LineSink& sinkOut, const CompileProgress& progress)
+{
+	std::lock_guard<std::mutex> lock(g_runMutex);
+	std::vector<std::wstring> cur;      // library output of the file being compiled
+	bool collecting = false;
+	const LineSink sink = [&](const std::wstring& l) { if (collecting) cur.push_back(l); sinkOut(l); };
+	Capture capture(sink);
+	int failed = 0;
+	try
+	{
+		setLogCallback(nullptr);
+		sink(L"Loading data file: " + req.dataFile + L" ...");
+		if (!loadData(req.dataFile))
+		{
+			sink(L"FAILED - the data file could not be loaded. If it was built with an older XScript Compiler, rebuild it.");
+			return -1;
+		}
+		sink(L"OK");
+		setScanExcludes(req.excludes);
+		if (!req.scanDirs.empty())
+		{
+			sink(L"Scanning script files...");
+			scanScriptFiles(req.scanDirs, L"");   // empty output = memory only
+		}
+		setScanExcludes(std::vector<std::wstring>());
+
+		// --include files; the library keeps the list globally, so start from an empty one every time
+		clearGlobalIncludes();
+		for (const std::wstring& inc : req.includes)
+		{
+			addGlobalInclude(inc);
+			sink(L"Global include: " + inc);
+		}
+
+		clearCompiledTexts();
+		clearExtraTexts();
+		for (const CompileText& t : req.extraTexts) addExtraText(t.page, t.id, t.text);
+		setTextExportFile(req.textFile);   // the library keeps it globally: always set (an empty name turns it off)
+		if (!req.textFile.empty()) sink(L"Text file: " + req.textFile);
+
+		std::wstring outDir = req.outDir;
+		if (!outDir.empty() && outDir.back() != L'/' && outDir.back() != L'\\') outDir += L'/';
+		const int total = (int)req.files.size();
+		for (int i = 0; i < total; ++i)
+		{
+			const std::wstring& in = req.files[i];
+			size_t slash = in.find_last_of(L"/\\");
+			std::wstring name = slash == std::wstring::npos ? in : in.substr(slash + 1);
+			size_t dot = name.find_last_of(L'.');
+			if (dot != std::wstring::npos && dot > 0) name = name.substr(0, dot);
+			const std::wstring out = outDir + name + L".xml";
+			progress(i, total, in, false, CompileFileResult());
+			sink(L"Compiling script: " + in + L" ...");
+			bool ok = false;
+			cur.clear();
+			const size_t textsBefore = compiledTexts().size();
+			collecting = true;
+			try { ok = compileScriptFile(in, out, req.defines); }
+			catch (const std::exception& e) { const char* w = e.what(); sink(L"Error: " + std::wstring(w, w + strlen(w))); }
+			collecting = false;
+			if (ok) sink(L"\tOK -> " + out); else { sink(L"\tFAILED"); ++failed; }
+
+			// sort the library's output into errors and warnings; the lines after a message (source line, caret) belong to it
+			CompileFileResult res;
+			res.ok = ok;
+			for (const std::wstring& l : cur)
+			{
+				const bool isErr = l.compare(0, 13, L"Compile Error") == 0 || l.compare(0, 6, L"Error:") == 0;
+				const bool isWarn = l.compare(0, 15, L"Compile Warning") == 0 || l.compare(0, 8, L"Warning:") == 0;
+				if (isErr || isWarn)
+				{
+					std::wstring text = l;
+					size_t p = text.find(L"]: ");
+					if (text.compare(0, 7, L"Compile") == 0 && p != std::wstring::npos) text = text.substr(p + 3);
+					else if (text.compare(0, 6, L"Error:") == 0) text = text.substr(6);
+					else if (text.compare(0, 8, L"Warning:") == 0) text = text.substr(8);
+					while (!text.empty() && text[0] == L' ') text.erase(0, 1);
+					CompileMessage m; m.error = isErr; m.text = text;
+					const size_t hash = l.find(L"[#");
+					if (hash != std::wstring::npos && l.compare(0, 7, L"Compile") == 0) m.code = _wtoi_compat(l.c_str() + hash + 2);
+					splitLocation(text, m);
+					res.messages.push_back(m);
+					(isErr ? res.errors : res.warnings)++;
+				}
+				else if (!res.messages.empty() && !l.empty())
+				{
+					size_t s0 = l.find_first_not_of(L"\t");
+					res.messages.back().text += L"\n" + (s0 == std::wstring::npos ? std::wstring() : l.substr(s0));
+				}
+			}
+			if (compiledTexts().size() > textsBefore)
+				for (size_t k = textsBefore; k < compiledTexts().size(); ++k)
+				{
+					const TextEntryInfo& t = compiledTexts()[k];
+					CompileText ct; ct.page = t.page; ct.id = t.id; ct.text = t.text; ct.file = t.file; ct.line = t.line;
+					res.texts.push_back(ct);
+				}
+			if (!ok && res.errors == 0) { CompileMessage m; m.error = true; m.text = L"The script could not be compiled."; res.messages.push_back(m); res.errors = 1; }
+			progress(i, total, in, true, res);
+		}
+		if (!req.extraTexts.empty() && !req.textFile.empty())
+		{
+			sink(L"Writing " + std::to_wstring(req.extraTexts.size()) + L" additional text(s) ...");
+			if (!exportExtraTexts()) { sink(L"FAILED - the additional texts could not be written"); ++failed; }
+		}
+		clearExtraTexts();
+	}
+	catch (const std::exception& e)
+	{
+		const char* w = e.what();
+		sink(L"Error: " + std::wstring(w, w + strlen(w)));
+		setTextExportFile(std::wstring());
+		return -1;
+	}
+	setTextExportFile(std::wstring());
+	return failed;
+}
 }

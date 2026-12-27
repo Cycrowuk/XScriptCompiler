@@ -78,3 +78,43 @@ CLI: `XScriptStudio --docs xs:cmd/1028 [--search text] [--grab shot.png]` (also 
 
 Build Data, View Data and the XML Editor share one "Data Tools" window with a side bar (a single Tools menu / toolbar entry, Ctrl+1); the Documentation has its own window (F1). They follow the project: its game XML in the editor, its data file in the viewer and documentation. Without a project they work as before.
 CLI: `XScriptStudio project.xsproj [--grab shot.png] [--tab 0|1|2]`.
+
+### Compiling a project
+
+**Tools > Compile project** (F7, or the Compile toolbar button) compiles every script that is not a library file into a game script `.xml`, using the project's data file (build it first with the Data tab). The output goes to the project's **Compile** tab folder (default `compiled/` in the project folder; one `<script name>.xml` per script), with optional `--define` symbols. Right-click scripts in the list and choose **Compile selected** to compile just those.
+
+The bar along the bottom shows the progress and the result (green when everything compiled, red with the number of failures). The **Compile output** button (or a failed compile) opens a panel with the compiler messages. From a terminal: `XScriptStudio project.xsproj --compile` compiles and exits (exit code 0 = all compiled).
+
+After a compile the scripts list shows the result of each script: a **Status** column ("OK", "1 error", "2 warnings"...) and a row colour - green for compiled, red for errors, orange for warnings. Folders and the Scripts group show the combined result of the files below them. Hover over a script to see its errors and warnings (with the source line) in a popup. A script edited after its last compile shows "Changed since compile" in grey.
+
+**Global includes** (Compile tab) are the `--include` option: files added to the start of every compiled script as if each began with `#include`. They count as library files, so the data scan and the compile skip them, and they show as "Global include" in the scripts list.
+
+### Editing in Visual Studio Code
+
+Right-click scripts and choose **Edit in Visual Studio Code**, double-click a script, or use **Tools > Open project in Visual Studio Code** (Ctrl+E / the *VS Code* toolbar button). Studio opens the project folder (and the script) in VS Code. Before that it writes the project's settings to `.vscode/settings.json` in the project folder so the XScript extension uses the same data file and options: `xscript.dataPath` and `xscript.compiler.dataFile` (the project's data file), `xscript.compiler.outputDir`, `xscript.compiler.defines` and `xscript.compiler.includes`. Other settings already in that file are kept; the five above are refreshed from the project every time. If a `XScriptCompiler` executable sits next to Studio and `xscript.compiler.exePath` is empty, that is filled in too. A settings file that has comments can't be read as plain JSON, so it is left alone (with a warning).
+
+Studio finds VS Code from the `code` command or the usual install folders, and asks once for the location if it can't (remembered afterwards). From a terminal: `XScriptStudio project.xsproj --vscode`.
+
+### Errors and warnings in VS Code
+
+After every compile Studio writes the errors and warnings (file, line, column, code, message) to `.vscode/xscript-diagnostics.json` in the project folder. With **XScript extension 2.3.0** or later, VS Code watches that file and shows them as squiggles in the editor and in the Problems panel, like a compile from VS Code. The results of the scripts you just compiled replace their earlier entries; a file's Studio diagnostics disappear in VS Code when you edit it or compile it there. Errors inside an `#included` library are shown on that library file. Untick **Send errors and warnings to Visual Studio Code** on the Compile tab to stop writing the file, or set `xscript.studio.showDiagnostics` to `false` in VS Code to ignore it.
+
+### Text file (--text)
+
+On the **Compile** tab, tick *Write the default texts of T() and #text to a game text file* to compile with `--text`: every default text is written to the text file (created when it does not exist; otherwise only the compiler's own entries are added or replaced). Set the file in one of two ways:
+
+- **Browse...** an existing text file (`.xml` or `.pck`): it is copied into the project folder (`t/`) and used from there, so the original is never touched (a file already inside the project is used where it is).
+- **Name from** ID / language / format: enter the file number and the language and the name is generated, e.g. ID 1, language 44 gives `t/0001-L044.xml`. Typing a name like that in the text file box fills the ID and language back in.
+
+Page ids get the game's text prefix automatically (39 for X3FL). The setting is saved in the project and is passed to the VS Code extension as `xscript.compiler.textFile` when you open the project there. A `.pck` file needs a Studio build with game archive support (libspk).
+
+## Texts tab (additional texts)
+
+The **Texts** tab of the project lists every text that goes into the game text file:
+
+- Texts the scripts define with `T(page, id, "default")` or `#text` are shown **locked** (grey, with the script and line). They are
+  recorded in the project after each compile and can only be changed in the script.
+- Use **Add text** to add your own texts (page, id, text). They are saved in the `.xsproj` and written to the text file after the scripts on every compile.
+- An added text with the same page and id as a script text (or another added text) is shown red and skipped - the script text wins.
+
+The text file itself is set on the Compile tab.
