@@ -2,6 +2,7 @@
 #include "BuildPage.h"
 #include "DocsPage.h"
 #include "LibBridge.h"
+#include "Packager.h"
 #include "ViewPage.h"
 #include "XmlEditorPage.h"
 
@@ -14,6 +15,7 @@
 #include <QDialogButtonBox>
 #include <QDir>
 #include <QFileDialog>
+#include <QGroupBox>
 #include <QFileInfo>
 #include <QFormLayout>
 #include <QHBoxLayout>
@@ -258,7 +260,55 @@ void MainWindow::buildUi()
 	gf->addRow(tr("Author"), _author);
 	gf->addRow(tr("Version"), _version);
 	gf->addRow(tr("Website"), _website);
+	_desc->setMaximumHeight(90);
 	gf->addRow(tr("Description"), _desc);
+	gf->addRow(new QLabel(tr("<b>Package information</b> (used by the SPK packager script)")));
+	_pkgGame = new QComboBox; _pkgGame->setEditable(true);
+	_pkgGameVer = new QComboBox; _pkgGameVer->setEditable(true); _pkgGameVer->setMaximumWidth(110);
+	_pkgGameVer->lineEdit()->setPlaceholderText(tr("version"));
+	_pkgPluginType = new QComboBox; _pkgPluginType->setEditable(true);
+	_pkgScriptType = new QComboBox; _pkgScriptType->setEditable(true);
+	_pkgForum = new QLineEdit; _pkgWeb = new QLineEdit; _pkgEmail = new QLineEdit;
+	_pkgDepends = new QPlainTextEdit; _pkgDepends->setMaximumHeight(60);
+	_pkgDepends->setPlaceholderText(tr("one per line, e.g. Unofficial Patch|1.3.20|Cycrow"));
+	auto* grow = new QHBoxLayout; grow->addWidget(_pkgGame, 1); grow->addWidget(new QLabel(tr("version"))); grow->addWidget(_pkgGameVer);
+	gf->addRow(tr("Game"), grow);
+	gf->addRow(tr("Plugin type"), _pkgPluginType);
+	gf->addRow(tr("Script type"), _pkgScriptType);
+	gf->addRow(tr("Forum link"), _pkgForum);
+	gf->addRow(tr("Update address"), _pkgWeb);
+	gf->addRow(tr("Email"), _pkgEmail);
+	gf->addRow(tr("Depends on"), _pkgDepends);
+	{
+		auto* lrow = new QHBoxLayout;
+		auto* lreload = new QPushButton(tr("Reload lists"));
+		auto* ledit = new QPushButton(tr("Edit lists..."));
+		ledit->setToolTip(tr("Opens config.json, the file holding the game, plugin type and script type lists"));
+		_pkgListInfo = new QLabel; _pkgListInfo->setObjectName("muted");
+		lrow->addWidget(lreload); lrow->addWidget(ledit); lrow->addWidget(_pkgListInfo, 1);
+		gf->addRow(QString(), lrow);
+		connect(lreload, &QPushButton::clicked, this, [this] { fillPackagerLists(); });
+		connect(ledit, &QPushButton::clicked, this, [this] {
+			const QString p = packager::ensureUserConfig();
+			if (p.isEmpty()) { QMessageBox::warning(this, tr("Edit lists"), tr("Could not create %1").arg(QDir::toNativeSeparators(packager::userConfigPath()))); return; }
+			QDesktopServices::openUrl(QUrl::fromLocalFile(p));
+		});
+		connect(_pkgGame, &QComboBox::currentIndexChanged, this, [this](int i) {
+			if (_loading || i < 0) return;
+			const QString id = _pkgGame->itemData(i).toString();
+			const QString keep = _pkgGameVer->currentText();
+			_pkgGameVer->clear();
+			for (const auto& g : _pkgGames) if (g.id == id) { _pkgGameVer->addItems(g.versions); }
+			_pkgGameVer->setCurrentText(_pkgGameVer->count() && keep.isEmpty() ? _pkgGameVer->itemText(0) : keep);
+			onSettingsEdited();
+		});
+		connect(_pkgGameVer, &QComboBox::editTextChanged, this, &MainWindow::onSettingsEdited);
+		connect(_pkgGame, &QComboBox::editTextChanged, this, &MainWindow::onSettingsEdited);
+		for (QLineEdit* e : { _pkgForum, _pkgEmail, _pkgWeb }) connect(e, &QLineEdit::textEdited, this, &MainWindow::onSettingsEdited);
+		connect(_pkgPluginType, &QComboBox::editTextChanged, this, &MainWindow::onSettingsEdited);
+		connect(_pkgScriptType, &QComboBox::editTextChanged, this, &MainWindow::onSettingsEdited);
+		connect(_pkgDepends, &QPlainTextEdit::textChanged, this, &MainWindow::onSettingsEdited);
+	}
 	gf->addRow(tr("Project file"), _projFile);
 	tabs->addTab(gen, tr("General"));
 
@@ -438,6 +488,71 @@ void MainWindow::buildUi()
 		trow->addWidget(tadd); trow->addWidget(tdel); trow->addStretch(1);
 		tv->addLayout(trow);
 		tabs->addTab(tw, tr("Texts"));
+		auto* pw = new QWidget;
+		auto* pf = new QFormLayout(pw);
+		auto* pnote = new QLabel(tr("Packages the compiled scripts (and the text file, when it is turned on) in the game's folder layout: scripts/ and t/. Compile the project first. The package information for the SPK script is on the General tab."));
+		pnote->setWordWrap(true);
+		pf->addRow(pnote);
+		_pkgDir = new QLineEdit; _pkgDir->setPlaceholderText("package");
+		pf->addRow(tr("Package folder"), _pkgDir);
+		auto* sbox = new QGroupBox(tr("spktool (builds the .spk from the packager script)"));
+		auto* sl = new QFormLayout(sbox);
+		_spkBuild = new QCheckBox(tr("Build the SPK package with spktool after creating the packager script"));
+		_spkBuiltin = new QRadioButton(tr("Built-in"));
+		_spkBuiltinInfo = new QLabel;
+		_spkBuiltinInfo->setStyleSheet("color:#666;");
+		_spkManual = new QRadioButton(tr("Manual"));
+		_spkPath = new QLineEdit; _spkPath->setPlaceholderText(tr("path to spktool"));
+		_spkBrowse = new QPushButton(tr("Browse..."));
+		_spkArgs = new QLineEdit; _spkArgs->setToolTip(tr("Command line arguments; {sps} is replaced by the packager script, {dir} by the package folder"));
+		auto* r1 = new QHBoxLayout; r1->addWidget(_spkBuiltin); r1->addWidget(_spkBuiltinInfo, 1);
+		auto* r2 = new QHBoxLayout; r2->addWidget(_spkManual); r2->addWidget(_spkPath, 1); r2->addWidget(_spkBrowse);
+		sl->addRow(_spkBuild); sl->addRow(r1); sl->addRow(r2);
+		sl->addRow(tr("Arguments"), _spkArgs);
+		pf->addRow(sbox);
+		{
+			QSettings st;
+			const bool manual = st.value("spktool/mode", "builtin").toString() == "manual";
+			_spkManual->setChecked(manual); _spkBuiltin->setChecked(!manual);
+			_spkPath->setText(st.value("spktool/path").toString());
+			QString a = st.value("spktool/args").toString();
+			if (a.trimmed().isEmpty() || a == "\"{sps}\"") a = "-createscript \"{sps}\"";
+			_spkArgs->setText(a);
+		}
+		updateSpkControls();
+		auto spkChanged = [this] {
+			QSettings st;
+			st.setValue("spktool/mode", _spkManual->isChecked() ? "manual" : "builtin");
+			st.setValue("spktool/path", _spkPath->text().trimmed());
+			st.setValue("spktool/args", _spkArgs->text());
+			updateSpkControls();
+			onSettingsEdited();
+		};
+		connect(_spkBuiltin, &QRadioButton::toggled, this, spkChanged);
+		connect(_spkPath, &QLineEdit::textEdited, this, spkChanged);
+		connect(_spkArgs, &QLineEdit::textEdited, this, spkChanged);
+		connect(_spkBuild, &QCheckBox::toggled, this, spkChanged);
+		connect(_spkBrowse, &QPushButton::clicked, this, [this, spkChanged] {
+			const QString f = QFileDialog::getOpenFileName(this, tr("Select spktool"), _spkPath->text().isEmpty() ? QCoreApplication::applicationDirPath() : _spkPath->text());
+			if (f.isEmpty()) return;
+			_spkPath->setText(QDir::toNativeSeparators(f)); _spkManual->setChecked(true);
+			spkChanged();
+		});
+		auto* prow = new QHBoxLayout;
+		auto* pzip = new QPushButton(tr("Create zip"));
+		auto* psps = new QPushButton(tr("Create SPK packager script"));
+		auto* popen = new QPushButton(tr("Open package folder"));
+		prow->addWidget(pzip); prow->addWidget(psps); prow->addWidget(popen); prow->addStretch(1);
+		pf->addRow(prow);
+		tabs->addTab(pw, tr("Package"));
+		connect(_pkgDir, &QLineEdit::textEdited, this, &MainWindow::onSettingsEdited);
+		connect(pzip, &QPushButton::clicked, this, [this] { makePackage(true); });
+		connect(psps, &QPushButton::clicked, this, [this] { makePackage(false); });
+		connect(popen, &QPushButton::clicked, this, [this] {
+			const QString d = _project.abs(_project.pkgDir.isEmpty() ? QStringLiteral("package") : _project.pkgDir);
+			QDir().mkpath(d);
+			QDesktopServices::openUrl(QUrl::fromLocalFile(d));
+		});
 		connect(_textTable, &QTableWidget::cellChanged, this, &MainWindow::textCellChanged);
 		connect(tadd, &QPushButton::clicked, this, [this] {
 			int page = 9620, id = 1;
@@ -624,6 +739,123 @@ void MainWindow::textCellChanged(int row, int col)
 	else if (col == 2) t.text = v;
 	markDirty();
 	if (col < 2) QTimer::singleShot(0, this, [this] { refreshTexts(); });
+}
+
+QString MainWindow::builtinSpkTool() const
+{
+	const QString app = QCoreApplication::applicationDirPath();
+	const QStringList names = { "spktool", "spktool.exe" };
+	for (const QString& n : names) { const QFileInfo f(app + "/tools/" + n); if (f.isFile()) return f.absoluteFilePath(); }
+	for (const QString& n : names) { const QFileInfo f(app + "/tools/spktool/" + n); if (f.isFile()) return f.absoluteFilePath(); }
+	return QString();
+}
+
+QString MainWindow::spkToolPath() const
+{
+	if (_spkManual->isChecked()) { const QString p = _spkPath->text().trimmed(); return QFileInfo(p).isFile() ? p : QString(); }
+	return builtinSpkTool();
+}
+
+void MainWindow::updateSpkControls()
+{
+	const QString b = builtinSpkTool();
+	_spkBuiltinInfo->setText(b.isEmpty() ? tr("not found (looked in %1)").arg(QDir::toNativeSeparators(QCoreApplication::applicationDirPath() + "/tools/spktool")) : QDir::toNativeSeparators(b));
+	_spkPath->setEnabled(_spkManual->isChecked());
+	_spkBrowse->setEnabled(_spkManual->isChecked());
+}
+
+void MainWindow::runSpkTool(const QString& sps)
+{
+	const QString tool = spkToolPath();
+	if (tool.isEmpty())
+	{
+		_compLog->appendPlainText(_spkManual->isChecked() ? tr("spktool: the selected file does not exist - set it on the Package tab") : tr("spktool: the built-in tool was not found in the tools folder - set it on the Package tab"));
+		setCompileStatus(tr("Packager script created, but spktool was not found"), "#a15c00");
+		_compDock->show();
+		return;
+	}
+	QString args = _spkArgs->text();
+	args.replace("{sps}", QDir::toNativeSeparators(sps)).replace("{dir}", QDir::toNativeSeparators(QFileInfo(sps).absolutePath()));
+	auto* proc = new QProcess(this);
+	proc->setProcessChannelMode(QProcess::MergedChannels);
+	proc->setWorkingDirectory(QFileInfo(sps).absolutePath());
+	_compLog->appendPlainText(tr("Running %1 %2").arg(QDir::toNativeSeparators(tool), args));
+	setCompileStatus(tr("Running spktool..."), "#1d4ed8");
+	connect(proc, &QProcess::readyRead, this, [this, proc] { _compLog->appendPlainText(QString::fromLocal8Bit(proc->readAll()).trimmed()); });
+	connect(proc, &QProcess::errorOccurred, this, [this, proc](QProcess::ProcessError e) {
+		if (e != QProcess::FailedToStart) return;
+		_compLog->appendPlainText(tr("spktool could not be started: %1").arg(proc->errorString()));
+		setCompileStatus(tr("spktool could not be started"), "#b3261e"); _compDock->show();
+		proc->deleteLater();
+	});
+	connect(proc, &QProcess::finished, this, [this, proc](int code, QProcess::ExitStatus st) {
+		_compLog->appendPlainText(QString::fromLocal8Bit(proc->readAll()).trimmed());
+		if (st == QProcess::NormalExit && code == 0) setCompileStatus(tr("spktool finished OK - %1").arg(QTime::currentTime().toString("HH:mm:ss")), "#15803d");
+		else { setCompileStatus(tr("spktool failed (exit code %1) - see the compile output").arg(code), "#b3261e"); _compDock->show(); }
+		proc->deleteLater();
+	});
+	proc->start(tool, QProcess::splitCommand(args));
+}
+
+void MainWindow::fillPackagerLists()
+{
+	const packager::Config c = packager::loadConfig();
+	_pkgGames = c.games;
+	const QString game = gameFromBoxes(), plug = _pkgPluginType->currentText(), st = _pkgScriptType->currentText();
+	const bool was = _loading;
+	_loading = true;
+	_pkgGame->clear();
+	for (const auto& g : c.games) _pkgGame->addItem(g.id == g.name ? g.id : QStringLiteral("%1 - %2").arg(g.id, g.name), g.id);
+	_pkgPluginType->clear(); _pkgPluginType->addItems(c.pluginTypes);
+	_pkgScriptType->clear(); _pkgScriptType->addItems(c.scriptTypes);
+	_pkgPluginType->setCurrentText(plug); _pkgScriptType->setCurrentText(st);
+	_loading = was;
+	if (!game.isEmpty()) setGameBoxes(game);
+	_pkgListInfo->setText(!c.error.isEmpty() ? tr("List file error: %1").arg(c.error) : (c.source.isEmpty() ? tr("lists: built-in defaults") : tr("lists: %1").arg(QDir::toNativeSeparators(c.source))));
+	_pkgListInfo->setToolTip(_pkgListInfo->text());
+}
+
+// the project keeps the game as the SPK "Game:" value, "<id> <version>", e.g. "X3FL 1.3"
+void MainWindow::setGameBoxes(const QString& game)
+{
+	const bool was = _loading;
+	_loading = true;
+	const QString id = game.section(' ', 0, 0).trimmed(), ver = game.section(' ', 1).trimmed();
+	int idx = _pkgGame->findData(id);
+	if (idx < 0 && !id.isEmpty()) { _pkgGame->addItem(id, id); idx = _pkgGame->count() - 1; }
+	_pkgGame->setCurrentIndex(idx);
+	_pkgGameVer->clear();
+	for (const auto& g : _pkgGames) if (g.id == id) _pkgGameVer->addItems(g.versions);
+	_pkgGameVer->setCurrentText(ver);
+	_loading = was;
+}
+
+QString MainWindow::gameFromBoxes() const
+{
+	if (!_pkgGame) return QString();
+	QString id = _pkgGame->currentIndex() >= 0 ? _pkgGame->itemData(_pkgGame->currentIndex()).toString() : QString();
+	if (id.isEmpty() || _pkgGame->currentText() != _pkgGame->itemText(_pkgGame->currentIndex())) id = _pkgGame->currentText().section(' ', 0, 0).trimmed();   // typed by hand
+	return (id + " " + _pkgGameVer->currentText().trimmed()).trimmed();
+}
+
+void MainWindow::makePackage(bool zip)
+{
+	if (!_hasProject || _compiling) return;
+	onSettingsEdited();
+	const packager::Result r = zip ? packager::createZip(_project) : packager::createSpkScript(_project);
+	_compLog->appendPlainText(tr("--- Package ---"));
+	if (!r.ok)
+	{
+		_compLog->appendPlainText(r.error);
+		setCompileStatus(tr("Packaging failed - see the compile output"), "#b3261e");
+		_compDock->show();
+		return;
+	}
+	for (const QString& w : r.warnings) _compLog->appendPlainText(tr("Warning: %1").arg(w));
+	_compLog->appendPlainText(tr("Wrote %1 (%n script(s)%2)", "", r.scripts).arg(QDir::toNativeSeparators(r.output)).arg(r.text ? tr(" + text file") : QString()));
+	setCompileStatus(tr("Created %1").arg(QFileInfo(r.output).fileName()) + (r.warnings.isEmpty() ? QString() : tr(" - %1 warning(s)").arg(r.warnings.size())), r.warnings.isEmpty() ? "#15803d" : "#a15c00");
+	if (!r.warnings.isEmpty()) _compDock->show();
+	if (!zip && _project.pkgBuildSpk) runSpkTool(r.output);
 }
 
 void MainWindow::setCompileStatus(const QString& text, const QString& color)
@@ -959,6 +1191,11 @@ void MainWindow::applyProject()
 	_compDir->setText(_project.compileDir);
 	_defines->setText(_project.defines.join(' '));
 	_sendDiag->setChecked(_project.vscodeDiagnostics);
+	fillPackagerLists();
+	_pkgDir->setText(_project.pkgDir); setGameBoxes(_project.pkgGame); _pkgForum->setText(_project.pkgForumLink);
+	_pkgEmail->setText(_project.pkgEmail); _pkgWeb->setText(_project.pkgWebAddress); _pkgScriptType->setCurrentText(_project.pkgScriptType);
+	{ QSignalBlocker sb(_spkBuild); _spkBuild->setChecked(_project.pkgBuildSpk); }
+	_pkgPluginType->setCurrentText(_project.pkgPluginType); _pkgDepends->setPlainText(_project.pkgDepends.join('\n'));
 	_textOn->setChecked(_project.textExport);
 	refreshTexts();
 	_textFile->setText(_project.textFile);
@@ -1030,6 +1267,11 @@ void MainWindow::onSettingsEdited()
 	_project.vscodeDiagnostics = _sendDiag->isChecked();
 	_project.textExport = _textOn->isChecked();
 	_project.textFile = _textFile->text().trimmed();
+	_project.pkgDir = _pkgDir->text().trimmed().isEmpty() ? QStringLiteral("package") : _pkgDir->text().trimmed();
+	_project.pkgGame = gameFromBoxes(); _project.pkgForumLink = _pkgForum->text().trimmed(); _project.pkgEmail = _pkgEmail->text().trimmed();
+	_project.pkgWebAddress = _pkgWeb->text().trimmed(); _project.pkgScriptType = _pkgScriptType->currentText().trimmed(); _project.pkgPluginType = _pkgPluginType->currentText().trimmed();
+	_project.pkgBuildSpk = _spkBuild->isChecked();
+	_project.pkgDepends = _pkgDepends->toPlainText().split('\n', Qt::SkipEmptyParts);
 	markDirty();
 	updateDataStatus();
 }

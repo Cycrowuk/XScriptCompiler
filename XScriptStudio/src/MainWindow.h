@@ -5,6 +5,7 @@
 #include <QPair>
 #include <QString>
 #include "Project.h"
+#include "Packager.h"
 #include <QMainWindow>
 #include <QStatusBar>
 #include <functional>
@@ -156,6 +157,26 @@ private:
 	QTableWidget* _textTable = nullptr;
 	QLabel* _textInfo = nullptr;
 	bool _textFilling = false;
+	QLineEdit *_pkgDir = nullptr, *_pkgForum = nullptr, *_pkgEmail = nullptr, *_pkgWeb = nullptr;
+	QComboBox *_pkgGame = nullptr, *_pkgGameVer = nullptr, *_pkgPluginType = nullptr, *_pkgScriptType = nullptr;
+	void fillPackagerLists();                // fills the game / plugin type / script type boxes from packager.json
+	void setGameBoxes(const QString& game);  // "X3FL 1.3" -> game and version boxes
+	QString gameFromBoxes() const;
+	QPlainTextEdit* _pkgDepends = nullptr;
+	QLabel* _pkgListInfo = nullptr;
+	QList<packager::Game> _pkgGames;
+	QRadioButton *_spkBuiltin = nullptr, *_spkManual = nullptr;
+	QLineEdit *_spkPath = nullptr, *_spkArgs = nullptr;
+	QLabel* _spkBuiltinInfo = nullptr;
+	QCheckBox* _spkBuild = nullptr;
+	QPushButton* _spkBrowse = nullptr;
+	QString builtinSpkTool() const;          // <application folder>/tools/spktool(.exe), "" when it is not there
+	QString spkToolPath() const;             // the tool selected in the Package tab ("" when none)
+	void updateSpkControls();
+	void runSpkTool(const QString& sps);
+public:
+	void makePackage(bool zip);              // zip of the compiled files, or an SPK packager script (.sps)
+private:
 	void refreshTexts();                     // fills the Texts tab: locked script texts + editable additional texts
 	void textCellChanged(int row, int col);
 	void generateTextName();                 // sets the text file from the ID / language / format fields

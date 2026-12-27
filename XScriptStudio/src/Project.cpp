@@ -177,6 +177,16 @@ bool Project::load(const QString& path, QString* error)
 	dataMode = o.value("dataMode").toString() == "file" ? UseDataFile : BuildFromXml;
 	dataFile = o.value("dataFile").toString();
 	compileDir = o.value("compileDir").toString("compiled");
+	{
+		const QJsonObject k = o.value("package").toObject();
+		pkgDir = k.value("dir").toString("package");
+		pkgGame = k.value("game").toString("X3FL 1.3");
+		pkgForumLink = k.value("forumLink").toString(); pkgEmail = k.value("email").toString(); pkgWebAddress = k.value("webAddress").toString();
+		pkgPluginType = k.value("pluginType").toString("Mod"); pkgScriptType = k.value("scriptType").toString("Normal");
+		pkgBuildSpk = k.value("buildSpk").toBool(false);
+		pkgDepends.clear();
+		for (const QJsonValue& v : k.value("depends").toArray()) pkgDepends << v.toString();
+	}
 	defines = list(o.value("defines"));
 	vscodeDiagnostics = o.value("vscodeDiagnostics").toBool(true);
 	textExport = o.value("textExport").toBool(false);
@@ -222,6 +232,12 @@ bool Project::save(QString* error)
 	o["dataMode"] = dataMode == UseDataFile ? "file" : "build";
 	o["dataFile"] = dataFile;
 	o["compileDir"] = compileDir;
+	{
+		QJsonObject k;
+		k["dir"] = pkgDir; k["game"] = pkgGame; k["forumLink"] = pkgForumLink; k["email"] = pkgEmail; k["webAddress"] = pkgWebAddress;
+		k["pluginType"] = pkgPluginType; k["scriptType"] = pkgScriptType; k["depends"] = arr(pkgDepends); k["buildSpk"] = pkgBuildSpk;
+		o["package"] = k;
+	}
 	o["defines"] = arr(defines);
 	o["vscodeDiagnostics"] = vscodeDiagnostics;
 	o["textExport"] = textExport;

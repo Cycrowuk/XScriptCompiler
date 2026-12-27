@@ -37,6 +37,7 @@ set(STUDIO_SOURCES
   src/XmlModel.cpp
   src/XmlEditorPage.cpp
   src/LibBridge.cpp
+  src/Packager.cpp
   resources/studio.qrc)
 if(WIN32)
   list(APPEND STUDIO_SOURCES resources/studio.rc)

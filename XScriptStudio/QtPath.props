@@ -2,6 +2,6 @@
 <!-- Where Qt 6 (MSVC 64-bit kit) is installed. Edit QtDir, or leave it empty and set the QTDIR environment variable. -->
 <Project xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
   <PropertyGroup>
-    <QtDir>C:\Qt\6.8.3\msvc2022_64</QtDir>
+    <QtDir>C:\Qt\6.12.1\msvc2022_64</QtDir>
   </PropertyGroup>
 </Project>

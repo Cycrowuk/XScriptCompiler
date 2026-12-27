@@ -59,6 +59,7 @@ int main(int argc, char* argv[])
 	cli.addVersionOption();
 	cli.addPositionalArgument("file", "Project (.xsproj) or build profile (.xsbuild) to open", "[file]");
 	QCommandLineOption optBuild("build", "Build the data file straight away (exit code 0 = built, 1 = failed) and quit when done");
+	QCommandLineOption optPackage("package", "With a project: create a package from the compiled files and quit: zip or sps", "type");
 	QCommandLineOption optCompile("compile", "With a project: compile all its scripts and quit (exit code 0 = all compiled; with --grab: screenshot the window)");
 	cli.addOption(optCompile);
 	QCommandLineOption optVsCode("vscode", "With a project: open it in Visual Studio Code (writing .vscode/settings.json) and quit");
@@ -80,6 +81,7 @@ int main(int argc, char* argv[])
 	cli.addOption(optSelect);
 	cli.addOption(optGrab);
 	cli.addOption(optTab);
+	cli.addOption(optPackage);
 	cli.process(app);
 
 	MainWindow w;
@@ -152,6 +154,17 @@ int main(int argc, char* argv[])
 	}
 	if (cli.isSet(optVsCode))
 		return w.editInVsCode() ? 0 : 1;
+	if (cli.isSet(optPackage))
+	{
+		QTimer::singleShot(0, &w, [&w, &app, &cli, optPackage, optGrab] {
+			w.makePackage(cli.value(optPackage).toLower() != "sps");
+			QTimer::singleShot(1500, &app, [&app, &w, &cli, optGrab] {   // lets spktool finish
+				if (cli.isSet(optGrab)) w.grab().save(cli.value(optGrab));
+				app.exit(0);
+			});
+		});
+		return app.exec();
+	}
 	if (cli.isSet(optCompile))
 	{
 		QObject::connect(&w, &MainWindow::compileFinished, &app, [&](bool ok) {

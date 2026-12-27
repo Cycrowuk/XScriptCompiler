@@ -46,6 +46,12 @@ public:
 	QList<TextEntry> generatedTexts;    // texts the scripts contributed (T() and #text) in the last compiles: shown locked in the Texts tab
 	bool textExport = false;      // compile with --text: write the default texts of T() and #text to textFile
 	QString textFile;             // game text file, e.g. t/0001-L044.xml (relative to the project folder or absolute)
+	QString pkgDir = "package";   // output folder of the zip / SPK script (and its "stage" folder)
+	QString pkgGame = "X3FL 1.3"; // SPK "Game:" line: game id and version
+	QString pkgForumLink, pkgEmail, pkgWebAddress;
+	QString pkgPluginType = "Mod", pkgScriptType = "Normal";
+	bool pkgBuildSpk = false;     // run spktool on the packager script after creating it
+	QStringList pkgDepends;       // SPK "Depend:" lines, e.g. Unofficial Patch|1.3.20|Cycrow
 	QStringList defines;          // --define symbols used when compiling
 	BuildSettings build;          // used when dataMode == BuildFromXml (scanDirs here = extra --working folders)
 

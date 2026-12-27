@@ -118,3 +118,35 @@ The **Texts** tab of the project lists every text that goes into the game text f
 - An added text with the same page and id as a script text (or another added text) is shown red and skipped - the script text wins.
 
 The text file itself is set on the Compile tab.
+
+## Package tab
+
+Packages the result of a compile. The compiled scripts (and the text file, when it is turned on) are copied to `<package folder>/stage`
+in the game's layout (`scripts/` and `t/`), and then:
+
+- **Create zip** writes `<name>-<version>.zip` with those folders, ready to unpack into the game folder.
+- **Create SPK packager script** writes `<name>-<version>.sps` for spktool. Its `$GAMEDIR` points at the `stage` folder, so building it
+  with spktool packs exactly the files in the zip. The script information (name, author, version, description, website, game, plugin/script type, forum link, update address, email, dependencies) comes from the General tab. An `.xml` text file is added as
+  `TextPCK:` (language number as `-L*`), a `.pck` as `Text:`.
+
+Every script must have been compiled first (a script changed after its compile gives a warning). `--package zip|sps` does the same from the command line.
+
+### Building the SPK with spktool
+
+Tick "Build the SPK package with spktool" on the Package tab and the tool is run on the packager script right after it is created (working folder = the package folder).
+Choose the tool with **Built-in** (`tools/spktool` or `tools/spktool/spktool` next to XScript Studio, `.exe` on Windows) or **Manual** (Browse...).
+The **Arguments** field is the command line; `{sps}` is replaced by the script's path and `{dir}` by the package folder (default `-createscript "{sps}"`, spktool's own command for building a package from a packager script).
+The built package is written straight into the package folder; its file name comes from `$AUTOSAVE` (name, author and version). The tool's output goes to the compile output panel. The tool choice is a per-user setting; the on/off switch is saved in the project.
+
+### Game, plugin type and script type lists (config.json)
+
+`config.json` is meant to hold any other settings that should be editable outside the program; the package lists are in its `packager` section.
+The Game, Plugin type and Script type drop-downs on the General tab are filled from a JSON file, so they can be extended without rebuilding
+(the boxes also accept any typed value). Studio reads, in this order: the user's `config.json` in the application config folder
+(`%APPDATA%/XScript/XScriptStudio` on Windows, `~/.config/XScript/XScriptStudio` on Linux), then `config/config.json` next to the program,
+then built-in defaults. **Edit lists...** creates the user's copy from the current lists and opens it; **Reload lists** re-reads it.
+A sample is in `XScriptStudio/config/config.json`:
+
+    { "packager": { "games": [ { "id": "X3FL", "name": "X3: Farnham's Legacy", "versions": ["1.3"] } ],
+      "pluginTypes": ["Mod", "Normal"], "scriptTypes": ["Normal", "Expansion Mod", "Library"] } }
+
