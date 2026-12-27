@@ -7,6 +7,9 @@
 #include "ViewPage.h"
 #include "XmlEditorPage.h"
 #include "PatchPage.h"
+#include <QShortcut>
+#include <QInputDialog>
+#include "NewScriptDialog.h"
 
 #include <QAction>
 #include <QApplication>
@@ -319,10 +322,9 @@ void MainWindow::buildUi()
 		connect(_pkgGame, &QComboBox::currentIndexChanged, this, [this](int i) {
 			if (_loading || i < 0) return;
 			const QString id = _pkgGame->itemData(i).toString();
-			const QString keep = _pkgGameVer->currentText();
 			_pkgGameVer->clear();
 			for (const auto& g : _pkgGames) if (g.id == id) { _pkgGameVer->addItems(g.versions); }
-			_pkgGameVer->setCurrentText(_pkgGameVer->count() && keep.isEmpty() ? _pkgGameVer->itemText(0) : keep);
+			_pkgGameVer->setCurrentText(_pkgGameVer->count() ? _pkgGameVer->itemText(0) : QString());   // a new game starts with its first version
 			onSettingsEdited();
 		});
 		connect(_pkgGameVer, &QComboBox::editTextChanged, this, &MainWindow::onSettingsEdited);
@@ -440,6 +442,8 @@ void MainWindow::buildUi()
 		auto* rem = new QPushButton(tr("Remove"));
 		connect(add, &QPushButton::clicked, this, addFn);
 		connect(rem, &QPushButton::clicked, this, removeFn);
+		rem->setEnabled(false);   // only with something selected
+		connect(list, &QListWidget::itemSelectionChanged, rem, [list, rem] { rem->setEnabled(!list->selectedItems().isEmpty()); });
 		row->addWidget(add); row->addWidget(rem); row->addStretch(1);
 		box->addWidget(lab); box->addWidget(list); box->addLayout(row);
 		ll->addLayout(box);
@@ -474,7 +478,7 @@ void MainWindow::buildUi()
 	_compFormat->addItem(tr("Packed (.pck)"), "pck");
 	_compFormat->setToolTip(tr("The default format of the compiled scripts. Individual scripts can override it: right-click a script > Output format."));
 	cl->addRow(tr("Output format"), _compFormat);
-	connect(_compFormat, &QComboBox::currentIndexChanged, this, [this] { onSettingsEdited(); });
+	connect(_compFormat, &QComboBox::currentIndexChanged, this, [this] { onSettingsEdited(); if (!_loading && _hasProject) refreshScripts(); });
 	_defines = new QLineEdit;
 	_defines->setPlaceholderText(tr("e.g. DEBUG MYMOD (space separated, like --define:NAME)"));
 	cl->addRow(tr("Defines"), _defines);
@@ -542,6 +546,8 @@ void MainWindow::buildUi()
 		auto* iadd = new QPushButton(tr("Add files..."));
 		auto* irem = new QPushButton(tr("Remove"));
 		irow->addWidget(iadd); irow->addWidget(irem); irow->addStretch(1);
+		irem->setEnabled(false);
+		connect(_includes, &QListWidget::itemSelectionChanged, irem, [this, irem] { irem->setEnabled(!_includes->selectedItems().isEmpty()); });
 		auto* iw = new QWidget;
 		auto* iv = new QVBoxLayout(iw);
 		iv->setContentsMargins(0, 0, 0, 0);
@@ -571,6 +577,12 @@ void MainWindow::buildUi()
 		auto* tadd = new QPushButton(tr("Add text"));
 		auto* tdel = new QPushButton(tr("Delete selected"));
 		trow->addWidget(tadd); trow->addWidget(tdel); trow->addStretch(1);
+		tdel->setEnabled(false);   // only when a text added by hand is selected (the locked ones cannot be deleted)
+		connect(_textTable, &QTableWidget::itemSelectionChanged, tdel, [this, tdel] {
+			bool any = false;
+			for (const QModelIndex& i : _textTable->selectionModel()->selectedRows()) if (i.row() >= _project.generatedTexts.size()) any = true;
+			tdel->setEnabled(any);
+		});
 		tv->addLayout(trow);
 		tabs->addTab(tw, tr("Texts"));
 		auto* pw = new QWidget;
@@ -689,7 +701,10 @@ void MainWindow::buildUi()
 	_showLibs = new QCheckBox(tr("Show library files"));
 	_showLibs->setChecked(true);
 	auto* refresh = new QPushButton(tr("Refresh"));
-	rt->addWidget(st); rt->addWidget(_filter, 1); rt->addWidget(_showLibs); rt->addWidget(refresh);
+	auto* newScriptBtn = new QPushButton(tr("New script..."));
+	newScriptBtn->setToolTip(tr("Create a script with its description, version, return types and arguments (Ctrl+Shift+N)"));
+	connect(newScriptBtn, &QPushButton::clicked, this, &MainWindow::newScript);
+	rt->addWidget(st); rt->addWidget(_filter, 1); rt->addWidget(_showLibs); rt->addWidget(newScriptBtn); rt->addWidget(refresh);
 	rv->addLayout(rt);
 	_scripts = new QTreeWidget;
 	_scripts->setColumnCount(5);
@@ -733,6 +748,11 @@ void MainWindow::buildUi()
 	connect(_showLibs, &QCheckBox::toggled, this, [this] { refreshScripts(); });
 	connect(refresh, &QPushButton::clicked, this, &MainWindow::refreshScripts);
 	connect(_scripts, &QTreeWidget::customContextMenuRequested, this, &MainWindow::showScriptMenu);
+	{
+		auto* del = new QShortcut(QKeySequence::Delete, _scripts);
+		del->setContext(Qt::WidgetShortcut);
+		connect(del, &QShortcut::activated, this, &MainWindow::deleteSelectedScripts);
+	}
 	connect(_scripts, &QTreeWidget::itemDoubleClicked, this, [this](QTreeWidgetItem* it, int) {
 		const QString p = it->data(0, Qt::UserRole).toString();
 		if (p.isEmpty()) return;
@@ -1132,6 +1152,8 @@ void MainWindow::buildMenus()
 	file->addAction(tr("&New project..."), QKeySequence::New, this, &MainWindow::newProject);
 	file->addAction(tr("&Open project..."), QKeySequence::Open, this, &MainWindow::openProject);
 	_recentMenu = file->addMenu(tr("Recent projects"));
+	QAction* newScript = file->addAction(tr("New &script..."), QKeySequence(Qt::CTRL | Qt::SHIFT | Qt::Key_N), this, &MainWindow::newScript);
+	_projectActions << newScript;
 	QAction* save = file->addAction(tr("&Save project"), QKeySequence::Save, this, &MainWindow::saveProject);
 	_projectActions << save;
 	file->addSeparator();
@@ -1362,6 +1384,91 @@ void MainWindow::fillList(QListWidget* list, const QStringList& stored)
 	}
 }
 
+// creates a folder under "parentDir"; with none given (the Scripts / Libraries node) in the project folder, added to the script / library folders
+void MainWindow::newScriptFolder(const QString& parentDir, bool library)
+{
+	if (!_hasProject) return;
+	// on the Scripts / Libraries node the folder goes in the project folder and becomes a script / library folder
+	const bool top = parentDir.isEmpty();
+	const QString base = top ? _project.folder() : parentDir;
+	bool ok = false;
+	const QString name = QInputDialog::getText(this, tr("New folder"), tr("Folder name (created in %1):").arg(QDir::toNativeSeparators(QDir(_project.folder()).relativeFilePath(base).replace("./", ""))), QLineEdit::Normal, QString(), &ok).trimmed();
+	if (!ok || name.isEmpty()) return;
+	if (name.contains(QRegularExpression("[\\\\/:*?\"<>|]")) || name == "." || name == "..") { QMessageBox::warning(this, tr("New folder"), tr("The name cannot contain / \\ : * ? \" < > |")); return; }
+	const QString path = base + "/" + name;
+	if (QFileInfo::exists(path)) { QMessageBox::warning(this, tr("New folder"), tr("%1 already exists.").arg(QDir::toNativeSeparators(path))); return; }
+	if (!QDir().mkpath(path)) { QMessageBox::warning(this, tr("New folder"), tr("Could not create %1").arg(QDir::toNativeSeparators(path))); return; }
+	if (top)
+	{
+		QStringList& store = library ? _project.libraryDirs : _project.scriptDirs;
+		// a project without script folders scans the project folder: keep doing that next to the new folder
+		if (!library && store.isEmpty()) store << QStringLiteral(".");
+		store << _project.rel(path);
+		fillList(library ? _libDirs : _scriptDirs, store);
+		markDirty();
+	}
+	refreshScripts();
+	statusBar()->showMessage(top ? tr("Created %1 and added it to the %2 folders").arg(QDir::toNativeSeparators(path), library ? tr("library") : tr("script")) : tr("Created %1").arg(QDir::toNativeSeparators(path)), 6000);
+}
+
+void MainWindow::deleteSelectedScripts()
+{
+	if (!_hasProject) return;
+	const QStringList files = selectedScriptPaths();
+	if (files.isEmpty()) return;
+	QStringList names;
+	for (int i = 0; i < files.size() && i < 12; ++i) names << QDir::toNativeSeparators(_project.rel(files[i]));
+	if (files.size() > 12) names << tr("... and %1 more").arg(files.size() - 12);
+	QMessageBox box(QMessageBox::Warning, tr("Delete script files"), tr("Delete %n script file(s)?", "", files.size()), QMessageBox::NoButton, this);
+	box.setInformativeText(names.join('\n') + tr("\n\nThe files are moved to the recycle bin where the system has one. Compiled output is not removed."));
+	QPushButton* yes = box.addButton(tr("Delete"), QMessageBox::DestructiveRole);
+	box.addButton(QMessageBox::Cancel);
+	box.setDefaultButton(QMessageBox::Cancel);
+	box.exec();
+	if (box.clickedButton() != yes) return;
+	QStringList failed;
+	bool changed = false;
+	for (const QString& f : files)
+	{
+		if (!QFile::moveToTrash(f) && !QFile::remove(f)) { failed << QDir::toNativeSeparators(f); continue; }
+		const QString r = _project.rel(f);
+		changed |= _project.libraryFiles.removeAll(r) > 0;
+		changed |= _project.includeFiles.removeAll(r) > 0;
+		changed |= _project.scriptFormats.remove(r) > 0;
+	}
+	if (changed) { fillList(_libFiles, _project.libraryFiles); fillList(_includes, _project.includeFiles); markDirty(); }
+	refreshScripts();
+	if (!failed.isEmpty()) QMessageBox::warning(this, tr("Delete script files"), tr("Could not delete:\n%1").arg(failed.join('\n')));
+	else statusBar()->showMessage(tr("Deleted %n script file(s)", "", files.size()), 6000);
+}
+
+void MainWindow::newScript()
+{
+	if (!_hasProject) return;
+	newscript::Options o;
+	o.dataFile = _project.dataFilePath();
+	QSet<QString> seen;
+	auto addFolder = [&](const QString& stored, bool lib) {
+		const QString p = QDir::cleanPath(_project.abs(stored));
+		if (p.isEmpty() || seen.contains(p)) return;
+		seen.insert(p);
+		const QString rel = QDir(_project.folder()).relativeFilePath(p);
+		o.folders.append({ (rel.startsWith("..") ? QDir::toNativeSeparators(p) : (rel.isEmpty() ? QStringLiteral(".") : rel)) + (lib ? tr("  (libraries)") : tr("  (scripts)")), p, lib });
+	};
+	if (_project.scriptDirs.isEmpty()) addFolder(_project.folder(), false);
+	for (const QString& d : _project.scriptDirs) addFolder(d, false);
+	for (const QString& d : _project.libraryDirs) addFolder(d, true);
+	if (!o.folders.isEmpty()) o.defaultFolder = o.folders.first().path;
+	newscript::Result r;
+	if (!newscript::run(this, o, &r)) return;
+	bool changed = false;
+	if (r.library && _project.setLibraryFile(r.file, true)) { fillList(_libFiles, _project.libraryFiles); changed = true; }
+	if (changed) markDirty();
+	refreshScripts();
+	statusBar()->showMessage(tr("Created %1").arg(QDir::toNativeSeparators(r.file)), 6000);
+	if (r.openAfter) QDesktopServices::openUrl(QUrl::fromLocalFile(r.file));
+}
+
 void MainWindow::applyProject()
 {
 	_loading = true;
@@ -1426,8 +1533,11 @@ void MainWindow::pushBuildToPage()
 	BuildSettings shown = _project.effectiveBuild();
 	shown.gameXml = _project.build.gameXml; shown.output = _project.build.output; shown.gameDir = _project.build.gameDir;   // shown as stored (relative to the project folder)
 	shown.scanDirs = _project.build.scanDirs;
-	_build->setSettings(shown);   // setSettings does not report a change
+	const bool was = _loading;
+	_loading = true;   // filling the page can still emit profileChanged: that is not an edit
+	_build->setSettings(shown);
 	_build->setImplicit(_project.scanFolders(), _project.excludeFiles());
+	_loading = was;
 }
 
 // the Build Data window was edited: store its (relative) settings in the project
@@ -1847,6 +1957,40 @@ void MainWindow::refreshScripts()
 	const QIcon dirIcon = style()->standardIcon(QStyle::SP_DirIcon);
 	const QIcon fileIcon = style()->standardIcon(QStyle::SP_FileIcon);
 	int libs = 0, scripts = 0;
+	// the group node ("Scripts" / "Libraries") and the folder nodes below it; each folder node knows its directory (UserRole + 2)
+	auto rootFor = [&](bool lib) {
+		QTreeWidgetItem*& root = lib ? libRoot : scriptRoot;
+		if (!root)
+		{
+			root = new QTreeWidgetItem;
+			root->setText(0, lib ? tr("Libraries") : tr("Scripts"));
+			root->setIcon(0, dirIcon);
+			root->setData(0, Qt::UserRole + 3, lib ? "L" : "S");
+			QFont rf = root->font(0); rf.setBold(true); root->setFont(0, rf);
+			if (lib) _scripts->addTopLevelItem(root); else _scripts->insertTopLevelItem(0, root);
+		}
+		return root;
+	};
+	auto folderFor = [&](bool lib, const QStringList& parts, int n) {
+		QTreeWidgetItem* parent = rootFor(lib);
+		QString key = lib ? "L:" : "S:";
+		QString dir = _project.folder();
+		for (int i = 0; i < n; ++i)
+		{
+			key += parts[i] + '/';
+			dir += '/' + parts[i];
+			QTreeWidgetItem*& f = folders[key];
+			if (!f)
+			{
+				f = new QTreeWidgetItem(parent);
+				f->setText(0, parts[i]);
+				f->setIcon(0, dirIcon);
+				f->setData(0, Qt::UserRole + 2, QDir::cleanPath(dir));
+			}
+			parent = f;
+		}
+		return parent;
+	};
 	for (const ScriptEntry& e : _entries)
 	{
 		(e.library ? libs : scripts)++;
@@ -1856,29 +2000,7 @@ void MainWindow::refreshScripts()
 		for (const QString& t : terms) if (!hay.contains(t)) ok = false;
 		if (!ok) continue;
 		const QStringList parts = QDir::fromNativeSeparators(e.relPath).split('/', Qt::SkipEmptyParts);
-		QTreeWidgetItem*& root = e.library ? libRoot : scriptRoot;
-		if (!root)
-		{
-			root = new QTreeWidgetItem;
-			root->setText(0, e.library ? tr("Libraries") : tr("Scripts"));
-			root->setIcon(0, dirIcon);
-			QFont rf = root->font(0); rf.setBold(true); root->setFont(0, rf);
-			if (e.library) _scripts->addTopLevelItem(root); else _scripts->insertTopLevelItem(0, root);
-		}
-		QTreeWidgetItem* parent = root;
-		QString key = e.library ? "L:" : "S:";
-		for (int i = 0; i + 1 < parts.size(); ++i)
-		{
-			key += parts[i] + '/';
-			QTreeWidgetItem*& f = folders[key];
-			if (!f)
-			{
-				f = new QTreeWidgetItem(parent);
-				f->setText(0, parts[i]);
-				f->setIcon(0, dirIcon);
-			}
-			parent = f;
-		}
+		QTreeWidgetItem* parent = folderFor(e.library, parts, parts.size() - 1);
 		auto* it = new QTreeWidgetItem(parent);
 		it->setText(0, parts.isEmpty() ? e.relPath : parts.last());
 		it->setIcon(0, fileIcon);
@@ -1894,6 +2016,38 @@ void MainWindow::refreshScripts()
 			_itemByPath.insert(e.path, it);
 			styleScriptItem(it);
 		}
+	}
+	// folders without any script yet (a new folder, or a fresh src/ and lib/) are listed too
+	if (terms.isEmpty())
+	{
+		auto addDirs = [&](const QString& root, bool lib, bool fallback) {
+			if (!QFileInfo(root).isDir() || (lib && !_showLibs->isChecked())) return;
+			rootFor(lib);
+			QStringList skip = { QDir::cleanPath(_project.abs(_project.compileDir)), QDir::cleanPath(_project.abs(_project.pkgDir)) };
+			if (!lib) for (const QString& l : _project.libraryDirs) skip << QDir::cleanPath(_project.abs(l));   // library folders are in the Libraries group
+			QDirIterator it(root, QDir::Dirs | QDir::NoDotAndDotDot, QDirIterator::Subdirectories);
+			QStringList dirs; dirs << root;
+			while (it.hasNext()) dirs << QDir::cleanPath(it.next());
+			for (const QString& d : dirs)
+			{
+				bool skipIt = false;
+				for (const QString& k : skip) if (d == k || d.startsWith(k + "/")) skipIt = true;
+				if (skipIt) continue;
+				if (fallback && d != root)
+				{
+					const QString rel = QDir(root).relativeFilePath(d);
+					if (rel.startsWith('.') || rel.contains("/.") || rel == "data" || rel == "t") continue;
+				}
+				if (QDirIterator(d, { "*.xs" }, QDir::Files, QDirIterator::Subdirectories).hasNext()) continue;   // folders with scripts are listed through them
+				const QString rel = QDir(_project.folder()).relativeFilePath(d);
+				if (rel == ".") continue;
+				const QStringList parts = QDir::fromNativeSeparators(rel).split('/', Qt::SkipEmptyParts);
+				folderFor(lib, parts, parts.size());
+			}
+		};
+		if (_project.scriptDirs.isEmpty()) addDirs(_project.folder(), false, true);
+		for (const QString& d : _project.scriptDirs) addDirs(QDir::cleanPath(_project.abs(d)), false, false);
+		for (const QString& d : _project.libraryDirs) addDirs(QDir::cleanPath(_project.abs(d)), true, false);
 	}
 	updateFolderSummaries();
 	_scripts->expandAll();
@@ -1949,8 +2103,30 @@ void MainWindow::setMarks(bool library)
 
 void MainWindow::showScriptMenu(const QPoint& pos)
 {
+	QTreeWidgetItem* hit = _scripts->itemAt(pos);
+	if (hit && !hit->parent() && hit->data(0, Qt::UserRole + 3).isValid())
+	{
+		// the "Scripts" / "Libraries" nodes: a new folder, and compiling everything for the scripts
+		const bool lib = hit->data(0, Qt::UserRole + 3).toString() == "L";
+		QMenu gm(this);
+		gm.addAction(tr("New folder..."), this, [this, lib] { newScriptFolder(QString(), lib); });
+		if (!lib)
+		{
+			QAction* all = gm.addAction(tr("Compile all"), this, [this] { compileProject(); });
+			all->setEnabled(!_compiling);
+		}
+		gm.exec(_scripts->viewport()->mapToGlobal(pos));
+		return;
+	}
 	if (_scripts->selectedItems().isEmpty() || selectedScriptPaths().isEmpty()) return;
 	QMenu m(this);
+	if (hit && hit->data(0, Qt::UserRole + 2).isValid())
+	{
+		const QString dir = hit->data(0, Qt::UserRole + 2).toString();
+		const bool lib = hit->data(0, Qt::UserRole + 1).toBool();
+		m.addAction(tr("New folder..."), this, [this, dir, lib] { newScriptFolder(dir, lib); });
+		m.addSeparator();
+	}
 	const QStringList selList2 = selectedScriptPaths();
 	const QSet<QString> sel2(selList2.begin(), selList2.end());
 	// File Type > Script / Library: the entry matching the selection is checked (neither when mixed)
@@ -2011,7 +2187,15 @@ void MainWindow::showScriptMenu(const QPoint& pos)
 		ca->setEnabled(!toCompile.isEmpty() && !_compiling);
 	}
 	m.addAction(tr("Edit in Visual Studio Code"), this, [this] { editInVsCode(selectedScriptPaths()); });
-	m.addAction(tr("Open with default application"), this, [this] { for (const QString& p : selectedScriptPaths()) QDesktopServices::openUrl(QUrl::fromLocalFile(p)); });
+	{
+		// not for folders: that would open every file in them one by one
+		bool onlyFiles = true;
+		for (QTreeWidgetItem* it : _scripts->selectedItems()) if (it->data(0, Qt::UserRole).toString().isEmpty()) onlyFiles = false;
+		if (onlyFiles) m.addAction(tr("Open with default application"), this, [this] { for (const QString& p : selectedScriptPaths()) QDesktopServices::openUrl(QUrl::fromLocalFile(p)); });
+	}
+	m.addSeparator();
+	m.addAction(tr("Delete..."), QKeySequence::Delete, this, [this] { deleteSelectedScripts(); });
+	m.addSeparator();
 	m.addAction(tr("Show folder"), this, [this] { const QStringList s = selectedScriptPaths(); if (!s.isEmpty()) QDesktopServices::openUrl(QUrl::fromLocalFile(QFileInfo(s.first()).absolutePath())); });
 	m.exec(_scripts->viewport()->mapToGlobal(pos));
 }

@@ -5,7 +5,9 @@
       {
         "id": "X2",
         "name": "X2: The Threat",
-        "versions": []
+        "versions": [
+          "1.5"
+        ]
       },
       {
         "id": "X3",
@@ -18,14 +20,14 @@
         "id": "X3TC",
         "name": "X3: Terran Conflict",
         "versions": [
-          "3.3"
+          "3.4"
         ]
       },
       {
         "id": "X3AP",
         "name": "X3: Albion Prelude",
         "versions": [
-          "4.0"
+          "3.3"
         ]
       },
       {
@@ -81,7 +83,7 @@
       "name": "X3: Albion Prelude",
       "xml": "xml/x3ap.xml",
       "data": "data/x3ap.dat",
-      "game": "X3AP 4.0",
+      "game": "X3AP 3.3",
       "pluginType": "Mod",
       "scriptType": "Normal"
     },
@@ -90,7 +92,7 @@
       "name": "X3: Terran Conflict",
       "xml": "xml/x3tc.xml",
       "data": "data/x3tc.dat",
-      "game": "X3TC 3.3",
+      "game": "X3TC 3.4",
       "pluginType": "Mod",
       "scriptType": "Normal"
     },

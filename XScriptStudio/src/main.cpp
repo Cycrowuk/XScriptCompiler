@@ -1,6 +1,10 @@
 #include "MainWindow.h"
 
 #include <QApplication>
+#include <QRadioButton>
+#include <QPushButton>
+#include <QLineEdit>
+#include <QListWidget>
 #include <QDialog>
 #include <QIcon>
 #include <QCommandLineParser>
@@ -95,6 +99,8 @@ int main(int argc, char* argv[])
 	cli.addOption(optPatchView);
 	QCommandLineOption optNewProj("newproject", "Show the New project dialog (with --grab: screenshot the dialog and quit)");
 	cli.addOption(optNewProj);
+	QCommandLineOption optNewScript("newscript", "Show the New script dialog for the loaded project (with --grab: fill in an example, screenshot the dialog and create the file)");
+	cli.addOption(optNewScript);
 	cli.addOption(optPatchBase);
 	cli.addOption(optPatchOut);
 	cli.process(app);
@@ -118,7 +124,7 @@ int main(int argc, char* argv[])
 
 	MainWindow w;
 	w.show();
-	const bool anyOption = cli.isSet(optBuild) || cli.isSet(optCompile) || cli.isSet(optVsCode) || cli.isSet(optView) || cli.isSet(optXml) || cli.isSet(optDocs) || cli.isSet(optPatchView) || cli.isSet(optNewProj);
+	const bool anyOption = cli.isSet(optBuild) || cli.isSet(optCompile) || cli.isSet(optVsCode) || cli.isSet(optView) || cli.isSet(optXml) || cli.isSet(optDocs) || cli.isSet(optPatchView) || cli.isSet(optNewProj) || cli.isSet(optNewScript);
 	if (!cli.positionalArguments().isEmpty())
 	{
 		const QString arg = cli.positionalArguments().first();
@@ -148,6 +154,25 @@ int main(int argc, char* argv[])
 			QTimer::singleShot(400, &app, [&] { w.toolWindow(MainWindow::DocsTool)->grab().save(cli.value(optGrab)); app.exit(0); });
 			return app.exec();
 		}
+	}
+	if (cli.isSet(optNewScript) && cli.isSet(optGrab))
+	{
+		QTimer::singleShot(800, &app, [&] {
+			QWidget* m = QApplication::activeModalWidget();
+			if (!m) return;
+			m->findChild<QLineEdit*>()->setText("plugin.demo.created");
+			for (QRadioButton* r : m->findChildren<QRadioButton*>()) if (r->text() == "Library") r->setChecked(true);
+			for (QPushButton* b : m->findChildren<QPushButton*>()) if (b->text() == "Add") { b->click(); b->click(); }
+			auto edits = m->findChildren<QLineEdit*>();
+			if (edits.size() > 2) edits[2]->setText("A generated demo script");
+			if (auto* l = m->findChild<QListWidget*>()) { l->item(1)->setCheckState(Qt::Checked); }
+			QTimer::singleShot(300, &app, [&, m] {
+				m->grab().save(cli.value(optGrab));
+				for (QPushButton* b : m->findChildren<QPushButton*>()) if (b->text() == "Create") b->click();
+			});
+		});
+		QMetaObject::invokeMethod(&w, "newScript", Qt::DirectConnection);
+		return 0;
 	}
 	if (cli.isSet(optNewProj))
 	{

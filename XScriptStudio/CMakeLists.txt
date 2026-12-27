@@ -39,6 +39,7 @@ set(STUDIO_SOURCES
   src/LibBridge.cpp
   src/Packager.cpp
   src/PatchPage.cpp
+  src/NewScriptDialog.cpp
   resources/studio.qrc)
 if(WIN32)
   list(APPEND STUDIO_SOURCES resources/studio.rc)

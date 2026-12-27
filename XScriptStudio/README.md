@@ -218,3 +218,27 @@ The **New project** dialog offers a *Game profile* from the `profiles` list of `
 to *Build the data file*, and stores the paths as `$(APPDIR)/...`, so the project works wherever Studio is installed. `$(APPDIR)` can be used in any path of a project.
 Profiles in the user's `config.json` are added to (or, with the same `id`, replace) the ones next to the program. Only `id`/`name` are required. The Visual Studio / CMake builds copy `config`, `xml` and `data` to the output folder.
 
+## New script
+
+**Project > New script...** (Ctrl+Shift+N, or the *New script...* button above the scripts list) creates a script file from a name, version, description, return types and arguments.
+The return types are listed from the project's data file (`DATATYPE_*`; ticking only `DATATYPE_NULL` writes `void`), and the argument types are its parameter types (`NUMBER`, `VARSHIP`, ...); an argument type can be edited to allow several (`NUMBER|STRING`).
+The result is shown live on the right, e.g.
+
+    #DESCRIPTION "Says hello"
+    #VERSION 1
+
+    function main(NUMBER $count "How many", VARSHIP $ship)
+    {
+        // TODO: the script body
+        return(null);
+    }
+
+*Library* creates a library file (in one of the project's library folders, or added to the project's library files) whose first function name you choose, instead of `main`.
+Without a data file, a built-in list of types is offered.
+
+Script files can be deleted from the scripts list: select them and press Delete, or right-click > *Delete...*. After a confirmation the files go to the recycle bin (or are removed when the system has none), and the project forgets them
+(library file, include and output format entries). Compiled output is left alone.
+
+Right-click the **Scripts** or **Libraries** node of the list for *New folder...* (created in the project folder and added to the project's script / library folders); the **Scripts** node also has *Compile all*.
+*New folder...* is on folder nodes too, where it creates a sub-folder. Folders without any script yet are shown in the list.
+

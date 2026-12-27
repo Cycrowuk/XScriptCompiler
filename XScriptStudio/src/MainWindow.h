@@ -86,6 +86,9 @@ protected:
 
 private slots:
 	void newProject();
+	void newScript();
+	void deleteSelectedScripts();
+	void newScriptFolder(const QString& parentDir, bool library);
 	void openProject();
 	bool saveProject();
 	void openBuildProfile();

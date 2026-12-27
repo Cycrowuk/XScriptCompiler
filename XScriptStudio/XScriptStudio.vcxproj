@@ -132,6 +132,7 @@
     <ClCompile Include="src\LibBridge.cpp" />
     <ClCompile Include="src\Packager.cpp" />
     <ClCompile Include="src\PatchPage.cpp" />
+    <ClCompile Include="src\NewScriptDialog.cpp" />
     <ClCompile Include="$(GenDir)moc_MainWindow.cpp" />
     <ClCompile Include="$(GenDir)moc_BuildPage.cpp" />
     <ClCompile Include="$(GenDir)moc_BuildWorker.cpp" />
@@ -145,6 +146,7 @@
     <ClInclude Include="src\BuildSettings.h" />
     <ClInclude Include="src\LibBridge.h" />
     <ClInclude Include="src\Packager.h" />
+    <ClInclude Include="src\NewScriptDialog.h" />
     <ClInclude Include="src\XmlModel.h" />
     <ClInclude Include="src\Project.h" />
   </ItemGroup>

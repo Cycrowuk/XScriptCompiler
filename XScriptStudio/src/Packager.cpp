@@ -144,8 +144,8 @@ namespace
 Config loadConfig()
 {
 	Config c;
-	c.games = { { "X2", "X2: The Threat", {} }, { "X3", "X3: Reunion", { "2.5" } }, { "X3TC", "X3: Terran Conflict", { "3.3" } },
-	            { "X3AP", "X3: Albion Prelude", { "4.0" } }, { "X3FL", "X3: Farnham's Legacy", { "1.3" } } };
+	c.games = { { "X2", "X2: The Threat", { "1.5" } }, { "X3", "X3: Reunion", { "2.5" } }, { "X3TC", "X3: Terran Conflict", { "3.4" } },
+	            { "X3AP", "X3: Albion Prelude", { "3.3" } }, { "X3FL", "X3: Farnham's Legacy", { "1.3" } } };
 	c.pluginTypes = { "Mod", "Normal", "Stable", "Experimental", "Cheat" };
 	c.scriptTypes = { "Normal", "Expansion Mod", "Library", "Patch Mod", "Custom Start", "Package Update" };
 	const QStringList candidates = { userConfigPath(), QCoreApplication::applicationDirPath() + "/config/config.json" };
