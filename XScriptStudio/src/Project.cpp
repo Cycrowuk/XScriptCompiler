@@ -441,6 +441,18 @@ bool Project::load(const QString& path, QString* error)
 		pkgBuildSpk = k.value("buildSpk").toBool(false);
 		pkgDepends.clear();
 		for (const QJsonValue& v : k.value("depends").toArray()) pkgDepends << v.toString();
+		pkgFiles.clear();
+		for (const QJsonValue& v : k.value("files").toArray())
+		{
+			const QJsonObject f = v.toObject();
+			PackageFile pf;
+			pf.source = f.value("source").toString(); pf.dest = f.value("dest").toString();
+			pf.target = qBound(0, f.value("target").toInt(0), 2);
+			pf.spkType = f.value("spkType").toString("Extra");
+			if (pf.spkType == "File") pf.spkType = "Extra";   // projects from before the file type list
+			if (!pf.source.isEmpty()) pkgFiles << pf;
+		}
+		pkgSpkLines = list(k.value("spkLines"));
 	}
 	defines = list(o.value("defines"));
 	vscodeDiagnostics = o.value("vscodeDiagnostics").toBool(true);
@@ -508,6 +520,18 @@ bool Project::save(QString* error)
 		QJsonObject k;
 		k["dir"] = pkgDir; k["game"] = pkgGame; k["forumLink"] = pkgForumLink; k["email"] = pkgEmail; k["webAddress"] = pkgWebAddress;
 		k["pluginType"] = pkgPluginType; k["scriptType"] = pkgScriptType; k["depends"] = arr(pkgDepends); k["buildSpk"] = pkgBuildSpk;
+		{
+			QJsonArray fa;
+			for (const PackageFile& f : pkgFiles)
+			{
+				QJsonObject fo;
+				fo["source"] = f.source; fo["dest"] = f.dest; fo["target"] = f.target; fo["spkType"] = f.spkType;
+				fa.append(fo);
+			}
+			k["files"] = fa;
+		}
+
+		k["spkLines"] = arr(pkgSpkLines);
 		o["package"] = k;
 	}
 	o["defines"] = arr(defines);

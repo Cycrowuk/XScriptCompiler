@@ -136,3 +136,13 @@ Unreleased
 	XScriptLib: added clearGlobalIncludes() and an addGlobalInclude(std::wstring) overload (used by XScript Studio)
 	XScriptLib: added a setTextExportFile(std::wstring) overload (used by XScript Studio)
 	Fixed "Missing start of block" when an if-block following an if / else if chain had a condition that ends in an array index, e.g. if not ($x[$ware]) on its own line before {
+	XScript Studio: script list has a Readme group (files in the project Readme folder: create empty or generated, add existing; packaged under PluginManager/Readme as Readme: lines), extra files/folders (zip, SPK or both, with an SPK keyword) and extra raw SPK script lines
+	XScript Studio: generated readmes have an Information section (kept by Regenerate) and use the full game name
+	XScript Studio: the extra files list on the Package tab scrolls by itself when narrow; the Package page can shrink further
+	XScript Studio: the Package tab buttons stay at the bottom while the rest of the page scrolls
+	XScript Studio: SPK packager script uses $STAGEDIR for the staged files and $GAMEDIR for the project game folder; the text file is written as Text:
+	XScript Studio: extra files in the Package tab have a file type (SPK keyword, list and folders in config.json fileTypes) instead of a free keyword
+	XScript Studio: default folders for the extra file types (maps, mods, PluginManager/Extras, loadscr, director, ...); Sound files that are not .wav go to soundtrack
+	XScript Studio: removed the Backup, ShipOther, ShipModel, ShipScene and CockpitScene file types from the package list
+	XScript Studio: SPK script lines of extra files inside the game or project folder use $GAMEDIR / $PROJECTDIR
+	XScript Studio: extra files with the name of a script/text already in the package are skipped (with an offer to remove them from the list)

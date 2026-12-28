@@ -32,9 +32,11 @@
 #include <QLineEdit>
 #include <QListWidget>
 #include <QMenu>
+#include <QScrollArea>
 #include <QActionGroup>
 #include <QSharedPointer>
 #include <QSet>
+#include <QGuiApplication>
 #include <QTimer>
 #include <algorithm>
 #include <QComboBox>
@@ -660,17 +662,48 @@ void MainWindow::buildUi()
 		tabs->addTab(tw, tr("Texts"));
 		auto* pw = new QWidget;
 		auto* pf = new QFormLayout(pw);
-		auto* pnote = new QLabel(tr("Packages the compiled scripts (and the text file, when it is turned on) in the game's folder layout: scripts/ and t/. Compile the project first. The package information for the SPK script is on the General tab."));
+		auto* pnote = new QLabel(tr("Packages the compiled scripts (and the text file, when it is turned on) in the game's folder layout: scripts/ and t/. Extra files can be added below (readmes are in the script list, in the Readme folder of the project). Compile the project first. The package information for the SPK script is on the General tab."));
 		pnote->setWordWrap(true);
 		pf->addRow(pnote);
 		_pkgDir = new QLineEdit; _pkgDir->setPlaceholderText("package");
 		pf->addRow(tr("Package folder"), _pkgDir);
+
+		auto* ebox = new QGroupBox(tr("Extra files"));
+		auto* el = new QVBoxLayout(ebox);
+		auto* enote = new QLabel(tr("Other files for the package (images, documents, data). The file type sets the SPK keyword and, for most types, the folder in the package (config.json, fileTypes); the destination is then only a sub-folder or name below it. A folder keeps its layout below the destination; a destination ending in / puts the file in that folder."));
+		enote->setWordWrap(true);
+		el->addWidget(enote);
+		_pkgFiles = new QTableWidget(0, 4);
+		_pkgFiles->setHorizontalHeaderLabels({ tr("Source"), tr("Destination"), tr("Include in"), tr("File type") });
+		// fixed (user-resizable) column widths: when the page is narrower the table scrolls by itself, the page does not
+		_pkgFiles->horizontalHeader()->setSectionResizeMode(QHeaderView::Interactive);
+		_pkgFiles->horizontalHeader()->setStretchLastSection(true);
+		_pkgFiles->setColumnWidth(0, 220); _pkgFiles->setColumnWidth(1, 180); _pkgFiles->setColumnWidth(2, 110); _pkgFiles->setColumnWidth(3, 150);
+		_pkgFiles->setHorizontalScrollBarPolicy(Qt::ScrollBarAsNeeded);
+		_pkgFiles->setHorizontalScrollMode(QAbstractItemView::ScrollPerPixel);
+		_pkgFiles->setSizePolicy(QSizePolicy::Ignored, QSizePolicy::Expanding);   // its own width never widens the page
+		_pkgFiles->verticalHeader()->setVisible(false);
+		_pkgFiles->setSelectionBehavior(QAbstractItemView::SelectRows);
+		_pkgFiles->setMinimumHeight(140);
+		el->addWidget(_pkgFiles);
+		auto* erow = new QHBoxLayout;
+		auto* efile = new QPushButton(tr("Add file..."));
+		auto* efolder = new QPushButton(tr("Add folder..."));
+		auto* edel = new QPushButton(tr("Remove selected"));
+		erow->addWidget(efile); erow->addWidget(efolder); erow->addWidget(edel); erow->addStretch(1);
+		el->addLayout(erow);
+		pf->addRow(ebox);
+		_pkgSpkLines = new QPlainTextEdit; _pkgSpkLines->setMaximumHeight(70);
+		_pkgSpkLines->setPlaceholderText(tr("extra lines for the SPK packager script, one per line (written before the saving section)"));
+		pf->addRow(tr("Extra SPK lines"), _pkgSpkLines);
 		auto* sbox = new QGroupBox(tr("spktool (builds the .spk from the packager script)"));
 		auto* sl = new QFormLayout(sbox);
-		_spkBuild = new QCheckBox(tr("Build the SPK package with spktool after creating the packager script"));
+		_spkBuild = new QCheckBox(tr("Build the SPK with spktool after creating the script"));
 		_spkBuiltin = new QRadioButton(tr("Built-in"));
 		_spkBuiltinInfo = new QLabel;
 		_spkBuiltinInfo->setStyleSheet("color:#666;");
+		_spkBuiltinInfo->setWordWrap(true);
+		_spkBuiltinInfo->setMinimumWidth(40);
 		_spkManual = new QRadioButton(tr("Manual"));
 		_spkPath = new QLineEdit; _spkPath->setPlaceholderText(tr("path to spktool"));
 		_spkBrowse = new QPushButton(tr("Browse..."));
@@ -710,12 +743,45 @@ void MainWindow::buildUi()
 		});
 		auto* prow = new QHBoxLayout;
 		auto* pzip = new QPushButton(tr("Create zip"));
-		auto* psps = new QPushButton(tr("Create SPK packager script"));
-		auto* popen = new QPushButton(tr("Open package folder"));
+		auto* psps = new QPushButton(tr("Create SPK script"));
+		auto* popen = new QPushButton(tr("Open folder"));
 		prow->addWidget(pzip); prow->addWidget(psps); prow->addWidget(popen); prow->addStretch(1);
-		pf->addRow(prow);
-		tabs->addTab(pw, tr("Package"));
+		auto* ptab = new QWidget;   // scrolling page above, the buttons below it (always visible)
+		auto* ptabl = new QVBoxLayout(ptab);
+		ptabl->setContentsMargins(0, 0, 0, 0);
+		auto* pscroll = new QScrollArea;   // the tab is taller than the window once the readme and extra file lists are filled
+		pscroll->setWidgetResizable(true);
+		pscroll->setFrameShape(QFrame::NoFrame);
+		pscroll->setHorizontalScrollBarPolicy(Qt::ScrollBarAsNeeded);   // only when something else on the page cannot shrink
+		pscroll->setWidget(pw);
+		ptabl->addWidget(pscroll, 1);
+		auto* pbar = new QWidget;
+		auto* pbarl = new QHBoxLayout(pbar);
+		pbarl->setContentsMargins(9, 6, 9, 6);
+		pbarl->addLayout(prow);
+		ptabl->addWidget(pbar);
+		tabs->addTab(ptab, tr("Package"));
 		connect(_pkgDir, &QLineEdit::textEdited, this, &MainWindow::onSettingsEdited);
+		connect(_pkgSpkLines, &QPlainTextEdit::textChanged, this, &MainWindow::onSettingsEdited);
+		connect(_pkgFiles, &QTableWidget::cellChanged, this, [this] { if (!_pkgFilesFilling) onSettingsEdited(); });
+		connect(efile, &QPushButton::clicked, this, [this] {
+			const QStringList fs = QFileDialog::getOpenFileNames(this, tr("Add files to the package"), _hasProject ? _project.folder() : QString());
+			for (const QString& f : fs) addPackageFile(f);
+		});
+		connect(efolder, &QPushButton::clicked, this, [this] {
+			const QString d = QFileDialog::getExistingDirectory(this, tr("Add a folder to the package"), _hasProject ? _project.folder() : QString());
+			if (!d.isEmpty()) addPackageFile(d);
+		});
+		connect(edel, &QPushButton::clicked, this, [this] {
+			QList<int> rows;
+			for (const QModelIndex& i : _pkgFiles->selectionModel()->selectedRows()) rows << i.row();
+			std::sort(rows.begin(), rows.end(), std::greater<int>());
+			if (rows.isEmpty()) return;
+			_pkgFilesFilling = true;
+			for (int r : rows) _pkgFiles->removeRow(r);
+			_pkgFilesFilling = false;
+			onSettingsEdited();
+		});
 		connect(pzip, &QPushButton::clicked, this, [this] { makePackage(true); });
 		connect(psps, &QPushButton::clicked, this, [this] { makePackage(false); });
 		connect(popen, &QPushButton::clicked, this, [this] {
@@ -827,6 +893,8 @@ void MainWindow::buildUi()
 		connect(del, &QShortcut::activated, this, &MainWindow::deleteSelectedScripts);
 	}
 	connect(_scripts, &QTreeWidget::itemDoubleClicked, this, [this](QTreeWidgetItem* it, int) {
+		const QString rp = it->data(0, Qt::UserRole + 5).toString();   // a readme file
+		if (!rp.isEmpty()) { QDesktopServices::openUrl(QUrl::fromLocalFile(rp)); return; }
 		const QString p = it->data(0, Qt::UserRole).toString();
 		if (p.isEmpty()) return;
 		if (!findVsCode().isEmpty()) editInVsCode({ p });
@@ -1017,6 +1085,162 @@ QString MainWindow::gameFromBoxes() const
 	return (id + " " + _pkgGameVer->currentText().trimmed()).trimmed();
 }
 
+// right-click in the script list on the Readme node, a folder below it or a readme file
+void MainWindow::readmeMenu(QTreeWidgetItem* it, const QPoint& pos)
+{
+	if (!_hasProject || !it) return;
+	const QString file = it->data(0, Qt::UserRole + 5).toString();
+	const bool isFile = !file.isEmpty();
+	const QString dir = isFile ? QFileInfo(file).absolutePath() : it->data(0, Qt::UserRole + 2).toString();
+	QMenu menu(this);
+	QMenu* create = menu.addMenu(tr("Create"));
+	QAction* aEmpty = create->addAction(tr("Empty"));
+	QAction* aGen = create->addAction(tr("Generated"));
+	create->addSeparator();
+	QAction* aFolder = create->addAction(tr("Folder"));
+	QAction* aAdd = menu.addAction(tr("Add Existing..."));
+	QAction *aOpen = nullptr, *aRename = nullptr, *aDelete = nullptr, *aRegen = nullptr;
+	bool hasInfo = false;
+	if (isFile)
+	{
+		QFile rf(file);
+		if (rf.open(QIODevice::ReadOnly)) packager::readmeInformation(QString::fromUtf8(rf.read(1 << 20)), &hasInfo);
+	}
+	if (it->parent())
+	{
+		menu.addSeparator();
+		if (isFile) aOpen = menu.addAction(tr("Open with default application"));
+		if (hasInfo) { aRegen = menu.addAction(tr("Regenerate")); aRegen->setToolTip(tr("Makes the readme again from the project information; the Information section is kept")); }
+		aRename = menu.addAction(tr("Rename..."));
+		aDelete = menu.addAction(tr("Delete..."));
+	}
+	menu.addSeparator();
+	QAction* aShow = menu.addAction(tr("Show folder"));
+	QAction* act = menu.exec(_scripts->viewport()->mapToGlobal(pos));
+	if (!act) return;
+
+	auto askName = [&](const QString& title, const QString& label, const QString& def) -> QString {
+		bool ok = false;
+		const QString n = QInputDialog::getText(this, title, label, QLineEdit::Normal, def, &ok).trimmed();
+		if (!ok || n.isEmpty()) return QString();
+		if (n.contains(QRegularExpression("[\\\\/:*?\"<>|]")) || n == "." || n == "..") { QMessageBox::warning(this, title, tr("The name cannot contain / \\ : * ? \" < > |")); return QString(); }
+		if (QFileInfo::exists(dir + "/" + n)) { QMessageBox::warning(this, title, tr("%1 already exists.").arg(n)); return QString(); }
+		return n;
+	};
+	auto writeFile = [&](const QString& path, const QByteArray& data) {
+		QDir().mkpath(QFileInfo(path).absolutePath());
+		QFile f(path);
+		if (!f.open(QIODevice::WriteOnly | QIODevice::Truncate) || f.write(data) < 0) { QMessageBox::warning(this, tr("Readme"), tr("Could not write %1").arg(QDir::toNativeSeparators(path))); return false; }
+		return true;
+	};
+	if (act == aEmpty || act == aGen)
+	{
+		const QString n = askName(act == aEmpty ? tr("New readme") : tr("New generated readme"), tr("File name"), QStringLiteral("readme.txt"));
+		if (n.isEmpty()) return;
+		// a generated readme is made from the project information once and is a normal file after that (edit it, regenerate by deleting it)
+		const QByteArray data = act == aGen ? packager::readmeTemplate(_project).toUtf8() : QByteArray();
+		if (!writeFile(dir + "/" + n, data)) return;
+		refreshScripts();
+	}
+	else if (act == aFolder)
+	{
+		const QString n = askName(tr("New folder"), tr("Folder name"), QString());
+		if (n.isEmpty()) return;
+		if (!QDir().mkpath(dir + "/" + n)) { QMessageBox::warning(this, tr("New folder"), tr("Could not create the folder")); return; }
+		refreshScripts();
+	}
+	else if (act == aAdd)
+	{
+		const QStringList fs = QFileDialog::getOpenFileNames(this, tr("Add existing readmes"), _project.folder(), tr("Text files (*.txt *.md *.html *.htm *.rtf);;All files (*)"));
+		QStringList failed;
+		for (const QString& f : fs)
+		{
+			const QString dst = dir + "/" + QFileInfo(f).fileName();
+			if (QFileInfo::exists(dst)) { failed << tr("%1 (already exists)").arg(QFileInfo(f).fileName()); continue; }
+			QDir().mkpath(dir);
+			if (!QFile::copy(f, dst)) failed << QFileInfo(f).fileName();
+		}
+		if (!failed.isEmpty()) QMessageBox::warning(this, tr("Add existing"), tr("Could not add:\n%1").arg(failed.join("\n")));
+		refreshScripts();
+	}
+	else if (act == aOpen) QDesktopServices::openUrl(QUrl::fromLocalFile(file));
+	else if (aRegen && act == aRegen)
+	{
+		QFile rf(file);
+		if (!rf.open(QIODevice::ReadOnly)) { QMessageBox::warning(this, tr("Regenerate"), tr("Could not read %1").arg(QDir::toNativeSeparators(file))); return; }
+		const QString info = packager::readmeInformation(QString::fromUtf8(rf.readAll()));
+		rf.close();
+		onSettingsEdited();
+		writeFile(file, packager::readmeTemplate(_project, info).toUtf8());
+		statusBar()->showMessage(tr("Regenerated %1").arg(QFileInfo(file).fileName()), 5000);
+	}
+	else if (act == aRename)
+	{
+		const QString cur = isFile ? file : dir;
+		const QString parentDir = QFileInfo(cur).absolutePath();
+		bool ok = false;
+		const QString n = QInputDialog::getText(this, tr("Rename"), tr("New name"), QLineEdit::Normal, QFileInfo(cur).fileName(), &ok).trimmed();
+		if (!ok || n.isEmpty() || n.contains('/') || n.contains('\\')) return;
+		if (QFileInfo::exists(parentDir + "/" + n)) { QMessageBox::warning(this, tr("Rename"), tr("%1 already exists.").arg(n)); return; }
+		if (!QDir().rename(cur, parentDir + "/" + n)) QMessageBox::warning(this, tr("Rename"), tr("Could not rename"));
+		refreshScripts();
+	}
+	else if (act == aDelete)
+	{
+		const QString cur = isFile ? file : dir;
+		if (QMessageBox::question(this, tr("Delete"), tr("Delete %1 from the project folder?").arg(QDir::toNativeSeparators(cur))) != QMessageBox::Yes) return;
+		if (isFile) QFile::remove(cur); else QDir(cur).removeRecursively();
+		refreshScripts();
+	}
+	else if (act == aShow)
+	{
+		QDir().mkpath(dir);
+		QDesktopServices::openUrl(QUrl::fromLocalFile(dir));
+	}
+}
+
+void MainWindow::refreshPackageFiles()
+{
+	_pkgFilesFilling = true;
+	_pkgFiles->setRowCount(0);
+	const QList<packager::FileType> fileTypes = packager::loadConfig().fileTypes;
+	for (const PackageFile& f : _project.pkgFiles)
+	{
+		const int r = _pkgFiles->rowCount();
+		_pkgFiles->insertRow(r);
+		_pkgFiles->setItem(r, 0, new QTableWidgetItem(f.source));
+		_pkgFiles->setItem(r, 1, new QTableWidgetItem(f.dest));
+		auto* cb = new QComboBox;
+		cb->addItems({ tr("Zip and SPK"), tr("Zip only"), tr("SPK only") });
+		cb->setCurrentIndex(f.target);
+		connect(cb, qOverload<int>(&QComboBox::currentIndexChanged), this, [this] { if (!_pkgFilesFilling) onSettingsEdited(); });
+		_pkgFiles->setCellWidget(r, 2, cb);
+		auto* tc = new QComboBox;
+		tc->addItem(tr("(none - copy only)"), QString());
+		for (const packager::FileType& ft : fileTypes) tc->addItem(ft.name, ft.name);
+		int ti = tc->findData(f.spkType, Qt::UserRole, Qt::MatchFixedString);
+		if (ti < 0 && !f.spkType.isEmpty()) { tc->addItem(f.spkType, f.spkType); ti = tc->count() - 1; }   // a type that is not in the list (any more)
+		tc->setCurrentIndex(qMax(0, ti));
+		connect(tc, qOverload<int>(&QComboBox::currentIndexChanged), this, [this] { if (!_pkgFilesFilling) onSettingsEdited(); });
+		_pkgFiles->setCellWidget(r, 3, tc);
+	}
+	_pkgFilesFilling = false;
+}
+
+void MainWindow::addPackageFile(const QString& source)
+{
+	if (!_hasProject) return;
+	onSettingsEdited();
+	PackageFile f;
+	const QFileInfo fi(source);
+	f.source = _project.rel(source);
+	f.dest = fi.isDir() ? fi.fileName() + "/" : QString();   // a file goes to the game folder root unless the destination says otherwise
+	f.spkType = "Extra";
+	_project.pkgFiles << f;
+	refreshPackageFiles();
+	markDirty();
+}
+
 void MainWindow::makePackage(bool zip)
 {
 	if (!_hasProject || _compiling) return;
@@ -1031,10 +1255,28 @@ void MainWindow::makePackage(bool zip)
 		return;
 	}
 	for (const QString& w : r.warnings) _compLog->appendPlainText(tr("Warning: %1").arg(w));
+	for (const QString& s : r.skipped) _compLog->appendPlainText(tr("Skipped extra file %1: the package already has a file of that name").arg(s));
 	_compLog->appendPlainText(tr("Wrote %1 (%n script(s)%2)", "", r.scripts).arg(QDir::toNativeSeparators(r.output)).arg(r.text ? tr(" + text file") : QString()));
+	if (r.readme || r.extras) _compLog->appendPlainText(tr("Package also contains: %1%2").arg(r.readme ? tr("readme") : QString(), r.extras ? (r.readme ? ", " : QString()) + tr("%n extra file(s)", "", r.extras) : QString()));
 	setCompileStatus(tr("Created %1").arg(QFileInfo(r.output).fileName()) + (r.warnings.isEmpty() ? QString() : tr(" - %1 warning(s)").arg(r.warnings.size())), r.warnings.isEmpty() ? "#15803d" : "#a15c00");
 	if (!r.warnings.isEmpty()) _compDock->show();
 	if (!zip && _project.pkgBuildSpk) runSpkTool(r.output);
+	// skipped extra files: offer to take them out of the list (not in unattended runs)
+	if (!r.skipped.isEmpty() && QGuiApplication::platformName() != "offscreen")
+	{
+		QString names = r.skipped.mid(0, 12).join("\n");
+		if (r.skipped.size() > 12) names += tr("\n... and %n more", "", r.skipped.size() - 12);
+		if (QMessageBox::question(this, tr("Extra files skipped"),
+			tr("These extra files have the same name as a file that is already in the package (a script or text of the project, or an earlier extra file) and were left out:\n\n%1\n\nRemove them from the extra files list?").arg(names)) == QMessageBox::Yes)
+		{
+			QList<int> idx = r.skippedEntries;
+			std::sort(idx.begin(), idx.end(), std::greater<int>());
+			idx.erase(std::unique(idx.begin(), idx.end()), idx.end());
+			for (int i : idx) if (i >= 0 && i < _project.pkgFiles.size()) _project.pkgFiles.removeAt(i);
+			refreshPackageFiles();
+			markDirty();
+		}
+	}
 }
 
 void MainWindow::setCompileStatus(const QString& text, const QString& color)
@@ -1453,6 +1695,7 @@ void MainWindow::newProject()
 				QDir().mkpath(dir + "/src");
 				QDir().mkpath(dir + "/lib");
 			}
+			QDir().mkpath(dir + "/Readme");   // the project's readmes: listed under "Readme" in the script list and packaged as PluginManager/Readme
 			if (QFileInfo(dir + "/src").isDir()) p.scriptDirs = QStringList() << "src";
 			if (QFileInfo(dir + "/lib").isDir()) p.libraryDirs = QStringList() << "lib";
 			p.includeDirs = QStringList() << "$(APPDIR)/include";   // the include files that come with Studio
@@ -1670,6 +1913,11 @@ void MainWindow::applyProject()
 	_pkgEmail->setText(_project.pkgEmail); _pkgWeb->setText(_project.pkgWebAddress); _pkgScriptType->setCurrentText(_project.pkgScriptType);
 	{ QSignalBlocker sb(_spkBuild); _spkBuild->setChecked(_project.pkgBuildSpk); }
 	_pkgPluginType->setCurrentText(_project.pkgPluginType); _pkgDepends->setPlainText(_project.pkgDepends.join('\n'));
+	{
+		QSignalBlocker b5(_pkgSpkLines);
+		_pkgSpkLines->setPlainText(_project.pkgSpkLines.join('\n'));
+	}
+	refreshPackageFiles();
 	_textOn->setChecked(_project.textExport);
 	refreshTexts();
 	_textFile->setText(_project.textFile);
@@ -1758,6 +2006,17 @@ void MainWindow::onSettingsEdited()
 	_project.pkgWebAddress = _pkgWeb->text().trimmed(); _project.pkgScriptType = _pkgScriptType->currentText().trimmed(); _project.pkgPluginType = _pkgPluginType->currentText().trimmed();
 	_project.pkgBuildSpk = _spkBuild->isChecked();
 	_project.pkgDepends = _pkgDepends->toPlainText().split('\n', Qt::SkipEmptyParts);
+	_project.pkgSpkLines = _pkgSpkLines->toPlainText().split('\n', Qt::SkipEmptyParts);
+	_project.pkgFiles.clear();
+	for (int i = 0; i < _pkgFiles->rowCount(); ++i)
+	{
+		PackageFile f;
+		f.source = _pkgFiles->item(i, 0) ? _pkgFiles->item(i, 0)->text().trimmed() : QString();
+		f.dest = _pkgFiles->item(i, 1) ? _pkgFiles->item(i, 1)->text().trimmed() : QString();
+		if (auto* cb = qobject_cast<QComboBox*>(_pkgFiles->cellWidget(i, 2))) f.target = cb->currentIndex();
+		if (auto* tc = qobject_cast<QComboBox*>(_pkgFiles->cellWidget(i, 3))) f.spkType = tc->currentData().toString();
+		if (!f.source.isEmpty()) _project.pkgFiles << f;
+	}
 	markDirty();
 	updateDataStatus();
 }
@@ -2200,7 +2459,7 @@ void MainWindow::refreshScripts()
 		auto addDirs = [&](const QString& root, bool lib, bool fallback) {
 			if (!QFileInfo(root).isDir() || (lib && !_showLibs->isChecked())) return;
 			rootFor(lib);
-			QStringList skip = { QDir::cleanPath(_project.abs(_project.compileDir)), QDir::cleanPath(_project.abs(_project.pkgDir)) };
+			QStringList skip = { QDir::cleanPath(_project.abs(_project.compileDir)), QDir::cleanPath(_project.abs(_project.pkgDir)), QDir::cleanPath(_project.readmeDir()) };
 			if (!lib) for (const QString& l : _project.libraryDirs) skip << QDir::cleanPath(_project.abs(l));   // library folders are in the Libraries group
 			QDirIterator it(root, QDir::Dirs | QDir::NoDotAndDotDot, QDirIterator::Subdirectories);
 			QStringList dirs; dirs << root;
@@ -2225,6 +2484,44 @@ void MainWindow::refreshScripts()
 		if (_project.scriptDirs.isEmpty()) addDirs(_project.folder(), false, true);
 		for (const QString& d : _project.scriptDirs) addDirs(QDir::cleanPath(_project.abs(d)), false, false);
 		for (const QString& d : _project.libraryDirs) addDirs(QDir::cleanPath(_project.abs(d)), true, false);
+	}
+	// the "Readme" group: everything in <project>/Readme (packaged as PluginManager/Readme)
+	if (terms.isEmpty() || true)
+	{
+		auto* rroot = new QTreeWidgetItem;
+		rroot->setText(0, tr("Readme"));
+		rroot->setIcon(0, dirIcon);
+		rroot->setToolTip(0, tr("%1 - packaged as PluginManager/Readme").arg(QDir::toNativeSeparators(_project.readmeDir())));
+		rroot->setData(0, Qt::UserRole + 3, "R");
+		rroot->setData(0, Qt::UserRole + 2, _project.readmeDir());
+		QFont rf = rroot->font(0); rf.setBold(true); rroot->setFont(0, rf);
+		_scripts->addTopLevelItem(rroot);
+		std::function<void(QTreeWidgetItem*, const QString&)> fill = [&](QTreeWidgetItem* parent, const QString& dir) {
+			const QFileInfoList list = QDir(dir).entryInfoList(QDir::Dirs | QDir::Files | QDir::NoDotAndDotDot, QDir::DirsFirst | QDir::IgnoreCase | QDir::Name);
+			for (const QFileInfo& fi : list)
+			{
+				if (fi.isDir())
+				{
+					auto* d = new QTreeWidgetItem(parent);
+					d->setText(0, fi.fileName()); d->setIcon(0, dirIcon);
+					d->setData(0, Qt::UserRole + 4, true);
+					d->setData(0, Qt::UserRole + 2, fi.absoluteFilePath());
+					fill(d, fi.absoluteFilePath());
+				}
+				else
+				{
+					const QString hay = (fi.fileName()).toLower();
+					bool ok = true;
+					for (const QString& t : terms) if (!hay.contains(t)) ok = false;
+					if (!ok) continue;
+					auto* f = new QTreeWidgetItem(parent);
+					f->setText(0, fi.fileName()); f->setIcon(0, fileIcon); f->setText(1, tr("Readme"));
+					f->setData(0, Qt::UserRole + 4, true);
+					f->setData(0, Qt::UserRole + 5, fi.absoluteFilePath());
+				}
+			}
+		};
+		fill(rroot, _project.readmeDir());
 	}
 	updateFolderSummaries();
 	_scripts->expandAll();
@@ -2281,6 +2578,11 @@ void MainWindow::setMarks(bool library)
 void MainWindow::showScriptMenu(const QPoint& pos)
 {
 	QTreeWidgetItem* hit = _scripts->itemAt(pos);
+	if (hit && (hit->data(0, Qt::UserRole + 3).toString() == "R" || hit->data(0, Qt::UserRole + 4).toBool()))
+	{
+		readmeMenu(hit, pos);
+		return;
+	}
 	if (hit && !hit->parent() && hit->data(0, Qt::UserRole + 3).isValid())
 	{
 		// the "Scripts" / "Libraries" nodes: a new folder, and compiling everything for the scripts

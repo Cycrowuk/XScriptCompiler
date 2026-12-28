@@ -1,5 +1,5 @@
 {
-  "_comment": "XScript Studio settings that can be edited outside the program. 'packager' holds the lists of the SPK package information; the drop-down boxes also accept other typed values. Use 'Reload lists' in the program to apply. 'profiles' are the starting points offered in the New project dialog: xml and data are relative to the program folder (the xml/ and data/ folders of the installation); depends holds SPK Depend: lines.",
+  "_comment": "XScript Studio settings that can be edited outside the program. 'packager' holds the lists of the SPK package information; the drop-down boxes also accept other typed values. Use 'Reload lists' in the program to apply. 'profiles' are the starting points offered in the New project dialog: xml and data are relative to the program folder (the xml/ and data/ folders of the installation); depends holds SPK Depend: lines. packager.fileTypes: the SPK file types (name = keyword of the SPK script line); dest = folder of that type in the package/zip, empty = the destination is given for each extra file. Sound files that are not .wav go to soundtrack.",
   "packager": {
     "games": [
       {
@@ -52,6 +52,52 @@
       "Patch Mod",
       "Custom Start",
       "Package Update"
+    ],
+    "fileTypes": [
+      {
+        "name": "Script",
+        "dest": "scripts"
+      },
+      {
+        "name": "Text",
+        "dest": "t"
+      },
+      {
+        "name": "Readme",
+        "dest": "PluginManager/Readme"
+      },
+      {
+        "name": "Map",
+        "dest": "maps"
+      },
+      {
+        "name": "Mod",
+        "dest": "mods"
+      },
+      {
+        "name": "Uninstall",
+        "dest": "PluginManager/Uninstall"
+      },
+      {
+        "name": "Sound",
+        "dest": "s"
+      },
+      {
+        "name": "Extra",
+        "dest": "PluginManager/Extras"
+      },
+      {
+        "name": "Screen",
+        "dest": "loadscr"
+      },
+      {
+        "name": "Advert",
+        "dest": "PluginManager/Graphics"
+      },
+      {
+        "name": "Mission",
+        "dest": "director"
+      }
     ]
   },
   "profiles": [

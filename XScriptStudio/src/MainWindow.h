@@ -191,6 +191,12 @@ private:
 	void setGameBoxes(const QString& game);  // "X3FL 1.3" -> game and version boxes
 	QString gameFromBoxes() const;
 	QPlainTextEdit* _pkgDepends = nullptr;
+	void readmeMenu(QTreeWidgetItem* it, const QPoint& pos);   // the Readme group of the script list
+	QTableWidget* _pkgFiles = nullptr;
+	QPlainTextEdit* _pkgSpkLines = nullptr;
+	bool _pkgFilesFilling = false;
+	void addPackageFile(const QString& source);
+	void refreshPackageFiles();
 	QLabel* _pkgListInfo = nullptr;
 	QList<packager::Game> _pkgGames;
 	QRadioButton *_spkBuiltin = nullptr, *_spkManual = nullptr;

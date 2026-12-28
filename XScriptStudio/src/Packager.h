@@ -16,14 +16,22 @@ namespace packager
 		QStringList warnings;    // e.g. compiled files older than their source
 		int scripts = 0;
 		bool text = false;
+		QStringList skipped;     // extra files left out because the package has a file of that name already (scripts, texts, earlier extras)
+		QList<int> skippedEntries; // indexes (in Project::pkgFiles) of the extra file entries where every file was left out
+		int extras = 0;          // extra files (from the Package tab) in the package
+		bool readme = false;     // a readme is in the package
 	};
 
 	// Lists for the SPK package information (game, plugin type, script type). They come from config.json:
 	// the user's copy (<app config folder>/config.json) first, then config/config.json next to the program, then built-in defaults.
 	struct Game { QString id, name; QStringList versions; };
+	// SPK file types (Script, Text, Readme, Map, ...): the keyword of the SPK script line and the folder the files of that type go to in the
+	// package (empty = no fixed folder: the destination is given for each file). In config.json: packager.fileTypes.
+	struct FileType { QString name, dest; };
 	struct Config
 	{
 		QList<Game> games;
+		QList<FileType> fileTypes;
 		QStringList pluginTypes, scriptTypes;
 		QString source;          // the file the lists were read from ("" = built-in)
 		QString error;           // set when a file was found but could not be read
@@ -43,6 +51,10 @@ namespace packager
 	QString userConfigPath();
 	QString ensureUserConfig();   // creates the user's config.json from the current lists when it does not exist; returns its path
 
+	// text of a generated readme (project information, an "Information" section, file list); a null "information" = the default text
+	QString readmeTemplate(const Project& p, const QString& information = QString());
+	// the text of the Information section of a generated readme (found = false when the file has no such section)
+	QString readmeInformation(const QString& readme, bool* found = nullptr);
 	QString stageDir(const Project& p);                     // <package folder>/stage
 	QString baseName(const Project& p);                     // file name without extension, e.g. "Guilds-0.88"
 	Result createZip(const Project& p);

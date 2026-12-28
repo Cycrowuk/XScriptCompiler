@@ -9,6 +9,15 @@
 
 // An XScript Studio project (.xsproj, JSON) kept in the mod's folder. All paths are stored relative to the project folder
 // when they are inside it, so the folder can be moved or shared.
+// an extra file of the package (Package tab): source file or folder -> destination in the game folder layout
+struct PackageFile
+{
+	QString source;                 // file or folder (relative to the project folder or absolute)
+	QString dest;                   // path inside the package, e.g. "docs/readme.txt" or "t/" (a folder source keeps its layout below it)
+	int target = 0;                 // 0 = zip and SPK, 1 = zip only, 2 = SPK script only
+	QString spkType = "Extra";      // file type = keyword of the SPK script line (see config.json fileTypes; "" = none: only the copy to the stage folder)
+};
+
 // one text of the game text file: page and id as written in the scripts (the game's text prefix is added on export)
 struct TextEntry
 {
@@ -62,6 +71,8 @@ public:
 	QString pkgGame = "X3FL 1.3"; // SPK "Game:" line: game id and version
 	QString pkgForumLink, pkgEmail, pkgWebAddress;
 	QString pkgPluginType = "Mod", pkgScriptType = "Normal";
+	QList<PackageFile> pkgFiles;  // extra files copied into the package (images, docs, ...)
+	QStringList pkgSpkLines;      // extra raw lines added to the SPK packager script (one per line, written before the saving section)
 	bool pkgBuildSpk = false;     // run spktool on the packager script after creating it
 	QStringList pkgDepends;       // SPK "Depend:" lines, e.g. Unofficial Patch|1.3.20|Cycrow
 	QStringList defines;          // --define symbols used when compiling
@@ -72,6 +83,7 @@ public:
 	QString rel(const QString& absPath) const;        // make a path storable (relative when inside the folder)
 	QString relUp(const QString& absPath) const;      // like rel(), but may go up ("../..") when the path is on the same drive
 	QString compileDirPath() const;
+	QString readmeDir() const { return folder() + "/Readme"; }   // the project's readmes (packaged as PluginManager/Readme)
 	bool patchEnabled() const { return !patchFile.trimmed().isEmpty(); }
 	QString patchPath() const;                                // absolute patch file
 	QString patchedPath() const;                              // absolute path of the patched XML
