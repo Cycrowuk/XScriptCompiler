@@ -1,7 +1,7 @@
 #ifndef __LANGUAGES_H__
 #define __LANGUAGES_H__
 
-#include "Utils\WString.h"
+#include "Utils/WString.h"
 #include <map>
 #include <vector>
 

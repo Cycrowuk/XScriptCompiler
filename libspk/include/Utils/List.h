@@ -74,7 +74,6 @@ namespace Utils {
 	{
 		if (!_bDontClear) {
 			for (typename std::vector<T*>::iterator itr = _lItems->begin(); itr != _lItems->end(); itr++) {
-				T* data = (*itr);
 				delete (*itr);
 			}
 		}
@@ -86,7 +85,6 @@ namespace Utils {
 	void CList<T>::deleteItems()
 	{
 		for (typename std::vector<T*>::iterator itr = _lItems->begin(); itr != _lItems->end(); itr++) {
-			T* data = (*itr);
 			delete (*itr);
 		}
 		_lItems->clear();

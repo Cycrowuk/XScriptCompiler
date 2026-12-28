@@ -77,12 +77,25 @@ public:
 	const WString& convertTime(time_t whattime, bool shortdesc = false);
 	
 	static WString PadNumber(long iNum, int iAmount);
+	// one overload per integer type, so int, long and size_t all match exactly
+	// (a single Number(long) narrowed 64-bit size_t to Windows' 32-bit long)
+	static WString Number(int l) { return WString(static_cast<long long>(l)); }
+	static WString Number(unsigned int l) { return WString(static_cast<unsigned long long>(l)); }
 	static WString Number(long l) { return WString(l); }
+	static WString Number(unsigned long l) { return WString(static_cast<unsigned long long>(l)); }
+	static WString Number(long long l) { return WString(l); }
+	static WString Number(unsigned long long l) { return WString(l); }
 	static WString Format(const wchar_t *sFormat, ...);
 	static WString Null();
 	static WString FromFloat(float f, int dp = -1);
 	static WString FromString(const char* data);
 	static WString FromString(const unsigned char* data);
+
+	// Text stored in package files. Wide text is UTF-16LE (the bytes of a wchar_t string on Windows),
+	// older narrow text is one byte per character. Both stop at the first NUL or at the end of the data.
+	static WString FromUTF16LE(const unsigned char* data, size_t bytes);
+	static WString FromLatin1(const unsigned char* data, size_t bytes);
+	std::vector<unsigned char> toUTF16LE() const; // without a terminator
 
 	bool toBool() const;
 	long toLong() const;
@@ -95,6 +108,12 @@ public:
 	std::string toUTF8() const;
 	std::string toFileUTF8() const;
 	std::wstring toStdWString() const { return _data; }
+#ifdef _WIN32
+	// path argument for std::fstream constructors / open()
+	std::wstring toFsPath() const { return _data; }
+#else
+	std::string toFsPath() const; // UTF-8, backslashes converted to /
+#endif
 
 	const SString toString() const;
 	const std::string toStdString() const;

@@ -138,7 +138,7 @@ private:
 	bool _start(int iFlags, bool bSeekP);
 
 	void _readFileSize ();
-	void _seek(int iPos, int iFrom);
+	void _seek(size_t iPos, int iFrom);
 
 	bool _write(const char* buf, va_list args);
 	bool _write(const wchar_t* buf, va_list args);

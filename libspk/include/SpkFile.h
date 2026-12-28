@@ -77,7 +77,7 @@ public:
 
 	bool   IsCustomStart () const	{ return (m_iPackageType == PACKAGETYPE_CUSTOMSTART) ? true : false;  }
 	bool   IsPackageUpdate () const { return (m_iPackageType == PACKAGETYPE_UPDATE) ? true : false; }
-	bool   IsPatch () const			{ return (m_iPackageType == PACKAGETYPE_PATCH) ? true: false; }
+	bool   IsPatch () const	override	{ return m_iPackageType == PACKAGETYPE_PATCH; }
 	bool   IsLibrary ()	const		{ return (m_iPackageType == PACKAGETYPE_LIBRARY) ? true: false; }
 	bool   IsAnotherMod() const { if ((m_sOtherName.empty()) || (m_sOtherAuthor.empty())) return false; return true; }
 	bool   isAnotherMod() const { if ((m_sOtherName.empty()) || (m_sOtherAuthor.empty())) return false; return true; }
@@ -85,7 +85,7 @@ public:
 	int		GetScriptType() const	{ return m_iScriptType; }
 	int		GetPackageType() const	{ return m_iPackageType; }
 
-	virtual bool readWares(int iLang, CLinkList<SWareEntry> &list, const Utils::WString &empWares);
+	virtual bool readWares(int iLang, CLinkList<SWareEntry> &list, const Utils::WString &empWares) override;
 
 	// Custom Start
 	Utils::WString customStartName() const;
@@ -158,7 +158,7 @@ public:
 	void setCustomMap ( const Utils::WString &map ) { m_sCustomMap = map; }
 	void setLastReadme ( const Utils::WString &r ) { m_sLastReadme = r; }
 
-	virtual int GetType () { return TYPE_SPK; }
+	virtual int GetType () override { return TYPE_SPK; }
 	virtual BaseFileType type() const override { return BaseFileType::TYPE_SPK; }
 
 	void MergePackage(CBaseFile *p);
@@ -168,8 +168,8 @@ public:
 	static CSpkFile *convertFromOld(const Utils::WString &sOldFilename);
 
 protected:
-	virtual void Delete ();
-	virtual void SetDefaults ();
+	virtual void Delete () override;
+	virtual void SetDefaults () override;
 	virtual bool _checkHeader(const Utils::WString &header) const override;
 
 	// old conversion functions

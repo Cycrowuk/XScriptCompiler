@@ -26,7 +26,7 @@ tstruct SGameExeVersion {
 } SGameExeVersion;
 
 tstruct SGameExe {
-	struct SGameExe() : iFlags(0), iMaxPatch(0), iName(0), iAudioStream(1), iAddonTo(0), iTextNum(0) { }
+	SGameExe() : iFlags(0), iMaxPatch(0), iName(0), iAudioStream(1), iAddonTo(0), iTextNum(0) { }
 	Utils::WString sExe;
 	Utils::WString sName;
 	Utils::WString sModKey;
@@ -61,6 +61,12 @@ private:
 	CLinkList<SGameExe> m_lExe;
 
 public:
+	CGameExe() = default;
+	~CGameExe() { Reset(); }
+	// owns the entries in m_lExe
+	CGameExe(const CGameExe &) = delete;
+	CGameExe &operator=(const CGameExe &) = delete;
+
 	void Reset();
 
 	void parseExe(const Utils::WString &line);

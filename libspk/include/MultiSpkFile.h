@@ -5,7 +5,7 @@
 
 typedef struct SPKEXPORT SMultiSpkFile
 {
-	SMultiSpkFile() : bOn(false), iPos(0), pFile(nullptr) { iType = 0; bRemove = false; sData = 0; lSize = 0; }
+	SMultiSpkFile() : bOn(false), pFile(nullptr), iPos(0) { iType = 0; bRemove = false; sData = 0; lSize = 0; }
 	Utils::WString	sName;
 	char   *sData;
 	long    lSize;

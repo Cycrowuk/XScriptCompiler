@@ -84,7 +84,7 @@ public:
 	}
 	virtual void displayLog(LogType iType, int iLevel, const Utils::WString &sLogText) const
 	{
-		wprintf(L"%s\n", sLogText.c_str());
+		wprintf(L"%ls\n", sLogText.c_str()); // %ls: wide on both MSVC and glibc
 	}
 };
 

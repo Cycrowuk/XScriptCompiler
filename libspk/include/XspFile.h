@@ -154,7 +154,7 @@ public:
 	bool removeBodies(const Utils::WString &body);
 	bool removeAnimation(const Utils::WString &ani);
 
-	bool IsSigned() { return false; }
+	bool IsSigned() override { return false; }
 	bool IsValid ();
 	bool isShipyard(ShipyardRace s) const { return (_iShipyard & static_cast<unsigned long>(s)) ? true : false; }
 	bool anyShipyards() const { return (_iShipyard > 0) ? true : false; }
@@ -162,7 +162,7 @@ public:
 	virtual Utils::WString createValuesLine() const override;
 	virtual bool parseValueLine(const Utils::WString &line) override;
 
-	virtual int GetType () { return TYPE_XSP; }
+	virtual int GetType () override { return TYPE_XSP; }
 	virtual BaseFileType type() const override { return BaseFileType::TYPE_XSP; }
 
 	Utils::WString shipName(int lang);
@@ -234,11 +234,11 @@ public:
 
 	virtual bool loadPackageData(const Utils::WString &sFirst, const Utils::WString &sRest, const Utils::WString &sMainGame, Utils::WStringList &otherGames, Utils::WStringList &gameAddons, CProgressInfo *progress = NULL) override;
 	virtual bool GeneratePackagerScript(bool wildcard, Utils::WStringList *list, int game, const Utils::WStringList &gameAddons, bool datafile = false) override;
-	virtual void addGeneratedFiles(HZIP &hz);
+	virtual void addGeneratedFiles(HZIP &hz) override;
 
 protected:
-	virtual void Delete ();
-	virtual void SetDefaults ();
+	virtual void Delete () override;
+	virtual void SetDefaults () override;
 	virtual bool _checkHeader(const Utils::WString &header) const override;
 	SCockpit *_findCockpit(const Utils::WString &sID);
 	void _addSection(Utils::CList<STypesSection> &list, const Utils::WString &section, const Utils::WString &data);

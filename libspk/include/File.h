@@ -83,8 +83,6 @@ File class, Created by Matthew Gravestock (Cycrow)
 #include "File_IO.h"
 #include "zlib/zlib.h"
 #include "enums.h"
-//#include "x2bc/x2bc_common/bob_dom.h"
-//#include "x2bc/x2bc_common/bob_realfile_stream.h"
 
 // compression type
 enum { SPKCOMPRESS_NONE, SPKCOMPRESS_ZLIB, SPKCOMPRESS_7ZIP, SPKCOMPRESS_LZMA, SPKCOMPRESS_BEST };

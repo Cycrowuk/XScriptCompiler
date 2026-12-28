@@ -80,7 +80,6 @@ public:
 	inline operator char *() const					{ return (char *)c_str(); }
 	inline operator const unsigned char *() const	{ return (const unsigned char *)c_str(); }
 	inline operator unsigned char *() const			{ return (unsigned char *)c_str(); }
-	inline operator const std::string &() const		{ return (const std::string &)*this; }
 	inline operator const int () const				{ return this->toLong(); }
 	inline operator const long () const				{ return this->toLong(); }
 	inline operator const double () const			{ return this->toDouble(); }

@@ -23,7 +23,7 @@
 #define GAME_X3AP			4
 #define GAME_X3FL			5
 #define GAME_MAX			(GAME_X3FL)
-#define GAME_ALLNEW			(1 << 31)
+#define GAME_ALLNEW			(1u << 31)
 
 #define FILEVERSION 4.40f
 
@@ -67,7 +67,7 @@ tstruct SSPKHeader {
 
 
 tstruct SSPKHeader2 {
-	SSPKHeader2 () : iFileCompression(0), iDataCompression(0), iNumFiles(0), lSize(0), lFullSize(0) { }
+	SSPKHeader2 () : iNumFiles(0), lSize(0), lFullSize(0), iFileCompression(0), iDataCompression(0) { }
 	int iNumFiles;
 	long lSize;
 	long lFullSize;
@@ -203,7 +203,7 @@ public:
 	// installing
 	void SwitchFilePointer(C_File *oldFile, C_File *newFile);
 	bool installFiles(const Utils::WString &destdir, CProgressInfo *progress, CLinkList<C_File> *spklist, Utils::WStringList *errorStr, bool enabled = true, CPackages *packages = NULL );
-	virtual bool IsPatch () { return false; }
+	virtual bool IsPatch () const { return false; }
 
 	// installer functions
 	bool IsProfileEnabled () { return m_bProfile; }

@@ -1,7 +1,7 @@
 #ifndef __SPK_H__
 #define __SPK_H__
 
-#include "Logging/log.h"
+#include "logging/Log.h"
 #include "File.h"
 #include "SpkFile.h"
 #include "MultiSpkFile.h"
@@ -17,8 +17,9 @@
 #include "GameDirectories.h"
 #include "Languages.h"
 #include "Utils/List.h"
+#include "spkdef.h"
 
-//#include "StringList.h"
+#include "Utils/WStringList.h"
 
 typedef int s_int;
 
@@ -30,7 +31,7 @@ typedef int s_int;
 namespace SPK {
 	void			SPKEXPORT AssignAutomaticFiletypes(const Utils::WStringList &list);
 	s_int			SPKEXPORT GetAutomaticFiletype(const Utils::WString &file, Utils::WString *extradir, bool bUseSpecial);
-	Utils::WString	SPKEXPORT GetSizeString ( unsigned long size );
+	Utils::WString	SPKEXPORT GetSizeString ( unsigned long long size );
 	bool			SPKEXPORT WriteScriptStyleSheet(const Utils::WString &dest);
 	Utils::WString	SPKEXPORT ConvertTimeString(time_t time);
 	Utils::WString	SPKEXPORT FormatTextName(int id, int lang, bool newstyle);

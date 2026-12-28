@@ -451,6 +451,10 @@ public:
 		else if ( m_pFront == node )
 			m_pFront = node->next();
 
+		if ( m_pItr == node )
+			m_pItr = NULL;
+		--elements;
+
 		if ( del )
 			delete node;
 	}
