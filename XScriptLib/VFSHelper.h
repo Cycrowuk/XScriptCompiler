@@ -17,6 +17,12 @@ void         VFSHelper_SetAddon(const wchar_t* addon); // set the addon subdirec
 void         VFSHelper_SetTempDir(const wchar_t* tempDir);
 bool         VFSHelper_IsLoaded();
 std::wstring VFSHelper_ExtractFile(const wchar_t* vfsPath, const wchar_t* tempPath);
+// Only the texts of this language are loaded from now on (the other languages are skipped, which makes loading a text page much faster).
+// 0 = all languages. Call it once the language of the game is known, before the first text lookup.
+void         VFSHelper_SetLanguage(int lang);
+// Loads the text pages in as few passes over the text files as possible (instead of one pass per page, the first time each page is looked up).
+// Pages close to each other are loaded together. progress(done, total) is called after each pass.
+void         VFSHelper_PreloadTextPages(const std::vector<int>& pages, const std::function<void(size_t, size_t)>& progress = nullptr);
 std::wstring VFSHelper_FindText(int lang, int page, int id);
 bool         VFSHelper_TextExists(int lang, int page, int id);
 // Read a file into a wchar_t buffer, unpacking .pck format if needed.

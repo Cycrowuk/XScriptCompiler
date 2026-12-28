@@ -149,6 +149,7 @@
     <ClInclude Include="src\LibBridge.h" />
     <ClInclude Include="src\Packager.h" />
     <ClInclude Include="src\NewScriptDialog.h" />
+    <ClInclude Include="src\StepPanel.h" />
     <ClInclude Include="src\XmlModel.h" />
     <ClInclude Include="src\Project.h" />
   </ItemGroup>

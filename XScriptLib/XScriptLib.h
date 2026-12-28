@@ -19,6 +19,24 @@ void setLogCallback(LogCallback cb);
 // false (default) = VALUE, true = the first listed type.
 void setMultiTypeUsesFirst(bool useFirst);
 
+// Progress of the long operations (reading the game XML, writing the data file, scanning script files), for programs that show it.
+// task: "read-xml", "write-data" or "scan-scripts". The task is made of stepCount steps; stepIndex is the one in progress and current/total
+// count the items done within it (total 0 = not known). detail names what is being worked on now. finished is set once when the task is complete.
+// Called on the thread doing the work; keep the callback quick.
+struct ProgressInfo
+{
+	std::wstring task;
+	std::wstring detail;
+	unsigned long stepIndex = 0, stepCount = 0;
+	unsigned long current = 0, total = 0;
+	bool finished = false;
+};
+using ProgressCallback = std::function<void(const ProgressInfo&)>;
+std::vector<std::wstring> readXmlPhases();         // the names of the steps of the "read-xml" task, in order (stepIndex is the position in this list)
+void setProgressCallback(ProgressCallback cb);      // an empty function turns it off
+void xscriptLibProgress(const std::wstring& task, const std::wstring& detail, unsigned long stepIndex, unsigned long stepCount,
+	unsigned long current = 0, unsigned long total = 0, bool finished = false);
+
 // Internal helper — fires the current log callback with a message.
 // Available to other translation units (e.g. ScriptDataReader) that
 // want to emit verbose output without holding their own callback copy.

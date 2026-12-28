@@ -16,6 +16,8 @@ void BuildWorker::run(const BuildSettings& s)
 
 	bool ok = bridge::runBuild(req, [this](const std::wstring& line) {
 		emit logLine(QString::fromStdWString(line));
+	}, [this](const bridge::BuildProgress& p) {
+		emit stepProgress(QString::fromStdWString(p.id), QString::fromStdWString(p.title), (int)p.state, QString::fromStdWString(p.detail), p.fraction, QString::fromStdWString(p.parent));
 	});
 
 	if (ok)

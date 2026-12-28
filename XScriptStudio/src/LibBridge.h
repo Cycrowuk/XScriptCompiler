@@ -25,7 +25,19 @@ namespace bridge
 
 	// Builds the data file in-process, exactly like `XScriptCompiler --builddata`. Everything the library prints
 	// is sent to the sink. Only one build/view can run at a time (the library keeps global state).
-	bool runBuild(const BuildRequest& req, const LineSink& sink);
+	// The steps of a build and how far each has got. Every step is announced first (Waiting), then Running with a fraction, then Done or Failed.
+	struct BuildProgress
+	{
+		enum State { Waiting, Running, Done, Failed };
+		std::wstring id;        // game, read, write, scan, rewrite; read.0, read.1 ... are the parts of the read step
+		std::wstring parent;    // the step this one is a part of (empty for a main step)
+		std::wstring title;     // e.g. "Reading the game XML"
+		State state = Waiting;
+		std::wstring detail;    // what is being worked on now (a section name, a script file)
+		double fraction = 0;    // 0..1 within the step; < 0 = not known (the game directory is loaded in one go)
+	};
+	using BuildProgressFn = std::function<void(const BuildProgress&)>;
+	bool runBuild(const BuildRequest& req, const LineSink& sink, const BuildProgressFn& progress = nullptr);
 
 	struct CompileText { long page = 0, id = 0; std::wstring text, file; int line = 0; };   // a text exported with --text (page as written in the script)
 	struct CompileRequest

@@ -22,6 +22,8 @@
 
 static SPK::CVirtualFileSystem* s_vfs = nullptr;
 static std::set<int> s_loadedTextPages; // track which text pages have been loaded
+static std::vector<std::pair<int, int>> s_loadedRanges; // page ranges loaded together by VFSHelper_PreloadTextPages
+static int s_language = 0;
 static std::wstring s_tempDir; // custom temp directory (empty = use CPackages default)
 static VFSLogCallback s_vfsLog; // optional verbose logging callback
 
@@ -47,6 +49,7 @@ void VFSHelper_SetDir(const wchar_t* dir, const wchar_t* mod)
 	if (s_vfs->LoadFilesystem(Utils::WString(dir)))
 	{
 		s_loadedTextPages.clear(); // reset page cache for new filesystem
+		s_loadedRanges.clear();
 		if (mod && mod[0])
 			s_vfs->loadMod(Utils::WString(mod));
 	}
@@ -75,10 +78,53 @@ std::wstring VFSHelper_ExtractFile(const wchar_t* vfsPath, const wchar_t* tempPa
 
 // Ensure the text page is loaded into the VFS TextDB before lookup.
 // updateTexts() is expensive so we only call it once per page.
+static bool _pageLoaded(int page)
+{
+	if (s_loadedTextPages.find(page) != s_loadedTextPages.end()) return true;
+	for (const auto& r : s_loadedRanges) if (page >= r.first && page <= r.second) return true;
+	return false;
+}
+
+void VFSHelper_SetLanguage(int lang)
+{
+	if (!s_vfs) return;
+	if (lang < 0) lang = 0;
+	if (lang != s_language)
+	{
+		s_language = lang;
+		s_loadedTextPages.clear();   // the pages have to be read again for the new language
+		s_loadedRanges.clear();
+	}
+	s_vfs->setLanguage(lang);
+}
+
+void VFSHelper_PreloadTextPages(const std::vector<int>& pagesIn, const std::function<void(size_t, size_t)>& progress)
+{
+	if (!s_vfs) return;
+	std::set<int> pages;
+	for (int p : pagesIn) if (p > 0 && !_pageLoaded(p)) pages.insert(p);
+	if (pages.empty()) return;
+	// group the pages that are close to each other: one pass over the text files for each group
+	std::vector<std::pair<int, int>> groups;
+	for (int p : pages)
+	{
+		if (!groups.empty() && p - groups.back().second <= 100) groups.back().second = p;
+		else groups.push_back({ p, p });
+	}
+	for (size_t i = 0; i < groups.size(); ++i)
+	{
+		if (s_vfsLog)
+			s_vfsLog(L"VFS: loading text pages " + std::to_wstring(groups[i].first) + L" to " + std::to_wstring(groups[i].second));
+		s_vfs->updateTexts(groups[i].first, groups[i].second);
+		s_loadedRanges.push_back(groups[i]);
+		if (progress) progress(i + 1, groups.size());
+	}
+}
+
 static void _ensureTextPage(int page)
 {
 	if (!s_vfs) return;
-	if (s_loadedTextPages.find(page) == s_loadedTextPages.end())
+	if (!_pageLoaded(page))
 	{
 		if (s_vfsLog)
 		{
@@ -114,6 +160,8 @@ void VFSHelper_SetLogCallback(VFSLogCallback cb) { s_vfsLog = cb; }
 void VFSHelper_SetTempDir(const wchar_t*) {}
 void VFSHelper_SetDir(const wchar_t*, const wchar_t*) {}
 void VFSHelper_SetAddon(const wchar_t*) {}
+void VFSHelper_SetLanguage(int) {}
+void VFSHelper_PreloadTextPages(const std::vector<int>&, const std::function<void(size_t, size_t)>&) {}
 bool VFSHelper_IsLoaded() { return false; }
 std::wstring VFSHelper_ExtractFile(const wchar_t*, const wchar_t*) { return L""; }
 std::wstring VFSHelper_FindText(int, int, int) { return L""; }

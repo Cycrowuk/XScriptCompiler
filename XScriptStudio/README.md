@@ -264,3 +264,10 @@ Per script: right-click > **Auto version** > Project setting / Always / Never (s
 The dialog (New script and Edit details) also holds the script's **Compile settings**: its *Output format* (project default / XML / packed) and *Auto version* (project setting / always / never), and Edit details can switch the file between Script and Library.
 These are stored in the project (not in the script). With several scripts selected, right-click > Output format / Auto version still sets them all at once.
 
+## Build progress
+
+While the data file is built, the Build page shows each step with its own progress bar: loading the game directory, reading the game XML (split into its 14 parts - game data, data types, parameter definitions, constants, categories, functions, loading texts, command texts, object commands, ware types, races, properties, custom entries, macros - each with its own bar; the big ones count their items, and the parts fold away when the read is done), writing the data file, scanning the script files (file by file) and saving the script definitions. A step turns green when done, or red when it failed.
+The numbers come from a progress callback in XScriptLib: `setProgressCallback()` in `XScriptLib.h` reports `ProgressInfo` (task `read-xml`, `write-data` or `scan-scripts`, the step x of y, items done of total, what is being worked on, finished). `LibBridge` turns it into the build steps.
+
+On the command line, `XScriptCompiler --builddata <game.xml> --out <data.dat> [--scan_scripts] --progress` shows the same steps: on a terminal one redrawn line with a bar, the percentage and the part being worked on; with redirected output (or `--verbose`) one line per step.
+

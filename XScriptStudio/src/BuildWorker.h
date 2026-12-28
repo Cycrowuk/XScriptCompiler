@@ -12,5 +12,6 @@ public slots:
 signals:
 	void logLine(const QString& text);
 	void summaryLine(const QString& text);
+	void stepProgress(const QString& id, const QString& title, int state, const QString& detail, double fraction, const QString& parent);   // state: 0 waiting, 1 running, 2 done, 3 failed
 	void finished(bool ok);
 };

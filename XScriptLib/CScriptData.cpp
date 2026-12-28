@@ -3,6 +3,7 @@
 #include "ParseArguments.h"
 
 #include "ScriptDataReader.h"
+#include "XScriptLib.h"
 #include <iostream>
 #include <algorithm>
 #include <unordered_set>
@@ -1521,6 +1522,7 @@ bool CScriptData::saveData(const std::wstring& filename)
 	}
 
 	outfile.close();
+	xscriptLibProgress(L"write-data", L"", 22, 22, 0, 0, true);
 	return true;
 }
 
@@ -2243,6 +2245,14 @@ bool CScriptData::_writeHeader(std::ofstream& out, const std::string& name, unsi
 #else
 	strncpy(header.header, name.c_str(), sizeof(header.header) - 1);
 #endif
+	// progress of saving: the sections are counted (XSCRIPTDATA itself is the file header, saveData writes 22 sections after it)
+	if (name != "XSCRIPTDATA")
+	{
+		static unsigned long section = 0;
+		if (name == "GAMEDATA") section = 0;   // the first section
+		xscriptLibProgress(L"write-data", std::wstring(name.begin(), name.end()), section < 22 ? section : 21, 22);
+		++section;
+	}
 	// set the count to the number of data entries that follows
 	header.count = count;
 	out.write(reinterpret_cast<char*>(&header), sizeof(header));

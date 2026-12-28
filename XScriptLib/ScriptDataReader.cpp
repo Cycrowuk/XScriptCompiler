@@ -52,6 +52,29 @@ ScriptDataReader::ScriptDataReader(CScriptData* data) : _pData(data)
 
 }
 
+// progress of reading the XML: it is read in this many phases, and the big ones report their items
+static const wchar_t* const kPhaseNames[] = { L"Game data", L"Data types", L"Parameter definitions", L"Constants", L"Categories", L"Functions", L"Loading texts", L"Command texts",
+	L"Object commands", L"Ware types", L"Races", L"Object properties", L"Custom entries", L"Macros" };
+static const unsigned long kReadPhases = sizeof(kPhaseNames) / sizeof(kPhaseNames[0]);
+std::vector<std::wstring> readXmlPhases() { return std::vector<std::wstring>(kPhaseNames, kPhaseNames + kReadPhases); }
+static unsigned long g_readPhase = 0;
+static unsigned long countNodes(rapidxml::xml_node<wchar_t>* parent, const wchar_t* name)
+{
+	unsigned long n = 0;
+	if (parent) for (rapidxml::xml_node<wchar_t>* c = parent->first_node(name); c; c = c->next_sibling(name)) ++n;
+	return n;
+}
+static void readPhase()
+{
+	xscriptLibProgress(L"read-xml", kPhaseNames[g_readPhase], g_readPhase, kReadPhases);
+	++g_readPhase;
+}
+static void readItems(const wchar_t*, unsigned long done, unsigned long total)
+{
+	const unsigned long idx = g_readPhase ? g_readPhase - 1 : 0;
+	xscriptLibProgress(L"read-xml", kPhaseNames[idx], idx, kReadPhases, done, total);
+}
+
 bool ScriptDataReader::readData(const std::wstring& filename)
 {
 	if (!_pData)
@@ -83,6 +106,8 @@ bool ScriptDataReader::readData(const std::wstring& filename)
 		throw XScript::Exception("XML Read Error, unable to find root node <XScript>");
 	}
 
+	g_readPhase = 0;
+	readPhase();
 	// read the game data
 	_readGameData(root_node);
 
@@ -100,6 +125,7 @@ bool ScriptDataReader::readData(const std::wstring& filename)
 	}
 
 	int language = static_cast<int>(_pData->_gameData.language);
+	if (vfsIsLoaded()) VFSHelper_SetLanguage(language);   // only this language's texts are read from the game files
 
 	// When VFS is loaded, text lookups go through vfsFindText() — the VFS
 	// already loaded all text files when LoadFilesystem() was called, so no
@@ -108,22 +134,27 @@ bool ScriptDataReader::readData(const std::wstring& filename)
 	// Text lookup uses VFS when loaded; empty strings in local mode (no TextDB)
 
 	// read all the data types
+	readPhase();
 	_readDataTypes(root_node);
 	xscriptLibLog(L"  DataTypes loaded:  " + std::to_wstring(_pData->_dataTypesData.size()));
 
 	// read all the pardef
+	readPhase();
 	_readParDefs(root_node);
 	xscriptLibLog(L"  ParDefs loaded:    " + std::to_wstring(_pData->_pardefData.size()));
 
 	// read all the constant data
+	readPhase();
 	_readConstants(root_node);
 	xscriptLibLog(L"  Constants loaded:  " + std::to_wstring(_pData->_constData.size()));
 
 	// read the command categories (must come before the functions, which refer to them)
+	readPhase();
 	_readCategories(root_node);
 	xscriptLibLog(L"  Categories loaded: " + std::to_wstring(_pData->_categories.size()));
 
 	// read all the function data
+	readPhase();
 	_readFunctions(root_node);
 	{
 		size_t funcCount = 0;
@@ -132,13 +163,32 @@ bool ScriptDataReader::readData(const std::wstring& filename)
 		xscriptLibLog(L"  Functions loaded:  " + std::to_wstring(funcCount));
 	}
 
+	readPhase();   // Loading texts
+	if (vfsIsLoaded())
+	{
+		// every text page that is needed below, loaded in a single go (reading them one page at a time goes through all the text files each time)
+		std::vector<int> pages = { 17, 2003 };
+		if (rapidxml::xml_node<wchar_t>* cmds = root_node->first_node(L"Commands"))
+			for (rapidxml::xml_node<wchar_t>* c = cmds->first_node(L"CommandList"); c; c = c->next_sibling(L"CommandList"))
+				for (rapidxml::xml_attribute<wchar_t>* a = c->first_attribute(); a; a = a->next_attribute())
+				{
+					const std::wstring n = a->name();
+					if (n != L"code" && n != L"name" && n != L"description" && n != L"short") continue;
+					try { pages.push_back(static_cast<int>(XScript::Utils::toInt(a->value()))); } catch (const std::exception&) {}
+				}
+		VFSHelper_PreloadTextPages(pages, [](size_t done, size_t total) { xscriptLibProgress(L"read-xml", L"Loading texts", g_readPhase - 1, kReadPhases, static_cast<unsigned long>(done), static_cast<unsigned long>(total)); });
+	}
+	readPhase();
 	// Populate command text strings from VFS page 2003.
 	// These are stored in the Function data so CScript can use them without VFS access.
 	if (vfsIsLoaded())
 	{
 		size_t cmdTextCount = 0;
+		unsigned long cmdDone = 0;
+		const unsigned long cmdTotal = static_cast<unsigned long>(_pData->_functionData.size());
 		for (auto& func : _pData->_functionData)
 		{
+			if ((cmdDone++ & 127) == 0) readItems(L"", cmdDone - 1, cmdTotal);
 			if (func.name.empty())
 				continue; // skip empty/unused slots
 			if (VFSHelper_TextExists(language, 2003, static_cast<int>(func.id)))
@@ -157,28 +207,35 @@ bool ScriptDataReader::readData(const std::wstring& filename)
 	}
 
 	// read all object commands
+	readPhase();
 	_readCommands(root_node, language, nullptr);
 	xscriptLibLog(L"  Commands loaded:   " + std::to_wstring(_pData->_commands.size()));
 
 	// read all the ware types (wares, ships, stations, etc)
+	readPhase();
 	_readWareTypes(root_node, language, nullptr);
 	xscriptLibLog(L"  WareTypes loaded:  " + std::to_wstring(_pData->_wareTypesData.size()));
 
 	// read all the races
+	readPhase();
 	_readRaces(root_node);
 	xscriptLibLog(L"  Races loaded:      " + std::to_wstring(_pData->_raceData.size()));
 
 	// read all the object properties
+	readPhase();
 	_readProperties(root_node);
 	xscriptLibLog(L"  Properties loaded: " + std::to_wstring(_pData->_objectProperties.size()));
 
 	// read any of the custom entries
+	readPhase();
 	_readCustomEntries(root_node);
 
 	// read macro definitions
+	readPhase();
 	_readMacros(root_node);
 	xscriptLibLog(L"  Macros loaded:     " + std::to_wstring(_pData->_macros.size()));
 
+	xscriptLibProgress(L"read-xml", L"", kReadPhases, kReadPhases, 0, 0, true);
 	// finished, clear the data
 	delete buffer;
 	delete doc;
@@ -522,8 +579,11 @@ void ScriptDataReader::_readFunctions(rapidxml::xml_node<wchar_t>* root_node)
 	rapidxml::xml_node<wchar_t>* node = root_node->first_node(L"Functions");
 	if (node)
 	{
+		const unsigned long itemTotal = countNodes(node, L"Function");
+		unsigned long itemDone = 0;
 		for (rapidxml::xml_node<wchar_t>* childNode = node->first_node(L"Function"); childNode; childNode = childNode->next_sibling(L"Function"))
 		{
+			if ((itemDone++ & 63) == 0) readItems(L"Functions", itemDone - 1, itemTotal);
 			std::wstring id, desc, code, object, specialType, alias, nsName, nsAlias, categories;
 			bool allowKeyword = false;
 			for (rapidxml::xml_attribute<wchar_t>* attr = childNode->first_attribute(); attr; attr = attr->next_attribute())
@@ -804,8 +864,11 @@ void ScriptDataReader::_readCommands(rapidxml::xml_node<wchar_t>* root_node, int
 	rapidxml::xml_node<wchar_t>* mainNode = root_node->first_node(L"Commands");
 	if (mainNode)
 	{
+		const unsigned long itemTotal = countNodes(mainNode, L"CommandList");
+		unsigned long itemDone = 0;
 		for (rapidxml::xml_node<wchar_t>* node = mainNode->first_node(L"CommandList"); node; node = node->next_sibling(L"CommandList"))
 		{
+			readItems(L"Object commands", itemDone++, itemTotal);
 			std::wstring id, code, text, sShort, desc, sDT;
 			for (rapidxml::xml_attribute<wchar_t>* attr = node->first_attribute(); attr; attr = attr->next_attribute())
 			{
@@ -886,8 +949,11 @@ void ScriptDataReader::_readWareTypes(rapidxml::xml_node<wchar_t>* root_node, in
 	rapidxml::xml_node<wchar_t>* mainNode = root_node->first_node(L"WareTypes");
 	if (mainNode)
 	{
+		const unsigned long itemTotal = countNodes(mainNode, L"WareType");
+		unsigned long itemDone = 0;
 		for (rapidxml::xml_node<wchar_t>* node = mainNode->first_node(L"WareType"); node; node = node->next_sibling(L"WareType"))
 		{
+			readItems(L"", itemDone++ * 1000, itemTotal * 1000);
 			std::wstring text, file;
 			unsigned int id = 0, textpos = 0;
 			for (rapidxml::xml_attribute<wchar_t>* attr = node->first_attribute(); attr; attr = attr->next_attribute())
@@ -915,6 +981,7 @@ void ScriptDataReader::_readWareTypes(rapidxml::xml_node<wchar_t>* root_node, in
 				{
 					for (size_t i = 0; i < list.size(); i++)
 					{
+						if ((i & 15) == 0) readItems(L"", (itemDone - 1) * 1000 + static_cast<unsigned long>(i * 1000 / list.size()), itemTotal * 1000);   // the wares of this type
 						unsigned int wareid = TYPECODE(id, static_cast<unsigned int>(i));
 						std::wstring text, desc;
 

@@ -12,6 +12,7 @@ class QTabWidget;
 class QLabel;
 class QThread;
 class BuildWorker;
+class StepPanel;
 
 class BuildPage : public QWidget
 {
@@ -83,6 +84,7 @@ private:
 
 	QThread* _thread = nullptr;
 	BuildWorker* _worker = nullptr;
+	StepPanel* _steps = nullptr;
 	QStringList _implicitDirs, _implicitExcludes;
 	bool _building = false;
 	bool _loading = false;

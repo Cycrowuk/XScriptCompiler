@@ -106,11 +106,79 @@ namespace
 bool hasGameArchiveSupport() { return XSCRIPT_HAS_VFS != 0; }
 std::string libraryVersion() { return XSCRIPT_VERSION; }
 
-bool runBuild(const BuildRequest& req, const LineSink& sink)
+bool runBuild(const BuildRequest& req, const LineSink& sink, const BuildProgressFn& progress)
 {
 	std::lock_guard<std::mutex> lock(g_runMutex);
 	Capture capture(sink);
 	bool ok = false;
+
+	// the steps of this build, in order, and the one that is running
+	struct Step { std::wstring id, title; };
+	std::vector<Step> steps;
+	if (!req.gameDir.empty()) steps.push_back({ L"game", L"Loading the game directory" });
+	steps.push_back({ L"read", L"Reading the game XML" });
+	steps.push_back({ L"write", L"Writing the data file" });
+	if (req.scanScripts) { steps.push_back({ L"scan", L"Scanning script files" }); steps.push_back({ L"rewrite", L"Saving the script definitions" }); }
+	std::wstring running, runningSub;
+	std::set<std::wstring> completed;
+	const std::vector<std::wstring> readParts = readXmlPhases();
+	auto titleOf = [&](const std::wstring& id) { for (const Step& s : steps) if (s.id == id) return s.title; return std::wstring(); };
+	auto report = [&](const std::wstring& id, BuildProgress::State st, const std::wstring& detail, double fraction) {
+		if (!progress || id.empty()) return;
+		BuildProgress p; p.id = id; p.title = titleOf(id); p.state = st; p.detail = detail; p.fraction = fraction;
+		if (st == BuildProgress::Done) completed.insert(id);
+		progress(p);
+	};
+	auto begin = [&](const std::wstring& id) {      // starts a step; the one running before it is complete
+		if (running == id) return;
+		if (!running.empty()) report(running, BuildProgress::Done, L"", 1.0);
+		running = id;
+		report(id, BuildProgress::Running, L"", 0.0);
+	};
+	long lastSub = -1;
+	std::function<void(bool)> endSub;   // closes the part of the read that is open
+	auto finishRunning = [&](bool good) {
+		std::wstring id = running;
+		if (id.empty() && !good)   // failed before the step reported anything (e.g. the XML cannot be opened): the first step not done
+			for (const Step& s : steps) if (!completed.count(s.id)) { id = s.id; break; }
+		if (!id.empty()) report(id, good ? BuildProgress::Done : BuildProgress::Failed, L"", good ? 1.0 : 0.0);
+		if (id == L"read") endSub(good);
+		running.clear();
+	};
+	auto reportSub = [&](size_t i, BuildProgress::State st, const std::wstring& detail, double fraction) {
+		if (!progress || i >= readParts.size()) return;
+		BuildProgress p; p.id = L"read." + std::to_wstring(i); p.parent = L"read"; p.title = readParts[i]; p.state = st; p.detail = detail; p.fraction = fraction;
+		progress(p);
+	};
+	for (const Step& s : steps)
+	{
+		report(s.id, BuildProgress::Waiting, L"", 0.0);
+		if (s.id == L"read") for (size_t i = 0; i < readParts.size(); ++i) reportSub(i, BuildProgress::Waiting, L"", 0.0);
+	}
+	endSub = [&](bool good) { if (lastSub >= 0) reportSub((size_t)lastSub, good ? BuildProgress::Done : BuildProgress::Failed, L"", good ? 1.0 : 0.0); lastSub = -1; };
+	bool scanFinished = false;
+	setProgressCallback([&](const ProgressInfo& p) {
+		const double within = p.total ? (double)(p.current < p.total ? p.current : p.total) / (double)p.total : 0.0;
+		const double frac = p.stepCount ? (((double)p.stepIndex + within) / (double)p.stepCount) : within;
+		const double f = frac < 0 ? 0 : frac > 1 ? 1 : frac;
+		std::wstring id;
+		if (p.task == L"read-xml") id = L"read";
+		else if (p.task == L"write-data") id = scanFinished ? L"rewrite" : L"write";
+		else if (p.task == L"scan-scripts") id = L"scan";
+		if (id.empty()) return;
+		begin(id);
+		if (p.task == L"read-xml")   // the parts of the read: the one before this is complete
+		{
+			if (p.finished) endSub(true);
+			else
+			{
+				if (lastSub != (long)p.stepIndex) { endSub(true); lastSub = (long)p.stepIndex; }
+				reportSub(p.stepIndex, BuildProgress::Running, p.total ? std::to_wstring(p.current) + L" / " + std::to_wstring(p.total) : std::wstring(), p.total ? within : 0.0);
+			}
+		}
+		if (p.finished) { report(id, BuildProgress::Done, L"", 1.0); running.clear(); if (p.task == L"scan-scripts") scanFinished = true; }
+		else report(id, BuildProgress::Running, p.detail, f);
+	});
 	try
 	{
 		if (req.verbose)
@@ -124,13 +192,17 @@ bool runBuild(const BuildRequest& req, const LineSink& sink)
 			if (g_loadedGameDir == req.gameDir && g_loadedGameMod == req.gameMod)
 			{
 				sink(L"Game directory: " + req.gameDir + L" (already loaded)");
+				begin(L"game"); finishRunning(true);
 			}
 			else
 			{
 				if (!g_loadedGameDir.empty())
 					sink(L"Warning: another game directory was already loaded in this session; "
 					     L"restart XScript Studio if the data is not what you expect.");
+				begin(L"game");
+				report(L"game", BuildProgress::Running, req.gameDir, -1.0);
 				setGameDir(req.gameDir, req.gameMod);
+				finishRunning(true);
 				g_loadedGameDir = req.gameDir;
 				g_loadedGameMod = req.gameMod;
 				sink(L"Game directory: " + req.gameDir);
@@ -152,9 +224,12 @@ bool runBuild(const BuildRequest& req, const LineSink& sink)
 		if (!loadXmlData(req.gameXml, req.output))
 		{
 			sink(L"FAILED");
+			finishRunning(false);
 			setLogCallback(nullptr);
+			setProgressCallback(nullptr);
 			return false;
 		}
+		finishRunning(true);
 		sink(L"OK");
 		sink(L"Data file: " + req.output + L" has been written");
 
@@ -176,6 +251,7 @@ bool runBuild(const BuildRequest& req, const LineSink& sink)
 			setScanExcludes(std::vector<std::wstring>());
 			if (!scanned)
 			{
+				finishRunning(false);
 				sink(L"Warning: script scan failed or no scripts found.");
 			}
 			else
@@ -186,12 +262,16 @@ bool runBuild(const BuildRequest& req, const LineSink& sink)
 	{
 		sink(std::wstring(L"Error: ") + widen(e.what()));
 		ok = false;
+		finishRunning(false);
 	}
 	catch (...)
 	{
 		sink(L"Error: unexpected failure while building the data file");
 		ok = false;
+		finishRunning(false);
 	}
+	finishRunning(true);
+	setProgressCallback(nullptr);
 	setLogCallback(nullptr);
 	return ok;
 }

@@ -15,6 +15,13 @@
 #include <algorithm>
 #include <fstream>
 #include <set>
+#ifdef _WIN32
+#include <io.h>
+#define XS_ISATTY(f) _isatty(_fileno(f))
+#else
+#include <unistd.h>
+#define XS_ISATTY(f) isatty(fileno(f))
+#endif
 
 #include "../XScriptLib/XScriptLib.h"
 #ifdef _WIN32
@@ -24,6 +31,67 @@
 #endif
 
 #pragma warning(disable:4996)
+
+// --progress ---------------------------------------------------------------------------------
+// Shows how far --builddata has got: on a terminal one line that is redrawn (a bar, the percentage and what is being worked on),
+// otherwise (redirected output, or with --verbose) one line when each step starts and when the task is done.
+
+static bool g_progressInPlace = false;     // redraw one line instead of printing a line per step
+static size_t g_progressWidth = 0;         // length of the line drawn last, to wipe it
+static bool g_progressStarted = false;
+
+static std::string progressNarrow(const std::wstring& w)
+{
+    std::string r;
+    for (wchar_t c : w) r += (c > 0 && c < 128) ? (char)c : '?';
+    return r;
+}
+
+static void progressWipe()
+{
+    if (g_progressWidth) std::cout << "\r" << std::string(g_progressWidth, ' ') << "\r";
+    g_progressWidth = 0;
+}
+
+static void showProgress(const ProgressInfo& p)
+{
+    const char* label = p.task == L"read-xml" ? "Reading the game XML" : p.task == L"write-data" ? "Writing the data file" : p.task == L"scan-scripts" ? "Scanning script files" : "Working";
+    const double within = p.total ? (double)(p.current < p.total ? p.current : p.total) / (double)p.total : 0.0;
+    const double f = p.finished ? 1.0 : (p.stepCount ? ((double)p.stepIndex + within) / (double)p.stepCount : within);
+    const int pct = (int)(f * 100.0 + 0.0001);
+    if (!g_progressStarted) { std::cout << std::endl; g_progressStarted = true; }   // the "Building new data file" line has no end yet
+    if (g_progressInPlace)
+    {
+        if (p.finished)
+        {
+            progressWipe();
+            std::cout << "\t" << label << " ... done" << std::endl;
+            return;
+        }
+        const int cells = 24, filled = pct * cells / 100;
+        std::string line = std::string("\t") + label + " [" + std::string(filled, '#') + std::string(cells - filled, '-') + "] " + std::to_string(pct) + "%";
+        if (p.stepCount > 1) line += "  (" + std::to_string(p.stepIndex + 1) + "/" + std::to_string(p.stepCount) + ")";
+        const std::string detail = progressNarrow(p.detail);
+        if (!detail.empty()) line += "  " + detail;
+        if (line.size() > 78) line.resize(78);
+        std::cout << "\r" << line;
+        if (line.size() < g_progressWidth) std::cout << std::string(g_progressWidth - line.size(), ' ') << "\r" << line;
+        g_progressWidth = line.size();
+        std::cout.flush();
+        return;
+    }
+    // one line per step
+    static std::wstring lastKey;
+    if (p.finished) { std::cout << "\t" << label << " ... done" << std::endl; lastKey.clear(); return; }
+    // writing the data file has 22 sections: one line for the whole task
+    const std::wstring key = p.task == L"write-data" ? p.task : p.task + L"/" + std::to_wstring(p.stepIndex);
+    if (key == lastKey) return;
+    lastKey = key;
+    std::cout << "\t" << label;
+    if (p.stepCount > 1 && p.task != L"write-data") std::cout << " (" << (p.stepIndex + 1) << "/" << p.stepCount << ")";
+    if (!p.detail.empty() && p.task != L"write-data") std::cout << ": " << progressNarrow(p.detail);
+    std::cout << std::endl;
+}
 
 // --outdir helpers ---------------------------------------------------------------------------
 
@@ -328,6 +396,8 @@ int main(int argc, char *argv[])
         std::cout << "\t\t - Skips these script files (or whole folders, when the name ends in / or \\) while scanning, e.g. library files that are only #included" << std::endl;
         std::cout << "\t" << exe << " --builddata <game.xml> --out <data.dat> [--gamedir <path>] --verbose" << std::endl;
         std::cout << "\t\t - Prints verbose output: files used, section counts, commandText stats" << std::endl;
+        std::cout << "\t" << exe << " --builddata <game.xml> --out <data.dat> [--scan_scripts] --progress" << std::endl;
+        std::cout << "\t\t - Shows the progress of each step: reading the game XML (by section), writing the data file, scanning the script files" << std::endl;
         std::cout << "\t" << exe << " --load_data <datafile> --compile <script.XScript> --out <out.xml> --include <lib.xs> [--include <lib2.xs> ...]" << std::endl;
         std::cout << "\t\t - Includes the file in every compiled script, as if each script started with #include \"<lib.xs>\"" << std::endl;
         std::cout << "\t" << exe << " --load_data <datafile> --compile <my.XScript> --out <out.xml> --text <0001-L044.xml|.pck>" << std::endl;
@@ -371,6 +441,7 @@ int main(int argc, char *argv[])
         std::string gameDir;    // --gamedir: X3 game installation directory
         std::string gameMod;    // --gamemod: mod to load into the VFS
         bool scanScripts = false; // --scan_scripts: enable script file scanning in builddata
+        bool progress = false;   // --progress: show the progress of --builddata
         bool verbose = false;    // --verbose: detailed output (builddata progress, viewdata script details)
         CommandType type = CommandType::None;
         CommandType setType = CommandType::None;
@@ -398,6 +469,8 @@ int main(int argc, char *argv[])
                 scanScripts = true;
             else if (itr->first == "verbose")
                 verbose = true;
+            else if (itr->first == "progress")
+                progress = true;
             else if (itr->first.substr(0, 7) == "define:")
             {
                 // --define:NAME  — pre-define a symbol for #ifdef use
@@ -606,6 +679,12 @@ int main(int argc, char *argv[])
         }
         case CommandType::BuildData:
             std::cout << "Building new data file: " << file << "...  ";
+
+            if (progress)
+            {
+                g_progressInPlace = !verbose && XS_ISATTY(stdout);
+                setProgressCallback(showProgress);
+            }
 
             // Set up verbose logging callback before any work begins
             if (verbose)

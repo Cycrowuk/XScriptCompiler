@@ -58,6 +58,17 @@ void xscriptLibLog(const std::wstring& msg)
 	_log(msg);
 }
 
+static ProgressCallback g_progressCallback;
+void setProgressCallback(ProgressCallback cb) { g_progressCallback = cb; }
+void xscriptLibProgress(const std::wstring& task, const std::wstring& detail, unsigned long stepIndex, unsigned long stepCount,
+	unsigned long current, unsigned long total, bool finished)
+{
+	if (!g_progressCallback) return;
+	ProgressInfo p;
+	p.task = task; p.detail = detail; p.stepIndex = stepIndex; p.stepCount = stepCount; p.current = current; p.total = total; p.finished = finished;
+	g_progressCallback(p);
+}
+
 // ─────────────────────────────────────────────────────────────────────────────
 
 void setGameDir(const std::wstring& dir, const std::wstring& mod)
@@ -1473,6 +1484,26 @@ bool scanScriptFiles(const std::vector<std::wstring>& dirs, const std::wstring& 
 	unsigned int totalFound = 0;
 	std::set<std::wstring> xsNames; // global dedup set across all directories
 
+	// the number of files to look at, for the progress
+	unsigned long scanTotal = 0, scanDone = 0;
+	for (size_t d = 0; d < dirs.size(); ++d)
+	{
+		std::wstring dir = dirs[d].empty() ? L"." : dirs[d];
+		if (!dir.empty() && dir.back() != L'\\' && dir.back() != L'/')
+			dir += L'\\';
+		for (const wchar_t* ext : { L"*.xs", L"*.xml", L"*.pck" })
+		{
+			_wfinddata_t cfd;
+			intptr_t ch = _wfindfirst((dir + ext).c_str(), &cfd);
+			if (ch != -1)
+			{
+				do { ++scanTotal; } while (_wfindnext(ch, &cfd) == 0);
+				_findclose(ch);
+			}
+		}
+	}
+	xscriptLibProgress(L"scan-scripts", L"", 0, 1, 0, scanTotal);
+
 	for (size_t d = 0; d < dirs.size(); ++d)
 	{
 		std::wstring dir = dirs[d].empty() ? L"." : dirs[d];
@@ -1489,6 +1520,7 @@ bool scanScriptFiles(const std::vector<std::wstring>& dirs, const std::wstring& 
 				do
 				{
 					std::wstring fname(fd.name);
+					xscriptLibProgress(L"scan-scripts", fname, 0, 1, ++scanDone, scanTotal);
 					if (_isScanExcluded(dir + fname)) continue;
 					std::wstring baseName = fname.substr(0, fname.size() - 3);
 					xsNames.insert(baseName);
@@ -1514,6 +1546,7 @@ bool scanScriptFiles(const std::vector<std::wstring>& dirs, const std::wstring& 
 				do
 				{
 					std::wstring fname(fd.name);
+					xscriptLibProgress(L"scan-scripts", fname, 0, 1, ++scanDone, scanTotal);
 					std::wstring baseName = fname.substr(0, fname.size() - extLen);
 					if (xsNames.find(baseName) != xsNames.end()) continue;
 
@@ -1534,6 +1567,7 @@ bool scanScriptFiles(const std::vector<std::wstring>& dirs, const std::wstring& 
 		scanXmlOrPck(dir + L"*.pck", 4);
 	}
 
+	xscriptLibProgress(L"scan-scripts", L"", 0, 1, scanTotal, scanTotal, true);
 	std::cout << "\tRegistered " << totalFound << " script definition(s)" << std::endl;
 
 	if (output.empty())

@@ -1,5 +1,6 @@
 #include "BuildPage.h"
 #include "BuildWorker.h"
+#include "StepPanel.h"
 #include "LibBridge.h"
 
 #include <QApplication>
@@ -132,6 +133,8 @@ BuildPage::BuildPage(QWidget* parent) : QWidget(parent)
 	_result = new QLabel(tr("Ready."));
 	_result->setObjectName("resultBar");
 	rv->addWidget(_result);
+	_steps = new StepPanel;
+	rv->addWidget(_steps);
 	_tabs = new QTabWidget;
 	_log = new QPlainTextEdit;
 	_log->setReadOnly(true);
@@ -160,6 +163,7 @@ BuildPage::BuildPage(QWidget* parent) : QWidget(parent)
 	connect(_thread, &QThread::finished, _worker, &QObject::deleteLater);
 	connect(_worker, &BuildWorker::logLine, this, &BuildPage::onLogLine, Qt::QueuedConnection);
 	connect(_worker, &BuildWorker::summaryLine, this, &BuildPage::onSummaryLine, Qt::QueuedConnection);
+	connect(_worker, &BuildWorker::stepProgress, this, [this](const QString& id, const QString& title, int st, const QString& detail, double f, const QString& parent) { _steps->setStep(id, title, st, detail, f, parent); }, Qt::QueuedConnection);
 	connect(_worker, &BuildWorker::finished, this, &BuildPage::onFinished, Qt::QueuedConnection);
 	_thread->start();
 
@@ -426,6 +430,7 @@ void BuildPage::startBuild()
 
 	_log->clear();
 	_summary->clear();
+	_steps->clear();
 	_warnings = 0;
 	_tabs->setCurrentWidget(_log);
 	appendLog(tr("[%1] %2").arg(QDateTime::currentDateTime().toString("hh:mm:ss"), s.commandLine()), "head");
