@@ -8,6 +8,7 @@
 #include "XmlEditorPage.h"
 #include "PatchPage.h"
 #include "DecompilePage.h"
+#include "GameTextsPage.h"
 #include <QShortcut>
 #include <QInputDialog>
 #include "NewScriptDialog.h"
@@ -124,6 +125,7 @@ MainWindow::MainWindow()
 	_docs = new DocsPage;
 	_patchPage = new PatchPage;
 	_decompPage = new DecompilePage;
+	_textsPage = new GameTextsPage;
 	_xml->setSettingsProvider([this] { return _build->settings(); });
 
 	// Build Data, View Data and XML Editor share one window with a side bar; the documentation has its own window
@@ -135,7 +137,7 @@ MainWindow::MainWindow()
 	_dataNav->setObjectName("sideNav");
 	_dataNav->setFixedWidth(170);
 	_dataNav->setFrameShape(QFrame::NoFrame);
-	for (const QString& n : { tr("Build Data"), tr("View Data"), tr("XML Editor"), tr("Build Patch"), tr("Decompile") })
+	for (const QString& n : { tr("Build Data"), tr("View Data"), tr("XML Editor"), tr("Build Patch"), tr("Decompile"), tr("Game Texts") })
 	{
 		auto* it = new QListWidgetItem(n);
 		it->setSizeHint(QSize(150, 40));
@@ -147,10 +149,11 @@ MainWindow::MainWindow()
 	_dataPages->addWidget(_xml);
 	_dataPages->addWidget(_patchPage);
 	_dataPages->addWidget(_decompPage);
+	_dataPages->addWidget(_textsPage);
 	dh->addWidget(_dataNav);
 	dh->addWidget(_dataPages, 1);
 	connect(_dataNav, &QListWidget::currentRowChanged, _dataPages, &QStackedWidget::setCurrentIndex);
-	connect(_dataNav, &QListWidget::currentRowChanged, this, [this](int row) { if (row == 4) _decompPage->refreshDefaults(); if (row == 3) { _patchPage->setProjectAvailable(_hasProject); _patchPage->setProjectFolder(_hasProject ? _project.folder() : QString()); _patchPage->refreshBase(); } });
+	connect(_dataNav, &QListWidget::currentRowChanged, this, [this](int row) { if (row == 4) _decompPage->refreshDefaults(); if (row == 5) _textsPage->refreshDefaults(); if (row == 3) { _patchPage->setProjectAvailable(_hasProject); _patchPage->setProjectFolder(_hasProject ? _project.folder() : QString()); _patchPage->refreshBase(); } });
 	_decompPage->setFolderChoices([this] {
 		QList<QPair<QString, QString>> r;
 		if (!_hasProject) return r;
@@ -169,6 +172,14 @@ MainWindow::MainWindow()
 		if (od.startsWith(pf, Qt::CaseInsensitive)) refreshScripts();
 	});
 	connect(_decompPage, &DecompilePage::statusMessage, this, [this](const QString& t) { statusBar()->showMessage(t, 6000); });
+	_textsPage->setDefaultsProvider([this] {
+		GameTextsPage::Defaults d;
+		const BuildSettings s = _build->settings();
+		d.gameDir = _hasProject && !_project.build.gameDir.isEmpty() ? _project.abs(_project.build.gameDir) : s.gameDir;
+		d.gameXml = _hasProject && !_project.build.gameXml.isEmpty() ? _project.abs(_project.build.gameXml) : s.gameXml;
+		return d;
+	});
+	connect(_textsPage, &GameTextsPage::statusMessage, this, [this](const QString& t) { statusBar()->showMessage(t, 6000); });
 	_patchPage->setBaseProvider([this] { return _hasProject && !_project.build.gameXml.isEmpty() ? _project.abs(_project.build.gameXml) : _build->settings().gameXml; });
 	_dataNav->setCurrentRow(0);
 	ToolWindow* dataWin = makeTool(BuildTool, tr("Data Tools"), dataRoot, "dataWindow");
@@ -230,6 +241,13 @@ void MainWindow::showDecompileTool()
 {
 	_dataNav->setCurrentRow(4);
 	_decompPage->refreshDefaults();
+	_tools[BuildTool]->bringToFront();
+}
+
+void MainWindow::showTextsTool()
+{
+	_dataNav->setCurrentRow(5);
+	_textsPage->refreshDefaults();
 	_tools[BuildTool]->bringToFront();
 }
 
@@ -590,6 +608,28 @@ void MainWindow::buildUi()
 			for (const QString& f : QFileDialog::getOpenFileNames(this, tr("Add global include files"), _project.folder(), tr("XScript files (*.xs);;All files (*)"))) addToList(_includes, f);
 		});
 		connect(irem, &QPushButton::clicked, this, [this] { removeFromList(_includes, _project.includeFiles); });
+	}
+	{
+		auto* dlab = new QLabel("<b>" + tr("Include folders") + "</b> <span style='color:#6b7280'>" + tr("- #include \"file.xs\" is also looked up in these folders (the --includedir option), after the including file's own folder. The library folders are searched too, after these.") + "</span>");
+		dlab->setWordWrap(true);
+		_includeDirs = new QListWidget;
+		_includeDirs->setSelectionMode(QAbstractItemView::ExtendedSelection);
+		auto* drow = new QHBoxLayout;
+		auto* dadd = new QPushButton(tr("Add folder..."));
+		auto* drem = new QPushButton(tr("Remove"));
+		drow->addWidget(dadd); drow->addWidget(drem); drow->addStretch(1);
+		drem->setEnabled(false);
+		connect(_includeDirs, &QListWidget::itemSelectionChanged, drem, [this, drem] { drem->setEnabled(!_includeDirs->selectedItems().isEmpty()); });
+		auto* dw = new QWidget;
+		auto* dv = new QVBoxLayout(dw);
+		dv->setContentsMargins(0, 0, 0, 0);
+		dv->addWidget(dlab); dv->addWidget(_includeDirs); dv->addLayout(drow);
+		cl->addRow(dw);
+		connect(dadd, &QPushButton::clicked, this, [this] {
+			const QString d = QFileDialog::getExistingDirectory(this, tr("Add include folder"), _project.folder());
+			if (!d.isEmpty()) addToList(_includeDirs, d);
+		});
+		connect(drem, &QPushButton::clicked, this, [this] { removeFromList(_includeDirs, _project.includeDirs); });
 	}
 	tabs->addTab(comp, tr("Compile"));
 	{
@@ -1106,6 +1146,19 @@ void MainWindow::compileProject(const QStringList& filesIn)
 		req.includes.push_back(a.toStdWString());
 	}
 
+	{
+		// the include folders, then the library folders: library files are meant to be #included by name
+		QStringList seen;
+		for (const QStringList* l : { &_project.includeDirs, &_project.libraryDirs })
+			for (const QString& d : *l)
+			{
+				const QString a = QDir::cleanPath(_project.abs(d));
+				if (!QDir(a).exists() || seen.contains(a, Qt::CaseInsensitive)) continue;
+				seen << a;
+				req.includeDirs.push_back(a.toStdWString());
+			}
+	}
+
 	// automatic version numbers: raise #VERSION of the scripts that changed since their last successful compile
 	struct AutoVer { QString crc; QByteArray original; bool bumped = false; };
 	QMap<QString, AutoVer> autoVer;
@@ -1402,6 +1455,7 @@ void MainWindow::newProject()
 			}
 			if (QFileInfo(dir + "/src").isDir()) p.scriptDirs = QStringList() << "src";
 			if (QFileInfo(dir + "/lib").isDir()) p.libraryDirs = QStringList() << "lib";
+			p.includeDirs = QStringList() << "$(APPDIR)/include";   // the include files that come with Studio
 		}
 		QString err;
 		if (!p.save(&err)) { QMessageBox::warning(&dlg, tr("New project"), tr("Could not create the project:\n%1").arg(err)); continue; }
@@ -1631,6 +1685,7 @@ void MainWindow::applyProject()
 	fillList(_libDirs, _project.libraryDirs);
 	fillList(_libFiles, _project.libraryFiles);
 	fillList(_includes, _project.includeFiles);
+	fillList(_includeDirs, _project.includeDirs);
 	_loading = false;
 
 	pushBuildToPage();
@@ -2182,7 +2237,7 @@ void MainWindow::refreshScripts()
 void MainWindow::addToList(QListWidget* list, const QString& absPath)
 {
 	if (!_hasProject) return;
-	QStringList* store = list == _scriptDirs ? &_project.scriptDirs : list == _libDirs ? &_project.libraryDirs : list == _includes ? &_project.includeFiles : &_project.libraryFiles;
+	QStringList* store = list == _scriptDirs ? &_project.scriptDirs : list == _libDirs ? &_project.libraryDirs : list == _includes ? &_project.includeFiles : list == _includeDirs ? &_project.includeDirs : &_project.libraryFiles;
 	const QString r = _project.rel(absPath);
 	if (store->contains(r)) return;
 	store->append(r);

@@ -50,6 +50,7 @@ namespace bridge
 		std::vector<std::wstring> excludes;    // library files the scan skips
 		std::vector<std::wstring> defines;     // --define symbols
 		std::vector<std::wstring> includes;    // --include files, added to every script
+		std::vector<std::wstring> includeDirs; // --includedir folders searched for #include files
 		std::vector<CompileText> extraTexts;   // additional texts written to textFile after the scripts
 		std::wstring textFile;                 // --text: game text file (.xml / .pck) the default texts are written to; empty = none
 	};
@@ -83,6 +84,11 @@ namespace bridge
 
 	// The library's --viewdata summary of a .dat file (sections and counts)
 	bool viewData(const std::wstring& datFile, const LineSink& sink);
+
+	// Every text of the game's text files (the Game Texts page); text and comment are UTF-8
+	struct GameText { int lang = 0, page = 0, id = 0; std::string text, comment; };
+	struct GameTextsRequest { std::wstring gameDir; std::wstring addon; int language = 0; };   // language 0 = all
+	bool loadGameTexts(const GameTextsRequest& req, std::vector<GameText>& out, std::string& error, const LineSink& sink);
 
 	// ── Data file snapshot (View Data page) ─────────────────────────────────────────────────────────
 	// A plain copy of what is in a .dat file, with all text converted to UTF-8, so the Qt code never touches the library's types.

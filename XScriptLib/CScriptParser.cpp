@@ -200,6 +200,44 @@ void CScriptParser::addDefine(const std::wstring& name)
 	_defines[define->define()] = define;
 }
 
+std::wstring CScriptParser::resolveInclude(const std::wstring& name, const std::wstring& includingFile) const
+{
+	auto exists = [](const std::wstring& p)
+	{
+		WIFSTREAM_OPEN(probe, p);
+		return probe.is_open();
+	};
+	auto isAbsolute = [](const std::wstring& p)
+	{
+		return !p.empty() && (p[0] == L'/' || p[0] == L'\\' || (p.size() > 1 && p[1] == L':'));
+	};
+
+	if (isAbsolute(name))
+		return exists(name) ? name : std::wstring();
+
+	size_t slash = includingFile.find_last_of(L"\\/");
+	if (slash != std::wstring::npos)
+	{
+		std::wstring p = includingFile.substr(0, slash + 1) + name;
+		if (exists(p))
+			return p;
+	}
+	if (exists(name))
+		return name;
+	for (const auto& d : _includeDirs)
+	{
+		if (d.empty())
+			continue;
+		std::wstring p = d;
+		if (p.back() != L'/' && p.back() != L'\\')
+			p += L'/';
+		p += name;
+		if (exists(p))
+			return p;
+	}
+	return std::wstring();
+}
+
 bool CScriptParser::includeFile(const std::wstring& filename)
 {
 	// A file given with --include is only included once, even when the script also has an #include for it
@@ -2243,34 +2281,16 @@ bool CScriptParser::_parsePreprocessor(std::vector<const BaseParse*>& list)
 
 				std::wstring includeName = dynamic_cast<const ParseString*>(list[2])->stringData();
 
-				// Resolve the path relative to the including file's directory first,
-				// then as given (relative to the working directory).
-				std::wstring includePath = includeName;
-				std::wstring relativePath;
-				if (!_currentFile.empty())
+				// Resolve the path: relative to the including file's directory first, then as given
+				// (relative to the working directory), then in each include folder (--includedir).
+				std::wstring includePath = resolveInclude(includeName, _currentFile.empty() ? std::wstring() : _currentFile.back());
+				if (includePath.empty())
 				{
-					std::wstring currentDir = _currentFile.back();
-					size_t lastSlash = currentDir.find_last_of(L"\\/");
-					if (lastSlash != std::wstring::npos)
-						relativePath = currentDir.substr(0, lastSlash + 1) + includeName;
-				}
-				if (!relativePath.empty())
-				{
-					WIFSTREAM_OPEN(probe, relativePath);
-					if (probe.is_open())
-						includePath = relativePath;
-					else
-					{
-						WIFSTREAM_OPEN(probe2, includeName);
-						if (!probe2.is_open())
-						{
-							// report the file as the user wrote it, at the #include string
-							ParseFail* fail = new ParseFail(_resolveMacroReportNode(list[2]), ParseErrors::IncludeNotFound);
-							_errors.push_back(fail);
-							fail->addData(relativePath);
-							return false;
-						}
-					}
+					// report the file as the user wrote it, at the #include string
+					ParseFail* fail = new ParseFail(_resolveMacroReportNode(list[2]), ParseErrors::IncludeNotFound);
+					_errors.push_back(fail);
+					fail->addData(includeName);
+					return false;
 				}
 
 				for (const auto& f : _currentFile)
@@ -11280,14 +11300,9 @@ void CScriptParser::_scanDataHints(const std::wstring& filename, std::vector<std
 			if (q2 == std::wstring::npos)
 				continue;
 			std::wstring name = orig.substr(q1 + 1, q2 - q1 - 1);
-			std::wstring path = name;
-			size_t slash = filename.find_last_of(L"\\/");
-			if (slash != std::wstring::npos)
-			{
-				WIFSTREAM_OPEN(probe, filename.substr(0, slash + 1) + name);
-				if (probe.is_open())
-					path = filename.substr(0, slash + 1) + name;
-			}
+			std::wstring path = resolveInclude(name, filename);
+			if (path.empty())
+				path = name;
 			if (!visited.insert(path).second)
 				continue;
 			WIFSTREAM_OPEN(inc, path);

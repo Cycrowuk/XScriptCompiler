@@ -215,8 +215,10 @@ The **New project** dialog offers a *Game profile* from the `profiles` list of `
         "gameDir": "", "compileFormat": "xml" } ]
 
 `xml` and `data` are relative to the program folder (or absolute). A project made from a profile uses the data file straight away (*Use an existing data file*), keeps the XML for the XML Editor and for switching
-to *Build the data file*, and stores the paths as `$(APPDIR)/...`, so the project works wherever Studio is installed. `$(APPDIR)` can be used in any path of a project.
-Profiles in the user's `config.json` are added to (or, with the same `id`, replace) the ones next to the program. Only `id`/`name` are required. The Visual Studio / CMake builds copy `config`, `xml` and `data` to the output folder.
+to *Build the data file*, and stores the paths as `$(APPDIR)/...`, so the project works wherever Studio is installed. `$(APPDIR)` (or `${appdir}`, in any case) can be used in any path of a project.
+Profiles in the user's `config.json` are added to (or, with the same `id`, replace) the ones next to the program. Only `id`/`name` are required. The Visual Studio / CMake builds copy `config`, `xml`, `data` and `include` to the output folder.
+
+The `include/` folder next to the program holds include files that come with Studio. Every new project gets `$(APPDIR)/include` in its *Include folders* (Compile tab), so scripts can `#include "file.xs"` by name; older projects can add the folder there.
 
 ## New script
 
@@ -248,6 +250,18 @@ Right-click the **Scripts** or **Libraries** node of the list for *New folder...
 (the project's by default) and an output folder (default `<project>/decompiled`; with a project open, a drop-down beside it offers the project's script and library folders, and Browse picks any other folder - it also works with no project loaded), and press *Decompile*. Every script is listed as OK or Failed with the reason (e.g. not a script, or an existing
 file when *Overwrite existing files* is off); double-click an OK row to open the result. *Use namespaces* is the `--usenamespace` option.
 Command line: `XScriptStudio project.xsproj --decompile "a.xml;b.pck" [--data file.dat] [--decompile-out folder]`; the exit code is the number of failures.
+
+## Game Texts
+
+Data Tools, *Game Texts*: a browser for every text of the game's text files (the `t` folder of the .cat archives, plus extracted files), to find an existing text for a script.
+It uses the **Game directory** and the addon folder / language from the game XML of Build Data (change them on the page), reads all texts with one *Load texts*, and then shows them as a table of
+page, ID and text (with a Language column when *All languages* was loaded).
+
+- Search: type words to find in the texts or their comments, a number for a page or ID, or `page:id` (`17:3`).
+- *All pages* shows one page only; *All languages* (when several were loaded) one language only.
+- Double-click a row, or use *Copy readText(page, id)* to get the script code that reads the text - `readText(17, 3)`, or `sprintfReadtext(17, 3, $arg1, $arg2)` when the text has `%s` to fill in (only `%s` counts: `%d` and the other formats are used by the game's own code, not by scripts; sprintfReadtext takes up to 5 arguments). *Copy T(page, id, "text")* gives the T() call with the text as its default (with the same `$arg` placeholders), *Copy page, id* or *Copy text*. Links to other texts, `{page,id}` or `{,id}` (same page), are replaced by the texts they point to (nested links too; a missing or circular link stays as written). The *Text* column and the copy buttons use the actual text;
+  when any text has links, a *Literal text* column shows it as stored, and selecting such a text shows both boxes below. The `(comments)` the game puts in some texts are shown separately.
+- Needs libspk (the game archive reader) with `CTextDB::forEach` / `CVirtualFileSystem::forEachText`; builds without libspk show a message instead.
 
 ## Edit details
 

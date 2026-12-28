@@ -114,7 +114,7 @@
   </ItemDefinitionGroup>
   <ItemDefinitionGroup>
     <PostBuildEvent>
-      <Command>"$(QtBin)\windeployqt.exe" --no-translations --no-system-d3d-compiler --no-opengl-sw "$(TargetPath)"&#13;&#10;xcopy /E /I /Y /Q "$(ProjectDir)config" "$(TargetDir)config"&#13;&#10;xcopy /E /I /Y /Q "$(ProjectDir)xml" "$(TargetDir)xml"&#13;&#10;xcopy /E /I /Y /Q "$(ProjectDir)data" "$(TargetDir)data"</Command>
+      <Command>"$(QtBin)\windeployqt.exe" --no-translations --no-system-d3d-compiler --no-opengl-sw "$(TargetPath)"&#13;&#10;xcopy /E /I /Y /Q "$(ProjectDir)config" "$(TargetDir)config"&#13;&#10;xcopy /E /I /Y /Q "$(ProjectDir)xml" "$(TargetDir)xml"&#13;&#10;xcopy /E /I /Y /Q "$(ProjectDir)data" "$(TargetDir)data"&#13;&#10;xcopy /E /I /Y /Q "$(ProjectDir)include" "$(TargetDir)include"</Command>
       <Message>Deploying Qt runtime</Message>
     </PostBuildEvent>
   </ItemDefinitionGroup>
@@ -133,6 +133,7 @@
     <ClCompile Include="src\Packager.cpp" />
     <ClCompile Include="src\PatchPage.cpp" />
     <ClCompile Include="src\DecompilePage.cpp" />
+    <ClCompile Include="src\GameTextsPage.cpp" />
     <ClCompile Include="src\NewScriptDialog.cpp" />
     <ClCompile Include="$(GenDir)moc_MainWindow.cpp" />
     <ClCompile Include="$(GenDir)moc_BuildPage.cpp" />
@@ -142,6 +143,7 @@
     <ClCompile Include="$(GenDir)moc_XmlEditorPage.cpp" />
     <ClCompile Include="$(GenDir)moc_PatchPage.cpp" />
     <ClCompile Include="$(GenDir)moc_DecompilePage.cpp" />
+    <ClCompile Include="$(GenDir)moc_GameTextsPage.cpp" />
     <ClCompile Include="$(GenDir)qrc_studio.cpp" />
   </ItemGroup>
   <ItemGroup>
@@ -197,6 +199,12 @@
       <Message>moc %(Filename)%(Extension)</Message>
     </CustomBuild>
     <CustomBuild Include="src\DecompilePage.h">
+      <FileType>Document</FileType>
+      <Command>if not exist "$(GenDir)" mkdir "$(GenDir)"&#13;&#10;"$(QtMoc)" $(MocDefines) $(MocIncludes) "%(FullPath)" -o "$(GenDir)moc_%(Filename).cpp"</Command>
+      <Outputs>$(GenDir)moc_%(Filename).cpp</Outputs>
+      <Message>moc %(Filename)%(Extension)</Message>
+    </CustomBuild>
+    <CustomBuild Include="src\GameTextsPage.h">
       <FileType>Document</FileType>
       <Command>if not exist "$(GenDir)" mkdir "$(GenDir)"&#13;&#10;"$(QtMoc)" $(MocDefines) $(MocIncludes) "%(FullPath)" -o "$(GenDir)moc_%(Filename).cpp"</Command>
       <Outputs>$(GenDir)moc_%(Filename).cpp</Outputs>

@@ -63,6 +63,21 @@ bool exportExtraTexts();                                    // writes the additi
 void addGlobalInclude(const std::string& file); // --include: file included at the start of every compiled script
 void addGlobalInclude(const std::wstring& file);
 void clearGlobalIncludes();                     // forget all --include files (for programs that compile several times)
+void addIncludeDir(const std::string& dir);      // --includedir: a folder searched for #include files, after the including file's folder and the working directory
+void addIncludeDir(const std::wstring& dir);
+void clearIncludeDirs();                        // forget all --includedir folders
+// Every text of the game's text files (t/*.xml, .pck, in the .cat archives and extracted), for browsing. lang 0 = all languages loaded.
+// dir is the game folder as for setGameDir() (with the addon folder when there is one), addon the addon folder's name ("" = none).
+struct GameTextInfo
+{
+	int lang = 0;
+	int page = 0;                // without the game's prefix, as written in scripts
+	int id = 0;
+	std::wstring text;           // as stored: {page,id} references are not resolved
+	std::wstring comment;        // the (comments) taken out of the text
+};
+bool hasGameFileReader();   // true when this build can read the game's .cat/.dat files
+bool loadGameTexts(const std::wstring& dir, const std::wstring& addon, int lang, std::vector<GameTextInfo>& out);   // false = no game archive reader or no texts
 bool compileScriptFile(const std::string& filename, const std::string& out);
 bool compileScriptFile(const std::wstring& filename, const std::wstring& out);
 bool compileScriptFile(const std::string& filename, const std::string& out, const std::vector<std::string>& defines);

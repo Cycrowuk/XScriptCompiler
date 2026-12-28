@@ -56,6 +56,20 @@ QString BuildSettings::readAddonFromXml(const QString& xmlFile)
 	return QString();
 }
 
+int BuildSettings::readLanguageFromXml(const QString& xmlFile)
+{
+	QFile f(xmlFile);
+	if (!f.open(QIODevice::ReadOnly)) return 0;
+	QXmlStreamReader xml(&f);
+	while (!xml.atEnd())
+	{
+		xml.readNext();
+		if (xml.isStartElement() && xml.name() == QLatin1String("Game"))
+			return xml.attributes().value("language").toString().trimmed().toInt();
+	}
+	return 0;
+}
+
 bool BuildSettings::isAddonName(const QString& folderName)
 {
 	static const QRegularExpression re("^addon\\d*$", QRegularExpression::CaseInsensitiveOption);

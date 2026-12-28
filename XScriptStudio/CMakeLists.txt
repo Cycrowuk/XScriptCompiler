@@ -40,6 +40,7 @@ set(STUDIO_SOURCES
   src/Packager.cpp
   src/PatchPage.cpp
   src/DecompilePage.cpp
+  src/GameTextsPage.cpp
   src/NewScriptDialog.cpp
   resources/studio.qrc)
 if(WIN32)
@@ -61,8 +62,8 @@ if(WIN32)
       COMMENT "Deploying Qt runtime")
   endif()
 endif()
-# the config, xml and data folders go next to the program
-foreach(dir config xml data)
+# the config, xml, data and include folders go next to the program
+foreach(dir config xml data include)
   add_custom_command(TARGET XScriptStudio POST_BUILD
     COMMAND ${CMAKE_COMMAND} -E copy_directory "${CMAKE_CURRENT_SOURCE_DIR}/${dir}" "$<TARGET_FILE_DIR:XScriptStudio>/${dir}"
     COMMENT "Copying ${dir}")

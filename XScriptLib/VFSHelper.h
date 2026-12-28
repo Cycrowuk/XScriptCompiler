@@ -16,6 +16,7 @@ void         VFSHelper_SetAddon(const wchar_t* addon); // set the addon subdirec
 // Call before VFSHelper_SetDir. Defaults to CPackages::tempDirectory() if not set.
 void         VFSHelper_SetTempDir(const wchar_t* tempDir);
 bool         VFSHelper_IsLoaded();
+bool         VFSHelper_HasReader();   // true when this build can read the game's .cat/.dat files (libspk linked in)
 std::wstring VFSHelper_ExtractFile(const wchar_t* vfsPath, const wchar_t* tempPath);
 // Only the texts of this language are loaded from now on (the other languages are skipped, which makes loading a text page much faster).
 // 0 = all languages. Call it once the language of the game is known, before the first text lookup.
@@ -24,6 +25,10 @@ void         VFSHelper_SetLanguage(int lang);
 // Pages close to each other are loaded together. progress(done, total) is called after each pass.
 void         VFSHelper_PreloadTextPages(const std::vector<int>& pages, const std::function<void(size_t, size_t)>& progress = nullptr);
 std::wstring VFSHelper_FindText(int lang, int page, int id);
+// Every text of the game's text files (all pages), for the language (0 = all languages loaded). The texts are not kept: the lookups
+// done by the compiler afterwards load their pages again. Returns false without a loaded game directory.
+struct VFSTextEntry { int lang = 0; int page = 0; int id = 0; std::wstring text; std::wstring comment; };
+bool         VFSHelper_LoadAllTexts(int lang, std::vector<VFSTextEntry>& out);
 bool         VFSHelper_TextExists(int lang, int page, int id);
 // Read a file into a wchar_t buffer, unpacking .pck format if needed.
 // Returns false on failure. Buffer is null-terminated on success.

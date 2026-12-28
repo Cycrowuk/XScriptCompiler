@@ -94,6 +94,31 @@ std::wstring vfsFindText(int lang, int page, int id)
 	return VFSHelper_FindText(lang, page, id);
 }
 
+bool hasGameFileReader()
+{
+	return VFSHelper_HasReader();
+}
+
+bool loadGameTexts(const std::wstring& dir, const std::wstring& addon, int lang, std::vector<GameTextInfo>& out)
+{
+	out.clear();
+	setGameDir(dir, L"");
+	VFSHelper_SetAddon(addon.c_str());
+	std::vector<VFSTextEntry> all;
+	if (!VFSHelper_LoadAllTexts(lang, all))
+		return false;
+	out.reserve(all.size());
+	for (auto& e : all)
+	{
+		GameTextInfo g;
+		g.lang = e.lang; g.page = e.page; g.id = e.id;
+		g.text = std::move(e.text);
+		g.comment = std::move(e.comment);
+		out.push_back(std::move(g));
+	}
+	return !out.empty();
+}
+
 std::string convertDataType(DataTypes dt)
 {
 	switch (dt)
@@ -560,6 +585,7 @@ static long _wtol_safe(const wchar_t* p)
 // ---------------------------------------------------------------------------
 static std::wstring g_textExportFile;
 static std::vector<std::wstring> g_globalIncludes;
+static std::vector<std::wstring> g_includeDirs;
 
 void addGlobalInclude(const std::string& file)
 {
@@ -582,6 +608,26 @@ void addGlobalInclude(const std::wstring& file)
 void clearGlobalIncludes()
 {
 	g_globalIncludes.clear();
+}
+
+void addIncludeDir(const std::wstring& dir)
+{
+	std::wstring w = dir;
+	for (auto& c : w)
+		if (c == L'\\')
+			c = L'/';
+	if (!w.empty())
+		g_includeDirs.push_back(w);
+}
+
+void addIncludeDir(const std::string& dir)
+{
+	addIncludeDir(XScript::Utils::s2ws(dir));
+}
+
+void clearIncludeDirs()
+{
+	g_includeDirs.clear();
 }
 
 // Runs the --include files through the parser, as if the script started with #include lines
@@ -840,6 +886,7 @@ bool compileScriptFile(const std::wstring& filename, const std::wstring& out)
 	XScript::CScriptParser parser(g_scriptData);
 	parser.setTextExport(!g_textExportFile.empty());
 	parser.setGlobalIncludes(g_globalIncludes);
+	parser.setIncludeDirs(g_includeDirs);
 
 	// Pass 1: pre-pass — collect sub variable types into _subVariables so the
 	// real pass can merge them at gosub call sites and suppress false-positive
@@ -916,6 +963,7 @@ bool compileScriptFile(const std::wstring& filename, const std::wstring& out, co
 	XScript::CScriptParser parser(g_scriptData);
 	parser.setTextExport(!g_textExportFile.empty());
 	parser.setGlobalIncludes(g_globalIncludes);
+	parser.setIncludeDirs(g_includeDirs);
 	for (const auto& d : defines)
 		parser.addDefine(d);
 

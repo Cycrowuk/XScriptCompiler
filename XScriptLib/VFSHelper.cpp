@@ -57,7 +57,7 @@ void VFSHelper_SetDir(const wchar_t* dir, const wchar_t* mod)
 
 void VFSHelper_SetAddon(const wchar_t* addon)
 {
-	if (s_vfs && addon && addon[0])
+	if (s_vfs && addon)   // an empty name turns the addon folder off
 		s_vfs->setAddon(Utils::WString(addon));
 }
 
@@ -65,6 +65,8 @@ bool VFSHelper_IsLoaded()
 {
 	return s_vfs != nullptr;
 }
+
+bool VFSHelper_HasReader() { return true; }
 
 std::wstring VFSHelper_ExtractFile(const wchar_t* vfsPath, const wchar_t* tempPath)
 {
@@ -151,6 +153,31 @@ bool VFSHelper_TextExists(int lang, int page, int id)
 	return s_vfs->textExists(lang, page, id);
 }
 
+bool VFSHelper_LoadAllTexts(int lang, std::vector<VFSTextEntry>& out)
+{
+	if (!s_vfs) return false;
+	if (lang < 0) lang = 0;
+	s_vfs->clearMods(true);          // start from empty text lists
+	s_vfs->setLanguage(lang);        // other languages are skipped (0 = all)
+	if (s_vfsLog) s_vfsLog(L"VFS: loading all texts");
+	s_vfs->updateTexts(0, 0);        // page range 0..0 = no page filter
+	s_vfs->updateModTexts(0, 0);
+	s_vfs->forEachText([&out](int l, int p, int i, const Utils::WString& text, const Utils::WString& comment)
+	{
+		VFSTextEntry e;
+		e.lang = l; e.page = p; e.id = i;
+		e.text = text.empty() ? std::wstring() : text.toStdWString();
+		e.comment = comment.empty() ? std::wstring() : comment.toStdWString();
+		out.push_back(std::move(e));
+	});
+	// leave the file system as the compiler expects it: its pages are loaded again when they are looked up
+	s_vfs->clearMods(true);
+	s_loadedTextPages.clear();
+	s_loadedRanges.clear();
+	s_vfs->setLanguage(s_language);
+	return true;
+}
+
 #else // !XSCRIPT_HAS_VFS ------------------------------------------------------------------
 // No game archive access: --gamedir/--gamemod are unavailable and text lookups find nothing.
 // PCK (gzip) reading and writing is done with zlib instead of libspk.
@@ -163,9 +190,11 @@ void VFSHelper_SetAddon(const wchar_t*) {}
 void VFSHelper_SetLanguage(int) {}
 void VFSHelper_PreloadTextPages(const std::vector<int>&, const std::function<void(size_t, size_t)>&) {}
 bool VFSHelper_IsLoaded() { return false; }
+bool VFSHelper_HasReader() { return false; }
 std::wstring VFSHelper_ExtractFile(const wchar_t*, const wchar_t*) { return L""; }
 std::wstring VFSHelper_FindText(int, int, int) { return L""; }
 bool VFSHelper_TextExists(int, int, int) { return false; }
+bool VFSHelper_LoadAllTexts(int, std::vector<VFSTextEntry>&) { return false; }
 
 // gzip data -> newly allocated buffer (delete[]), NULL on failure
 static unsigned char* UnPCKData(unsigned char* data, size_t size, size_t* outSize)

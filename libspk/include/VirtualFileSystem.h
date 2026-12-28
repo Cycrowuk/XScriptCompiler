@@ -3,6 +3,7 @@
 #include "File.h"
 #include "Utils/WString.h"
 #include <map>
+#include <functional>
 
 class CBaseFile;
 class CXspFile;
@@ -71,6 +72,8 @@ public:
 	Utils::WString findText(int iLang, int iPage, int iID) const;
 	bool textExists(int iLang, int iPage, int iID) const;
 	bool isTextUpdated() const;
+	// calls fn(language, page, id, text, comment) for every loaded text (the game's, then the mod's); load them first with updateTexts(0, 0)
+	void forEachText(const std::function<void(int, int, int, const Utils::WString &, const Utils::WString &)> &fn) const;
 
 	// Updates
 	void updateModTexts(int iPage);

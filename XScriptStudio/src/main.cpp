@@ -19,7 +19,9 @@
 #include "DocsPage.h"
 #include "XmlModel.h"
 #include "PatchPage.h"
+#include <cstdio>
 #include "DecompilePage.h"
+#include "GameTextsPage.h"
 #include "NewScriptDialog.h"
 #include <QFile>
 #include <cstdio>
@@ -108,6 +110,12 @@ int main(int argc, char* argv[])
 	QCommandLineOption optDecompile("decompile", "Decompile compiled scripts (separate several with ;) using the project's data file or --data, then quit; the exit code is the number of failures", "files");
 	QCommandLineOption optDecData("data", "Data file for --decompile (default: the project's)", "file");
 	QCommandLineOption optDecOut("decompile-out", "Output folder for --decompile (default: <project>/decompiled)", "folder");
+	QCommandLineOption optGameTexts("gametexts", "Open the Game Texts page and load the texts of this game folder (with --grab: screenshot it; --search filters; the exit code is 1 when no texts were found)", "folder");
+	QCommandLineOption optTxAddon("addon", "Addon folder name for --gametexts (e.g. addon2)", "name");
+	QCommandLineOption optTxLang("language", "Language number for --gametexts (default 44; 0 = all)", "number");
+	cli.addOption(optGameTexts);
+	cli.addOption(optTxAddon);
+	cli.addOption(optTxLang);
 	cli.addOption(optDecompile);
 	cli.addOption(optDecData);
 	cli.addOption(optDecOut);
@@ -134,7 +142,7 @@ int main(int argc, char* argv[])
 
 	MainWindow w;
 	w.show();
-	const bool anyOption = cli.isSet(optBuild) || cli.isSet(optCompile) || cli.isSet(optVsCode) || cli.isSet(optView) || cli.isSet(optXml) || cli.isSet(optDocs) || cli.isSet(optPatchView) || cli.isSet(optNewProj) || cli.isSet(optNewScript) || cli.isSet(optDecompile) || cli.isSet(optEditScript);
+	const bool anyOption = cli.isSet(optBuild) || cli.isSet(optCompile) || cli.isSet(optVsCode) || cli.isSet(optView) || cli.isSet(optXml) || cli.isSet(optDocs) || cli.isSet(optPatchView) || cli.isSet(optNewProj) || cli.isSet(optNewScript) || cli.isSet(optDecompile) || cli.isSet(optEditScript) || cli.isSet(optGameTexts);
 	if (!cli.positionalArguments().isEmpty())
 	{
 		const QString arg = cli.positionalArguments().first();
@@ -164,6 +172,24 @@ int main(int argc, char* argv[])
 			QTimer::singleShot(400, &app, [&] { w.toolWindow(MainWindow::DocsTool)->grab().save(cli.value(optGrab)); app.exit(0); });
 			return app.exec();
 		}
+	}
+	if (cli.isSet(optGameTexts))
+	{
+		GameTextsPage* tp = w.textsPage();
+		tp->setGameDir(cli.value(optGameTexts), cli.value(optTxAddon), cli.isSet(optTxLang) ? cli.value(optTxLang).toInt() : 44);
+		int rc = 1;
+		QObject::connect(tp, &GameTextsPage::loaded, &app, [&](bool ok) {
+			rc = ok ? 0 : 1;
+			std::printf("%d text(s) loaded\n", tp->textCount());
+			if (ok && cli.isSet(optSearch)) tp->setSearch(cli.value(optSearch));
+			if (ok && cli.isSet(optGrab)) { tp->selectFirst(); qInfo().noquote() << tp->currentSnippet(2); }
+			w.showTextsTool();
+			if (cli.isSet(optGrab)) w.toolWindow(MainWindow::BuildTool)->grab().save(cli.value(optGrab));
+			app.quit();
+		});
+		if (!tp->load()) return 1;
+		app.exec();
+		return rc;
 	}
 	if (cli.isSet(optDecompile))
 	{

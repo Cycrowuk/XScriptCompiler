@@ -166,6 +166,7 @@ QList<ScriptEntry> Project::scripts() const
 
 	QStringList libDirs;
 	for (const QString& d : libraryDirs) libDirs << key(abs(d));
+	for (const QString& d : includeDirs) libDirs << key(abs(d));   // files in include folders are only #included
 	QSet<QString> incFiles;
 	for (const QString& f : includeFiles) incFiles.insert(key(abs(f)));
 	QSet<QString> libFiles;
@@ -384,6 +385,7 @@ bool Project::setLibraryFile(const QString& absPath, bool isLibrary)
 {
 	const QString k = key(absPath);
 	for (const QString& d : libraryDirs) if (k.startsWith(key(abs(d)) + "/")) return false;
+	for (const QString& d : includeDirs) if (k.startsWith(key(abs(d)) + "/")) return false;
 	for (const QString& f : includeFiles) if (key(abs(f)) == k) return false;
 	for (int i = libraryFiles.size() - 1; i >= 0; i--) if (key(abs(libraryFiles[i])) == k) libraryFiles.removeAt(i);
 	if (isLibrary) libraryFiles << rel(absPath);
@@ -411,6 +413,7 @@ bool Project::load(const QString& path, QString* error)
 	libraryDirs = list(o.value("libraryDirs"));
 	libraryFiles = list(o.value("libraryFiles"));
 	includeFiles = list(o.value("globalIncludes"));
+	includeDirs = list(o.value("includeDirs"));
 	dataMode = o.value("dataMode").toString() == "file" ? UseDataFile : BuildFromXml;
 	dataFile = o.value("dataFile").toString();
 	compileDir = o.value("compileDir").toString("compiled");
@@ -481,6 +484,7 @@ bool Project::save(QString* error)
 	o["libraryDirs"] = arr(libraryDirs);
 	o["libraryFiles"] = arr(libraryFiles);
 	o["globalIncludes"] = arr(includeFiles);
+	o["includeDirs"] = arr(includeDirs);
 	o["dataMode"] = dataMode == UseDataFile ? "file" : "build";
 	o["dataFile"] = dataFile;
 	o["compileDir"] = compileDir;

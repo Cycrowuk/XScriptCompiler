@@ -249,6 +249,7 @@ int main(int argc, char *argv[])
     std::map<std::string, std::string> commands;
     std::vector<std::string> workingDirs; // collected separately — --working may appear multiple times
     std::vector<std::string> includeFiles; // collected separately — --include may appear multiple times
+    std::vector<std::string> includeDirs; // collected separately — --includedir may appear multiple times
     std::vector<std::string> excludeFiles; // collected separately — --exclude may appear multiple times (library scripts skipped by --scan_scripts)
     std::vector<std::string> dataFilters; // collected separately — --data: may appear multiple times
 
@@ -289,6 +290,12 @@ int main(int argc, char *argv[])
                     std::string val = currentRest.str();
                     if (!val.empty())
                         includeFiles.push_back(val);
+                }
+                else if (currentCmd == "includedir")
+                {
+                    std::string val = currentRest.str();
+                    if (!val.empty())
+                        includeDirs.push_back(val);
                 }
                 else if (currentCmd == "exclude")
                 {
@@ -346,6 +353,12 @@ int main(int argc, char *argv[])
             if (!val.empty())
                 includeFiles.push_back(val);
         }
+        else if (currentCmd == "includedir")
+        {
+            std::string val = currentRest.str();
+            if (!val.empty())
+                includeDirs.push_back(val);
+        }
         else if (currentCmd == "exclude")
         {
             std::string val = currentRest.str();
@@ -400,6 +413,8 @@ int main(int argc, char *argv[])
         std::cout << "\t\t - Shows the progress of each step: reading the game XML (by section), writing the data file, scanning the script files" << std::endl;
         std::cout << "\t" << exe << " --load_data <datafile> --compile <script.XScript> --out <out.xml> --include <lib.xs> [--include <lib2.xs> ...]" << std::endl;
         std::cout << "\t\t - Includes the file in every compiled script, as if each script started with #include \"<lib.xs>\"" << std::endl;
+        std::cout << "\t" << exe << " --load_data <datafile> --compile <script.XScript> --out <out.xml> --includedir <folder> [--includedir <folder2> ...]" << std::endl;
+        std::cout << "\t\t - Folders searched for #include files: next to the including file first, then as written, then each folder in order" << std::endl;
         std::cout << "\t" << exe << " --load_data <datafile> --compile <my.XScript> --out <out.xml> --text <0001-L044.xml|.pck>" << std::endl;
         std::cout << "\t\t - Writes the default texts of T(page, id, \"text\", ...) calls into the text file (created if missing, entries added or replaced)" << std::endl;
         std::cout << "\t" << exe << " --load_data <datafile> --exportudl" << std::endl;
@@ -463,7 +478,7 @@ int main(int argc, char *argv[])
                 gameMod = itr->second;
             else if (itr->first == "text")
                 setTextExportFile(itr->second);
-            else if (itr->first == "include")
+            else if (itr->first == "include" || itr->first == "includedir")
                 ; // collected above
             else if (itr->first == "scan_scripts")
                 scanScripts = true;
@@ -643,6 +658,8 @@ int main(int argc, char *argv[])
 
         for (const auto& inc : includeFiles)
             addGlobalInclude(inc);
+        for (const auto& dir : includeDirs)
+            addIncludeDir(dir);
 
         switch (type)
         {

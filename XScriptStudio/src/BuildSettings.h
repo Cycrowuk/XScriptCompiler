@@ -1,11 +1,15 @@
 #pragma once
 #include <QCoreApplication>
 #include <QString>
+#include <QStringList>
 // "$(APPDIR)" in a stored path stands for the folder of the program (used by the profiles that point to the xml/ and data/ folders of the installation)
 inline QString expandAppDir(const QString& p)
 {
-	static const QString token = QStringLiteral("$(APPDIR)");
-	return p.startsWith(token) ? QCoreApplication::applicationDirPath() + p.mid(token.size()) : p;
+	// $(APPDIR) or ${APPDIR}, in any case
+	static const QStringList tokens = { QStringLiteral("$(appdir)"), QStringLiteral("${appdir}") };
+	for (const QString& token : tokens)
+		if (p.startsWith(token, Qt::CaseInsensitive)) return QCoreApplication::applicationDirPath() + p.mid(token.size());
+	return p;
 }
 #include <QString>
 #include <QStringList>
@@ -29,6 +33,7 @@ struct BuildSettings
 	// --- addon folder handling (X3 keeps expansions in game\addon, game\addon2 ...) ---
 	// The game xml names the addon folder in <Game directory="addon2">; "" when there is none.
 	static QString readAddonFromXml(const QString& xmlFile);
+	static int readLanguageFromXml(const QString& xmlFile);      // the language of the <Game> node (44 = English), 0 when not named
 	static bool isAddonName(const QString& folderName);          // addon, addon2, ...
 	// gameDir with the xml's addon folder appended - unless gameDir already ends in an addon folder, the xml names
 	// none, or that folder does not exist inside gameDir. *changed tells whether anything was appended.

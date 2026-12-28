@@ -325,6 +325,38 @@ namespace
 	}
 }
 
+bool loadGameTexts(const GameTextsRequest& req, std::vector<GameText>& out, std::string& error, const LineSink& sink)
+{
+	std::lock_guard<std::mutex> lock(g_runMutex);
+	Capture capture(sink);
+	out.clear();
+	if (!hasGameFileReader()) { error = "This build of XScript Studio cannot read the game's archive files (it was built without libspk)."; return false; }
+	try
+	{
+		setLogCallback([sink](const std::wstring& msg) { sink(L"\t" + msg); });
+		std::vector<GameTextInfo> all;
+		const bool ok = ::loadGameTexts(req.gameDir, req.addon, req.language, all);
+		setLogCallback(nullptr);
+		if (!ok)
+		{
+			error = "No texts were found. Check the game directory (it needs the .cat/.dat files or an extracted t folder), the addon folder and the language.";
+			return false;
+		}
+		out.reserve(all.size());
+		for (const GameTextInfo& g : all)
+		{
+			GameText t;
+			t.lang = g.lang; t.page = g.page; t.id = g.id;
+			t.text = utf8(g.text);
+			t.comment = utf8(g.comment);
+			out.push_back(std::move(t));
+		}
+		return true;
+	}
+	catch (const std::exception& e) { setLogCallback(nullptr); error = e.what(); return false; }
+	catch (...) { setLogCallback(nullptr); error = "Unknown error while reading the game texts."; return false; }
+}
+
 bool loadSnapshot(const std::wstring& datFile, DataSnapshot& out, std::string& error, const LineSink& sink)
 {
 	std::lock_guard<std::mutex> lock(g_runMutex);
@@ -590,6 +622,13 @@ int runCompile(const CompileRequest& req, const LineSink& sinkOut, const Compile
 		{
 			addGlobalInclude(inc);
 			sink(L"Global include: " + inc);
+		}
+
+		clearIncludeDirs();
+		for (const std::wstring& d : req.includeDirs)
+		{
+			addIncludeDir(d);
+			sink(L"Include folder: " + d);
 		}
 
 		clearCompiledTexts();

@@ -33,6 +33,7 @@ class ViewPage;
 class XmlEditorPage;
 class PatchPage;
 class DecompilePage;
+class GameTextsPage;
 class DocsPage;
 
 // A tool (Build Data, View Data, XML Editor, Documentation) in its own top-level window. Closing it only hides it.
@@ -64,6 +65,8 @@ public:
 	XmlEditorPage* xmlPage() const { return _xml; }
 	PatchPage* patchPage() { return _patchPage; }
 	DecompilePage* decompilePage() { return _decompPage; }
+	GameTextsPage* textsPage() { return _textsPage; }
+	void showTextsTool();
 	void showDecompileTool();
 	void showPatchTool();
 	DocsPage* docsPage() const { return _docs; }
@@ -136,6 +139,7 @@ private:
 	XmlEditorPage* _xml;
 	PatchPage* _patchPage = nullptr;
 	DecompilePage* _decompPage = nullptr;
+	GameTextsPage* _textsPage = nullptr;
 	DocsPage* _docs;
 	ToolWindow* _tools[4] = {};
 
@@ -163,6 +167,7 @@ private:
 	void styleScriptItem(QTreeWidgetItem* it);
 	void updateFolderSummaries();
 	QListWidget* _includes;
+	QListWidget* _includeDirs;
 	QCheckBox *_sendDiag, *_textOn;
 	QLineEdit* _textFile;
 	QPushButton* _btnTextBrowse;

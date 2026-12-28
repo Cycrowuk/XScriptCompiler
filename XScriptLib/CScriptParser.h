@@ -218,6 +218,7 @@ namespace XScript {
 		int			 _prePassDepth;  // brace depth during pre-pass, endsub/return only terminates sub at depth 0
 		std::vector<std::wstring> _currentFile;
 		std::vector<std::wstring> _globalIncludes;
+		std::vector<std::wstring> _includeDirs; // folders searched for #include files (--includedir)
 		std::set<std::wstring> _globalIncluded; // --include files already included (a script's own #include of one is skipped)
 		std::vector<std::vector<const BaseParse*>> _deferredLists;
 
@@ -279,6 +280,9 @@ namespace XScript {
 
 		void addCurrentFile(const std::wstring& file);
 		void removeCurrentFile();
+		void setIncludeDirs(const std::vector<std::wstring>& dirs) { _includeDirs = dirs; } // --includedir folders
+		// finds an #include file: next to the including file, as written (working directory), then in each include folder; empty when not found
+		std::wstring resolveInclude(const std::wstring& name, const std::wstring& includingFile) const;
 		void setGlobalIncludes(const std::vector<std::wstring>& files) { _globalIncludes = files; } // --include files, added to every script
 		const std::vector<std::wstring>& globalIncludes() const { return _globalIncludes; }
 		void addDefine(const std::wstring& name); // add a pre-defined symbol (e.g. from command line)
