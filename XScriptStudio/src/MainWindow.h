@@ -92,6 +92,8 @@ protected:
 
 private slots:
 	void newProject();
+	void closeProject();
+	void importProjectFromScript();   // New project > Import from Packager Script
 	void newScript();
 	void editScriptDetails();
 	void deleteSelectedScripts();

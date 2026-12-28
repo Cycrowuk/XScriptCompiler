@@ -1,6 +1,7 @@
 #pragma once
 #include "Project.h"
 #include <QList>
+#include <functional>
 #include <QString>
 #include <QStringList>
 
@@ -63,7 +64,12 @@ namespace packager
 	// Readme folder and any line Studio does not know into the extra SPK lines. Script: and Text: lines are skipped (the compiler and the
 	// text settings control them), as are Variable / FileType / Date / AutoSave lines. Returns a report; *error is set when the file cannot be read.
 	// replace = false: only information that is still blank in the project is filled in (the defaults of a new project count as blank)
-	QStringList importSpkScript(Project& p, const QString& file, bool replace, QString* error);
+	QStringList importSpkScript(Project& p, const QString& file, bool replace, QString* error, bool infoOnly = false);   // infoOnly: only the package information, the file lines are left to the caller
+	// A new project from a packager script: the package information, the readmes (Readme/), the other files (Extra/<their package folders>),
+	// the scripts decompiled to .xs (src/) with the game data file. Returns the project file ("" and *error on failure); *log gets what was done.
+	QString importProject(const QString& script, const QString& projectDir, const QString& dataFile, bool useNamespace, QStringList* log, QString* error,
+	                     const std::function<void(int index, int total, const QString& what)>& progress = nullptr,
+	                     QStringList* problems = nullptr);   // problems: what could not be imported (also in the log)   // progress: index -1 = loading the data file, total = scripts to decompile
 	Result createZip(const Project& p);
 	Result createSpkScript(const Project& p);
 	// "Append to SPK": stages the files like the other types and lists the spktool commands that add them to the existing package

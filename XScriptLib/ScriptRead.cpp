@@ -286,6 +286,8 @@ bool ScriptRead::write(const std::wstring& outfile)
 			{
 				if (!itr->isExpression)
 				{
+					// a command id that the data file does not know (the script was made for another data file)
+					if (!itr->data) throw XScript::Exception("Unknown command: the script does not match the game data file");
 					if (!itr->refobj.empty()) out << itr->refobj << L"->";
 
 					if (_useNamespace && itr->data)

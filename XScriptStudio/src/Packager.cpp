@@ -1,6 +1,10 @@
 #include "Packager.h"
 
+#include <QApplication>
 #include <QCoreApplication>
+#include <QSettings>
+#include "BuildSettings.h"
+#include "LibBridge.h"
 #include <QDate>
 #include <QJsonArray>
 #include <QJsonDocument>
@@ -462,7 +466,7 @@ QString baseName(const Project& p)
 	return n;
 }
 
-QStringList importSpkScript(Project& p, const QString& file, bool replace, QString* error)
+QStringList importSpkScript(Project& p, const QString& file, bool replace, QString* error, bool infoOnly)
 {
 	QStringList log;
 	QFile f(file);
@@ -544,6 +548,7 @@ QStringList importSpkScript(Project& p, const QString& file, bool replace, QStri
 		else
 		{
 			// "Type: GAME id path": a file of one of the file types
+			if (infoOnly) continue;
 			const FileType* ft = nullptr;
 			for (const FileType& t : cfg.fileTypes) if (t.name.compare(key, Qt::CaseInsensitive) == 0) ft = &t;
 			QString path = val;
@@ -599,6 +604,191 @@ QStringList importSpkScript(Project& p, const QString& file, bool replace, QStri
 	log = info + log;
 	log << QObject::tr("Extra files added: %1, readmes copied: %2; skipped %3 script and %4 text line(s) (controlled by Studio)").arg(extras).arg(readmes).arg(skippedScripts).arg(skippedTexts);
 	return log;
+}
+
+QString importProject(const QString& script, const QString& projectDir, const QString& dataFile, bool useNamespace, QStringList* logOut, QString* error,
+	                     const std::function<void(int, int, const QString&)>& progress, QStringList* problems)
+{
+	QStringList log;
+	auto problem = [&](const QString& m) { log << m; if (problems) *problems << m; };
+	auto fail = [&](const QString& m) { if (error) *error = m; if (logOut) *logOut = log; return QString(); };
+	if (!QFileInfo(script).isFile()) return fail(QObject::tr("The packager script does not exist."));
+	if (projectDir.trimmed().isEmpty()) return fail(QObject::tr("Choose the project folder."));
+	if (!dataFile.trimmed().isEmpty() && !QFileInfo(dataFile).isFile()) return fail(QObject::tr("The game data file does not exist."));
+	const QString dir = QDir::cleanPath(QDir(projectDir).absolutePath());
+	if (!QDir().mkpath(dir)) return fail(QObject::tr("Could not create %1").arg(QDir::toNativeSeparators(dir)));
+
+	Project p;
+	p.file = dir + "/import.xsproj";   // renamed below, once the name is known (the paths are relative to the folder)
+	BuildSettings last;
+	last.fromJson(QSettings().value("build/last").toByteArray());
+	p.build = last;
+	p.build.gameXml = p.rel(last.gameXml);
+	p.build.gameDir = last.gameDir.trimmed().isEmpty() ? QString() : p.rel(last.gameDir);
+	p.build.output = "default_data.dat";
+	p.build.scanDirs.clear();
+	p.build.scanScripts = true;
+	p.version.clear();
+	p.pkgGame.clear(); p.pkgPluginType.clear(); p.pkgScriptType.clear();
+	if (!dataFile.trimmed().isEmpty()) { p.dataMode = Project::UseDataFile; p.dataFile = p.rel(QFileInfo(dataFile).absoluteFilePath()); }
+	QDir().mkpath(dir + "/src"); QDir().mkpath(dir + "/lib"); QDir().mkpath(dir + "/Readme");
+	p.scriptDirs = QStringList() << "src";
+	p.libraryDirs = QStringList() << "lib";
+	p.includeDirs = QStringList() << "$(APPDIR)/include";
+
+	QString err;
+	log << importSpkScript(p, script, true, &err, true);
+	if (!err.isEmpty()) return fail(err);
+	if (p.version.isEmpty()) p.version = "1.0";
+	if (p.pkgGame.isEmpty()) p.pkgGame = "X3FL 1.3";
+	if (p.pkgPluginType.isEmpty()) p.pkgPluginType = "Mod";
+	if (p.pkgScriptType.isEmpty()) p.pkgScriptType = "Normal";
+	if (p.name.trimmed().isEmpty()) p.name = QFileInfo(script).completeBaseName();
+
+	// the file lines
+	QFile f(script);
+	f.open(QIODevice::ReadOnly);
+	const QByteArray raw = f.readAll();
+	QString text = QString::fromUtf8(raw);
+	if (text.contains(QChar::ReplacementCharacter)) text = QString::fromLatin1(raw);
+	const QStringList lines = text.replace("\r\n", "\n").replace('\r', '\n').split('\n');
+	const Config cfg = loadConfig();
+	QMap<QString, QString> vars;
+	vars["$PATH"] = QFileInfo(script).absolutePath();
+	auto expand = [&](QString s) {
+		for (int pass = 0; pass < 8; ++pass)
+		{
+			bool changed = false;
+			for (auto it = vars.constBegin(); it != vars.constEnd(); ++it)
+				if (s.contains(it.key(), Qt::CaseInsensitive)) { s.replace(it.key(), it.value(), Qt::CaseInsensitive); changed = true; }
+			if (!changed) break;
+		}
+		return s;
+	};
+	for (const QString& raw1 : lines)
+	{
+		const QString l = raw1.trimmed();
+		if (!l.startsWith("Variable:", Qt::CaseInsensitive)) continue;
+		const QString rest = l.mid(9).trimmed();
+		const int sp = rest.indexOf(QRegularExpression("\\s"));
+		if (sp > 0) vars[rest.left(sp).trimmed()] = QDir::fromNativeSeparators(expand(rest.mid(sp).trimmed()));
+	}
+
+	QStringList scriptFiles;   // compiled scripts to decompile
+	int extras = 0, readmes = 0, texts = 0;
+	for (const QString& raw1 : lines)
+	{
+		const QString l = raw1.trimmed();
+		if (l.isEmpty() || l.startsWith('#')) continue;
+		const int colon = l.indexOf(':');
+		if (colon <= 0) continue;
+		const QString key = l.left(colon).trimmed().toLower();
+		QString path = l.mid(colon + 1).trimmed();
+		const bool isScript = key == "script" || key == "scriptpck", isText = key == "text" || key == "textpck";
+		const FileType* ft = nullptr;
+		for (const FileType& t : cfg.fileTypes) if (t.name.compare(key, Qt::CaseInsensitive) == 0) ft = &t;
+		if (!isScript && !isText && !ft) continue;   // package information (done) or an option (importSpkScript kept it as an SPK line)
+		if (path.startsWith("GAME ", Qt::CaseInsensitive)) { path = path.mid(5).trimmed(); const int sp = path.indexOf(QRegularExpression("\\s")); if (sp > 0) path = path.mid(sp).trimmed(); }
+		QString pkgRel;   // what follows the variable at the start of the path: the folder inside the package
+		const QRegularExpressionMatch m = QRegularExpression("^(\\$[A-Za-z_]+)/?(.*)$").match(QDir::fromNativeSeparators(path));
+		// only $STAGEDIR and $GAMEDIR paths are package paths; for the others the package folder is the one of the file type
+		if (m.hasMatch() && (m.captured(1).compare("$STAGEDIR", Qt::CaseInsensitive) == 0 || m.captured(1).compare("$GAMEDIR", Qt::CaseInsensitive) == 0)) pkgRel = m.captured(2);
+		const QString src = QDir::fromNativeSeparators(expand(path));
+		// wildcards in the file name
+		QStringList found;
+		const QString srcDir = QFileInfo(src).absolutePath(), srcName = QFileInfo(src).fileName();
+		if (srcName.contains('*') || srcName.contains('?'))
+		{
+			if (srcDir.contains('*') || srcDir.contains('?') || srcDir.contains('$')) { problem(QObject::tr("Not imported (pattern in a folder name): %1").arg(l)); continue; }
+			for (const QString& n : QDir(srcDir).entryList(QStringList() << srcName, QDir::Files, QDir::Name)) found << srcDir + "/" + n;
+		}
+		else if (!src.contains('$') && QFileInfo(src).isFile()) found << src;
+		if (found.isEmpty())
+		{
+			problem(QObject::tr("File not found: %1").arg(l));
+			if (!isScript && !isText && !p.pkgSpkLines.contains(l)) p.pkgSpkLines << l;
+			continue;
+		}
+		const QString pkgDir = pkgRel.contains('/') ? pkgRel.left(pkgRel.lastIndexOf('/')) : QString();
+		for (const QString& file : found)
+		{
+			const QString name = QFileInfo(file).fileName();
+			if (isScript) { if (!scriptFiles.contains(file)) scriptFiles << file; continue; }
+			if (ft && ft->name == "Readme")
+			{
+				QString sub = pkgDir.startsWith("PluginManager/Readme", Qt::CaseInsensitive) ? pkgDir.mid(20) : QString();
+				while (sub.startsWith('/')) sub.remove(0, 1);
+				const QString dst = p.readmeDir() + "/" + (sub.isEmpty() ? QString() : sub + "/") + name;
+				QDir().mkpath(QFileInfo(dst).absolutePath());
+				if (QFile::exists(dst) || QFile::copy(file, dst)) ++readmes; else problem(QObject::tr("Could not copy the readme %1").arg(name));
+				continue;
+			}
+			// everything else goes below Extra/, in the folder it has in the package
+			const QString typeDir = isText ? QStringLiteral("t") : cleanRel(ft->dest);
+			const QString sub = !pkgDir.isEmpty() ? pkgDir : typeDir;
+			const QString dst = dir + "/Extra/" + (sub.isEmpty() ? QString() : sub + "/") + name;
+			QDir().mkpath(QFileInfo(dst).absolutePath());
+			if (!QFile::exists(dst) && !QFile::copy(file, dst)) { problem(QObject::tr("Could not copy %1").arg(QDir::toNativeSeparators(file))); continue; }
+			if (isText) { ++texts; continue; }   // Studio builds the text file from the scripts: the original stays in Extra/ for reference
+			PackageFile pf;
+			pf.source = "Extra/" + (sub.isEmpty() ? QString() : sub + "/") + name;
+			pf.spkType = ft->name;
+			QString rest = pkgDir;
+			if (!typeDir.isEmpty() && rest.startsWith(typeDir, Qt::CaseInsensitive)) rest = rest.mid(typeDir.size());
+			while (rest.startsWith('/')) rest.remove(0, 1);
+			pf.dest = rest.isEmpty() ? QString() : rest + "/";
+			p.pkgFiles << pf; ++extras;
+		}
+	}
+	log << QObject::tr("Readmes: %1, extra files: %2 (in Extra/), text files kept for reference: %3, scripts to decompile: %4").arg(readmes).arg(extras).arg(texts).arg(scriptFiles.size());
+
+	// the project file
+	QString base = p.name.trimmed();
+	base.replace(QRegularExpression("[^\\p{L}\\p{N} ._-]"), "_");
+	const QString projFile = dir + "/" + base + ".xsproj";
+	if (QFileInfo::exists(projFile)) return fail(QObject::tr("%1 already exists in the project folder.").arg(QDir::toNativeSeparators(projFile)));
+	{
+		// the stored paths were made relative to the folder, which does not change by the new file name
+		p.file = projFile;
+	}
+
+	// decompile the scripts into src/
+	if (!scriptFiles.isEmpty())
+	{
+		if (dataFile.trimmed().isEmpty()) problem(QObject::tr("No game data file was given: the scripts were not decompiled."));
+		else
+		{
+			bridge::DecompileRequest req;
+			req.dataFile = QFileInfo(dataFile).absoluteFilePath().toStdWString();
+			req.outDir = (dir + "/src").toStdWString();
+			req.useNamespace = useNamespace;
+			QSet<QString> used;
+			for (const QString& s : scriptFiles)
+			{
+				const QString out = QFileInfo(s).completeBaseName().toLower();
+				if (used.contains(out)) { problem(QObject::tr("Skipped %1: another script has the same name").arg(QFileInfo(s).fileName())); continue; }
+				used.insert(out);
+				req.files.push_back(QDir::fromNativeSeparators(s).toStdWString());
+			}
+			int ok = 0, bad = 0;
+			const int total = static_cast<int>(req.files.size());
+			if (progress) progress(-1, total, QObject::tr("Loading the game data..."));
+			QApplication::setOverrideCursor(Qt::WaitCursor);
+			const int rc = bridge::runDecompile(req, [](const std::wstring&) {}, [&](int idx, int, const std::wstring& file, bool done, const bridge::DecompileFileResult& r) {
+				const QString nm = QFileInfo(QString::fromStdWString(file)).fileName();
+				if (!done) { if (progress) progress(idx, total, nm); QCoreApplication::processEvents(); return; }
+				if (r.ok) ++ok;
+				else { ++bad; problem(QObject::tr("Could not decompile %1: %2").arg(nm, QString::fromStdWString(r.message).replace('\n', "  "))); }
+				if (progress) progress(idx + 1, total, nm);
+			});
+			QApplication::restoreOverrideCursor();
+			if (rc < 0) problem(QObject::tr("The data file could not be loaded: the scripts were not decompiled."));
+			else log << QObject::tr("Decompiled %1 script(s) into src/, %2 failed").arg(ok).arg(bad);
+		}
+	}
+	if (!p.save(&err)) return fail(QObject::tr("Could not create the project: %1").arg(err));
+	if (logOut) *logOut = log;
+	return projFile;
 }
 
 Result createZip(const Project& p)

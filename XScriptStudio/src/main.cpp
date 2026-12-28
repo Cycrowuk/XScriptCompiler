@@ -8,6 +8,7 @@
 #include <QDialog>
 #include <QIcon>
 #include <QCommandLineParser>
+#include "Packager.h"
 #include <QPixmap>
 #include <QStyleFactory>
 #include <QFileInfo>
@@ -95,6 +96,10 @@ int main(int argc, char* argv[])
 	cli.addOption(optGrab);
 	cli.addOption(optTab);
 	cli.addOption(optPackage);
+	QCommandLineOption optImportProj("importproject", "Create a project from a packager script and quit (with --project-dir and --import-data)", "script");
+	QCommandLineOption optProjDir("project-dir", "Folder for --importproject", "dir");
+	QCommandLineOption optImpData("import-data", "Game data file for --importproject", "file");
+	cli.addOption(optImportProj); cli.addOption(optProjDir); cli.addOption(optImpData);
 	QCommandLineOption optImportSpk("importspk", "With a project: import an existing SPK packager script into it, save the project and quit", "script.sps");
 	cli.addOption(optImportSpk);
 	QCommandLineOption optImportReplace("import-replace", "With --importspk: replace the package information instead of only filling blanks");
@@ -126,6 +131,15 @@ int main(int argc, char* argv[])
 	cli.addOption(optPatchBase);
 	cli.addOption(optPatchOut);
 	cli.process(app);
+	if (cli.isSet(optImportProj))
+	{
+		QStringList log; QString err;
+		const QString proj = packager::importProject(cli.value(optImportProj), cli.value(optProjDir), cli.value(optImpData), false, &log, &err);
+		for (const QString& l : log) fprintf(stdout, "%s\n", qPrintable(l));
+		if (proj.isEmpty()) { fprintf(stderr, "Error: %s\n", qPrintable(err)); return 1; }
+		fprintf(stdout, "Project: %s\n", qPrintable(proj));
+		return 0;
+	}
 
 	if (cli.isSet(optMakePatch))
 	{

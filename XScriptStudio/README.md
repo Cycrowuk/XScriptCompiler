@@ -306,3 +306,5 @@ On the command line, `XScriptCompiler --builddata <game.xml> --out <data.dat> [-
 
 
 **Append to SPK** (Package type): instead of a packager script, the staged scripts, text, readmes and extra files are added to an existing SPK with spktool (`-append <spk> <type> <file>`), then Name, Author, Version, Date, Description, WebSite, WebAddress and Email are set with `-set`. Choose the SPK with Browse on the Package tab.
+
+**Import from Packager Script** (Project > New project, or the drop-down arrow of the toolbar New button): choose a packager script, the new project folder and the game data file. The package information is copied into the project, readmes go to `Readme/`, all other files to `Extra/` in their package folders (listed as extra files), and the compiled scripts are decompiled into `src/`.

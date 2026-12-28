@@ -3,6 +3,8 @@
 #include "DocsPage.h"
 #include "LibBridge.h"
 #include "Packager.h"
+#include <QToolButton>
+#include <QProgressDialog>
 #include "XmlModel.h"
 #include "ViewPage.h"
 #include "XmlEditorPage.h"
@@ -1646,22 +1648,44 @@ void MainWindow::compileProject(const QStringList& filesIn)
 
 void MainWindow::buildMenus()
 {
-	QMenu* file = menuBar()->addMenu(tr("&Project"));
-	file->addAction(tr("&New project..."), QKeySequence::New, this, &MainWindow::newProject);
-	file->addAction(tr("&Open project..."), QKeySequence::Open, this, &MainWindow::openProject);
-	_recentMenu = file->addMenu(tr("Recent projects"));
-	QAction* newScript = file->addAction(tr("New &script..."), QKeySequence(Qt::CTRL | Qt::SHIFT | Qt::Key_N), this, &MainWindow::newScript);
-	_projectActions << newScript;
-	QAction* save = file->addAction(tr("&Save project"), QKeySequence::Save, this, &MainWindow::saveProject);
+	QMenu* file = menuBar()->addMenu(tr("&File"));
+	QMenu* newMenu = file->addMenu(tr("&New"));
+	QAction* newAct = newMenu->addAction(tr("&New Project..."), this, &MainWindow::newProject);
+	newAct->setShortcut(QKeySequence::New);
+	QAction* impAct = newMenu->addAction(tr("&Import from Packager Script..."), this, &MainWindow::importProjectFromScript);
+	file->addAction(tr("&Open..."), QKeySequence::Open, this, &MainWindow::openProject);
+	file->addSeparator();
+	QAction* save = file->addAction(tr("&Save Project"), QKeySequence::Save, this, &MainWindow::saveProject);
 	_projectActions << save;
+	QAction* closeAct = file->addAction(tr("&Close Project"), QKeySequence(Qt::CTRL | Qt::Key_W), this, &MainWindow::closeProject);
+	_projectActions << closeAct;
+	file->addSeparator();
+	_recentMenu = file->addMenu(tr("&Recent Projects"));
 	file->addSeparator();
 	file->addAction(tr("E&xit"), QKeySequence::Quit, this, &QWidget::close);
+
+	QMenu* project = menuBar()->addMenu(tr("&Project"));
+	_actCompile = project->addAction(tr("&Compile"), QKeySequence(Qt::Key_F7), this, [this] { compileProject(); });
+	_actCompile->setToolTip(tr("Compile every script of the project (F7)"));
+	QAction* newScript = project->addAction(tr("New &Script..."), QKeySequence(Qt::CTRL | Qt::SHIFT | Qt::Key_N), this, &MainWindow::newScript);
+	_projectActions << newScript;
 
 	QMenu* tools = menuBar()->addMenu(tr("&Tools"));
 	_toolbar = addToolBar(tr("Tools"));
 	_toolbar->setMovable(false);
 	_toolbar->setToolButtonStyle(Qt::ToolButtonTextOnly);
-	_toolbar->addAction(tr("New"), this, &MainWindow::newProject);
+	{
+		auto* nb = new QToolButton;
+		nb->setText(tr("New"));
+		nb->setToolButtonStyle(Qt::ToolButtonTextOnly);
+		nb->setPopupMode(QToolButton::MenuButtonPopup);   // the button makes a new project, the arrow lists the other ways
+		auto* nm = new QMenu(nb);
+		nm->addAction(newAct);
+		nm->addAction(impAct);
+		nb->setMenu(nm);
+		connect(nb, &QToolButton::clicked, this, &MainWindow::newProject);
+		_toolbar->addWidget(nb);
+	}
 	_toolbar->addAction(tr("Open"), this, &MainWindow::openProject);
 	_projectActions << _toolbar->addAction(tr("Save"), this, &MainWindow::saveProject);
 	_toolbar->addSeparator();
@@ -1672,11 +1696,9 @@ void MainWindow::buildMenus()
 	tools->addAction(tr("&Documentation"), QKeySequence(Qt::Key_F1), this, [this] { showTool(DocsTool); });
 	_toolbar->addAction(tr("Documentation"), this, [this] { showTool(DocsTool); })->setToolTip(tr("Documentation (F1)"));
 	_toolbar->addSeparator();
-	QAction* vsc = tools->addAction(tr("Open project in &Visual Studio Code"), QKeySequence(Qt::CTRL | Qt::Key_E), this, [this] { editInVsCode(); });
+	QAction* vsc = project->addAction(tr("Open in &Visual Studio Code"), QKeySequence(Qt::CTRL | Qt::Key_E), this, [this] { editInVsCode(); });
 	vsc->setToolTip(tr("Open the project folder in Visual Studio Code (Ctrl+E); the data file and compile settings are passed on to the XScript extension"));
 	_projectActions << vsc;
-	_actCompile = tools->addAction(tr("&Compile project"), QKeySequence(Qt::Key_F7), this, [this] { compileProject(); });
-	_actCompile->setToolTip(tr("Compile every script of the project (F7)"));
 	_toolbar->addAction(_actCompile);
 	QAction* vscBar = _toolbar->addAction(tr("VS Code"), this, [this] { editInVsCode(); });
 	vscBar->setToolTip(vsc->toolTip());
@@ -1827,6 +1849,101 @@ void MainWindow::newProject()
 		QSettings().setValue("project/lastFolder", folder->text().trimmed());
 		QSettings().setValue("project/lastAuthor", author->text().trimmed());
 		openProjectFile(path);
+		return;
+	}
+}
+
+void MainWindow::closeProject()
+{
+	if (!_hasProject) return;
+	if (_compiling || _build->isBuilding())
+	{
+		QMessageBox::information(this, tr("XScript Studio"), tr("Wait for the running compile or build to finish before closing the project."));
+		return;
+	}
+	if (!maybeSaveProject()) return;
+	_hasProject = false;
+	_dirty = false;
+	_project = Project();
+	_results.clear();
+	QSettings().remove("project/last");   // the next start does not reopen it
+	for (QAction* a : _projectActions) a->setEnabled(false);
+	_stack->setCurrentIndex(0);
+	updateTitle();
+}
+
+void MainWindow::importProjectFromScript()
+{
+	if (!maybeSaveProject()) return;
+	QDialog dlg(this);
+	dlg.setWindowTitle(tr("Import from Packager Script"));
+	auto* form = new QFormLayout(&dlg);
+	QSettings st;
+	auto* script = new QLineEdit;
+	auto* folder = new QLineEdit(st.value("project/lastFolder").toString());
+	auto* data = new QLineEdit(st.value("decompile/data").toString());
+	auto* ns = new QCheckBox(tr("Use namespaces in the decompiled scripts"));
+	ns->setChecked(st.value("decompile/namespace", false).toBool());
+	auto row = [&](QLineEdit* e, const QString& title, const std::function<QString()>& pick) {
+		auto* b = new QPushButton(tr("Browse..."));
+		auto* l = new QHBoxLayout; l->addWidget(e, 1); l->addWidget(b);
+		connect(b, &QPushButton::clicked, &dlg, [e, pick] { const QString f = pick(); if (!f.isEmpty()) e->setText(QDir::toNativeSeparators(f)); });
+		form->addRow(title, l);
+	};
+	row(script, tr("Packager script"), [&] { return QFileDialog::getOpenFileName(&dlg, tr("Packager script"), script->text().isEmpty() ? st.value("import/lastScript").toString() : script->text(), tr("Packager scripts (*.sps *.txt);;All files (*)")); });
+	row(folder, tr("Project folder"), [&] { return QFileDialog::getExistingDirectory(&dlg, tr("Project folder"), folder->text()); });
+	row(data, tr("Game data file"), [&] { return QFileDialog::getOpenFileName(&dlg, tr("Game data file"), data->text(), tr("Data files (*.dat);;All files (*)")); });
+	form->addRow(ns);
+	auto* hint = new QLabel(tr("The package information is copied into the project, readmes go to Readme/, the other files to Extra/ (in their package folders) and the scripts are decompiled to src/ with the data file."));
+	hint->setObjectName("muted"); hint->setWordWrap(true);
+	form->addRow(hint);
+	auto* bb = new QDialogButtonBox(QDialogButtonBox::Ok | QDialogButtonBox::Cancel);
+	form->addRow(bb);
+	connect(bb, &QDialogButtonBox::accepted, &dlg, &QDialog::accept);
+	connect(bb, &QDialogButtonBox::rejected, &dlg, &QDialog::reject);
+	dlg.resize(620, dlg.sizeHint().height());
+	while (dlg.exec() == QDialog::Accepted)
+	{
+		QStringList log, problems; QString err;
+		QProgressDialog prog(tr("Importing..."), QString(), 0, 0, &dlg);
+		prog.setWindowTitle(tr("Import from Packager Script"));
+		prog.setWindowModality(Qt::WindowModal);
+		prog.setMinimumDuration(0);
+		prog.setMinimumWidth(420);
+		prog.setValue(0);
+		auto progress = [&prog](int idx, int total, const QString& what) {
+			if (idx < 0) { prog.setRange(0, 0); prog.setLabelText(what); }   // busy while the data file loads
+			else if (idx < total) { prog.setRange(0, total); prog.setValue(idx); prog.setLabelText(tr("Decompiling %1 of %2: %3").arg(idx + 1).arg(total).arg(what)); }
+			else { prog.setRange(0, total); prog.setValue(total); }
+			QCoreApplication::processEvents();
+		};
+		const QString proj = packager::importProject(script->text().trimmed(), folder->text().trimmed(), data->text().trimmed(), ns->isChecked(), &log, &err, progress, &problems);
+		prog.reset();
+		if (proj.isEmpty()) { QMessageBox::warning(&dlg, tr("Import from Packager Script"), err); continue; }
+		st.setValue("project/lastFolder", folder->text().trimmed());
+		st.setValue("import/lastScript", script->text().trimmed());
+		st.setValue("decompile/data", data->text().trimmed());
+		st.setValue("decompile/namespace", ns->isChecked());
+		openProjectFile(proj);
+		_compLog->appendPlainText(tr("--- Import from Packager Script ---"));
+		_compLog->appendPlainText(log.join("\n"));
+		_compDock->show();
+		if (!problems.isEmpty() && QGuiApplication::platformName() != "offscreen")
+		{
+			QDialog pd(this);
+			pd.setWindowTitle(tr("Import from Packager Script"));
+			auto* pl = new QVBoxLayout(&pd);
+			pl->addWidget(new QLabel(tr("The project was created, but %n problem(s) occurred during the import:", "", problems.size())));
+			auto* te = new QPlainTextEdit(problems.join("\n\n"));
+			te->setReadOnly(true);
+			te->setLineWrapMode(QPlainTextEdit::WidgetWidth);
+			pl->addWidget(te, 1);
+			auto* pb = new QDialogButtonBox(QDialogButtonBox::Ok);
+			connect(pb, &QDialogButtonBox::accepted, &pd, &QDialog::accept);
+			pl->addWidget(pb);
+			pd.resize(640, 360);
+			pd.exec();
+		}
 		return;
 	}
 }

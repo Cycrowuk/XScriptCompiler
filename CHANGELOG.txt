@@ -1,4 +1,10 @@
 V0.2
+- Import from Packager Script: when something could not be imported (missing files, scripts that failed to decompile, ...) a dialog lists what went wrong after the project is created.
+- Import from Packager Script: a progress dialog shows loading the data file and each script being decompiled.
+- Fix: decompiling a script that uses a command the game data file does not know crashed (access violation); it now fails with "Unknown command: the script does not match the game data file".
+- Menus reorganised: File (New > New Project / Import from Packager Script, Open, Save Project, Close Project, Recent Projects, Exit), Project (Compile, New Script), Tools, Help.
+- Project > Close project (Ctrl+W): asks to save, returns to the start page and is not reopened at the next start.
+- New project menu: Project > New project > New Project... / Import from Packager Script...; the toolbar New button has the same two options in its drop-down. The import dialog takes a packager script, a project folder and a game data file: package info goes into the project, readmes to Readme/, other files to Extra/<package folder>/, and the scripts are decompiled into src/. CLI: --importproject script --project-dir dir --import-data file.
 - Package: third package type "Append to an existing SPK": pick the SPK on the Package tab; Package runs spktool -append for every script, text, readme and extra file (by file type) and -set for Name, Author, Version, Date, Description, WebSite, WebAddress and Email. CLI: --package append.
 	Added PCK support for compiling/decompiling script files
 	Updated function data id 100-500
