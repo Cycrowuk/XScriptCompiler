@@ -1,4 +1,5 @@
 V0.2
+- Package: third package type "Append to an existing SPK": pick the SPK on the Package tab; Package runs spktool -append for every script, text, readme and extra file (by file type) and -set for Name, Author, Version, Date, Description, WebSite, WebAddress and Email. CLI: --package append.
 	Added PCK support for compiling/decompiling script files
 	Updated function data id 100-500
 
@@ -146,3 +147,7 @@ Unreleased
 	XScript Studio: removed the Backup, ShipOther, ShipModel, ShipScene and CockpitScene file types from the package list
 	XScript Studio: SPK script lines of extra files inside the game or project folder use $GAMEDIR / $PROJECTDIR
 	XScript Studio: extra files with the name of a script/text already in the package are skipped (with an offer to remove them from the list)
+	XScript Studio: Import SPK script on the Package tab (and --importspk) reads an existing packager script into the project
+	XScript Studio: Import SPK script asks whether to replace the package information or only fill the blank values
+	XScript Studio: Package tab has a package type (SPK or ZIP) and one Package button; the SPK options only show for SPK
+	XScript Studio: SPK packages can also export a zip (ExportZip: line); imported when present

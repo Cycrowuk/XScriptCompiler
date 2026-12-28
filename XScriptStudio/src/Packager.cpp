@@ -462,6 +462,145 @@ QString baseName(const Project& p)
 	return n;
 }
 
+QStringList importSpkScript(Project& p, const QString& file, bool replace, QString* error)
+{
+	QStringList log;
+	QFile f(file);
+	if (!f.open(QIODevice::ReadOnly)) { if (error) *error = QObject::tr("Could not read %1").arg(QDir::toNativeSeparators(file)); return log; }
+	const QByteArray raw = f.readAll();
+	QString text = QString::fromUtf8(raw);
+	if (text.contains(QChar::ReplacementCharacter)) text = QString::fromLatin1(raw);   // an older script in the local code page
+	const QStringList lines = text.replace("\r\n", "\n").replace('\r', '\n').split('\n');
+	const Config cfg = loadConfig();
+
+	// Variable: $NAME value ($PATH = the folder of the script); a value can use the variables defined before it
+	QMap<QString, QString> vars;
+	vars["$PATH"] = QFileInfo(file).absolutePath();
+	auto expand = [&](QString s) {
+		for (int pass = 0; pass < 8; ++pass)
+		{
+			bool changed = false;
+			for (auto it = vars.constBegin(); it != vars.constEnd(); ++it)
+			{
+				if (s.contains(it.key(), Qt::CaseInsensitive)) { s.replace(it.key(), it.value(), Qt::CaseInsensitive); changed = true; }
+			}
+			if (!changed) break;
+		}
+		return s;
+	};
+	for (const QString& raw1 : lines)
+	{
+		const QString l = raw1.trimmed();
+		if (!l.startsWith("Variable:", Qt::CaseInsensitive)) continue;
+		const QString rest = l.mid(9).trimmed();
+		const int sp = rest.indexOf(QRegularExpression("\\s"));
+		if (sp <= 0) continue;
+		vars[rest.left(sp).trimmed()] = QDir::fromNativeSeparators(expand(rest.mid(sp).trimmed()));
+	}
+	// the project has no game folder yet: take $GAMEDIR from the script when that folder exists
+	if (p.build.gameDir.trimmed().isEmpty() && vars.contains("$GAMEDIR") && QFileInfo(vars["$GAMEDIR"]).isDir())
+	{
+		p.build.gameDir = p.rel(vars["$GAMEDIR"]);
+		log << QObject::tr("Game folder: %1").arg(QDir::toNativeSeparators(vars["$GAMEDIR"]));
+	}
+
+	int skippedScripts = 0, skippedTexts = 0, extras = 0, readmes = 0;
+	QStringList info, kept;
+	auto setIf = [&](QString& field, const QString& v, const QString& label, const QString& blankValue = QString()) {
+		if (v.isEmpty() || field == v) return;
+		const bool blank = field.trimmed().isEmpty() || (!blankValue.isEmpty() && field == blankValue);   // the default of a new project is not a choice yet
+		if (!replace && !blank) { kept << label; return; }
+		field = v; info << label + ": " + v;
+	};
+	for (const QString& raw1 : lines)
+	{
+		const QString l = raw1.trimmed();
+		if (l.isEmpty() || l.startsWith('#')) continue;
+		const int colon = l.indexOf(':');
+		if (colon <= 0) continue;
+		const QString key = l.left(colon).trimmed().toLower();
+		const QString val = l.mid(colon + 1).trimmed();
+		if (key == "variable" || key == "filetype" || key == "date" || key == "autosave") continue;   // written by Studio itself
+		else if (key == "exportzip") { if (!p.pkgExportZip) { p.pkgExportZip = true; info << QObject::tr("Also creates a zip (ExportZip)"); } }
+		else if (key == "name") setIf(p.name, val, QObject::tr("Name"));
+		else if (key == "author") setIf(p.author, val, QObject::tr("Author"));
+		else if (key == "version") setIf(p.version, val, QObject::tr("Version"), "1.0");
+		else if (key == "description") setIf(p.description, val, QObject::tr("Description"));
+		else if (key == "game") setIf(p.pkgGame, val, QObject::tr("Game"), "X3FL 1.3");
+		else if (key == "forumlink") setIf(p.pkgForumLink, val, QObject::tr("Forum link"));
+		else if (key == "website") setIf(p.website, val, QObject::tr("Website"));
+		else if (key == "webaddress") setIf(p.pkgWebAddress, val, QObject::tr("Update address"));
+		else if (key == "email") setIf(p.pkgEmail, val, QObject::tr("Email"));
+		else if (key == "plugintype") setIf(p.pkgPluginType, val, QObject::tr("Plugin type"), "Mod");
+		else if (key == "scripttype") setIf(p.pkgScriptType, val, QObject::tr("Script type"), "Normal");
+		else if (key == "depend")
+		{
+			bool have = false;
+			for (const QString& d : p.pkgDepends) if (d.compare(val, Qt::CaseInsensitive) == 0) have = true;
+			if (!have && !val.isEmpty()) { p.pkgDepends << val; info << QObject::tr("Depends on: %1").arg(val); }
+		}
+		else if (key == "script" || key == "scriptpck") ++skippedScripts;
+		else if (key == "text" || key == "textpck") ++skippedTexts;
+		else
+		{
+			// "Type: GAME id path": a file of one of the file types
+			const FileType* ft = nullptr;
+			for (const FileType& t : cfg.fileTypes) if (t.name.compare(key, Qt::CaseInsensitive) == 0) ft = &t;
+			QString path = val;
+			if (ft)
+			{
+				if (path.startsWith("GAME ", Qt::CaseInsensitive)) { path = path.mid(5).trimmed(); const int sp = path.indexOf(QRegularExpression("\\s")); if (sp > 0) path = path.mid(sp).trimmed(); }
+				// the path in the package: what follows the variable at its start
+				QString pkgRel;
+				const QRegularExpressionMatch m = QRegularExpression("^\\$[A-Za-z_]+/?(.*)$").match(path);
+				if (m.hasMatch()) pkgRel = QDir::fromNativeSeparators(m.captured(1));
+				const QString src = QDir::fromNativeSeparators(expand(path));
+				if (src.contains('*') || src.contains('?') || src.contains('$') || !QFileInfo::exists(src))
+				{
+					log << QObject::tr("Kept as an extra SPK line (file not found or a pattern): %1").arg(l);
+					if (!p.pkgSpkLines.contains(l)) p.pkgSpkLines << l;
+					continue;
+				}
+				if (ft->name == "Readme")
+				{
+					// readmes live in the project's Readme folder
+					QString sub = pkgRel;
+					if (sub.startsWith("PluginManager/Readme/", Qt::CaseInsensitive)) sub = sub.mid(21); else sub = QFileInfo(src).fileName();
+					const QString dst = p.readmeDir() + "/" + sub;
+					if (!QFileInfo::exists(dst))
+					{
+						QDir().mkpath(QFileInfo(dst).absolutePath());
+						if (QFile::copy(src, dst)) { ++readmes; continue; }
+						log << QObject::tr("Could not copy the readme %1").arg(QDir::toNativeSeparators(src));
+					}
+					continue;
+				}
+				PackageFile pf;
+				pf.source = p.rel(src);
+				pf.spkType = ft->name;
+				const QString dir = cleanRel(ft->dest);
+				QString rest = pkgRel;
+				if (!dir.isEmpty() && rest.startsWith(dir + "/", Qt::CaseInsensitive)) rest = rest.mid(dir.size() + 1);
+				else if (!dir.isEmpty()) log << QObject::tr("%1 is not in the usual folder of %2 (%3): it will go there").arg(QFileInfo(src).fileName(), ft->name, dir);
+				const int slash = rest.lastIndexOf('/');
+				pf.dest = (dir.isEmpty() ? rest : (slash > 0 ? rest.left(slash + 1) : QString()));
+				bool have = false;
+				for (const PackageFile& e : p.pkgFiles) if (e.source == pf.source && e.spkType == pf.spkType) have = true;
+				if (!have) { p.pkgFiles << pf; ++extras; }
+			}
+			else
+			{
+				// not a keyword Studio knows (an option, a patch, ...): kept as it is
+				if (!p.pkgSpkLines.contains(l)) { p.pkgSpkLines << l; log << QObject::tr("Kept as an extra SPK line: %1").arg(l); }
+			}
+		}
+	}
+	if (!kept.isEmpty()) info << QObject::tr("Kept the existing values of: %1").arg(kept.join(", "));
+	log = info + log;
+	log << QObject::tr("Extra files added: %1, readmes copied: %2; skipped %3 script and %4 text line(s) (controlled by Studio)").arg(extras).arg(readmes).arg(skippedScripts).arg(skippedTexts);
+	return log;
+}
+
 Result createZip(const Project& p)
 {
 	Result r;
@@ -479,6 +618,37 @@ Result createZip(const Project& p)
 	}
 	r.output = packageDir(p) + "/" + baseName(p) + ".zip";
 	if (!writeZip(r.output, files, &r.error)) return r;
+	r.scripts = scripts.size(); r.text = !text.isEmpty(); r.ok = true;
+	return r;
+}
+
+Result createAppend(const Project& p, const QString& spk)
+{
+	Result r;
+	QStringList scripts; QString text;
+	QList<Staged> extra;
+	if (!stage(p, r, scripts, text, extra)) return r;
+	const QString st = stageDir(p);
+	auto add = [&](const QString& type, const QString& file) { r.commands.append({ "-append", spk, type, QDir::toNativeSeparators(file) }); };
+	for (const QString& s : scripts) add("Script", st + "/scripts/" + s);
+	if (!text.isEmpty()) add("Text", st + "/t/" + text);
+	for (const Staged& x : extra)
+	{
+		if (x.target == 1 || x.spkType.isEmpty()) continue;   // zip only / copy only
+		add(x.spkType, st + "/" + x.rel);
+		if (x.readme) r.readme = true; else ++r.extras;
+	}
+	// the package information (spktool -set can change these)
+	auto set = [&](const QString& setting, const QString& value) { if (!value.trimmed().isEmpty()) r.commands.append({ "-set", spk, setting, value.trimmed() }); };
+	set("Name", p.name.isEmpty() ? QFileInfo(p.file).completeBaseName() : p.name);
+	set("Author", p.author);
+	set("Version", p.version);
+	set("Date", QDate::currentDate().toString("dd/MM/yyyy"));
+	set("Description", QString(p.description).replace(QRegularExpression("\\s*[\\r\\n]+\\s*"), " "));
+	set("WebSite", p.website);
+	set("WebAddress", p.pkgWebAddress);
+	set("Email", p.pkgEmail);
+	r.output = spk;
 	r.scripts = scripts.size(); r.text = !text.isEmpty(); r.ok = true;
 	return r;
 }
@@ -536,7 +706,9 @@ Result createSpkScript(const Project& p)
 	QStringList custom;
 	for (const QString& s : p.pkgSpkLines) if (!s.trimmed().isEmpty()) custom << s.trimmed();
 	if (!custom.isEmpty()) l << "" << "# Extra lines (Package tab)" << custom;
-	l << "" << "# Saving" << "AutoSave: $SAVEDIR/$AUTOSAVE" << "";
+	l << "" << "# Saving" << "AutoSave: $SAVEDIR/$AUTOSAVE";
+	if (p.pkgExportZip) l << "ExportZip: $SAVEDIR/$AUTOSAVE";
+	l << "";
 	r.output = packageDir(p) + "/" + baseName(p) + ".sps";
 	QSaveFile sf(r.output);
 	if (!sf.open(QIODevice::WriteOnly | QIODevice::Text) || sf.write(l.join("\r\n").toUtf8()) < 0 || !sf.commit())

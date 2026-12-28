@@ -194,6 +194,12 @@ private:
 	void readmeMenu(QTreeWidgetItem* it, const QPoint& pos);   // the Readme group of the script list
 	QTableWidget* _pkgFiles = nullptr;
 	QPlainTextEdit* _pkgSpkLines = nullptr;
+	QRadioButton *_pkgTypeSpk = nullptr, *_pkgTypeZip = nullptr, *_pkgTypeAppend = nullptr;
+	QLineEdit* _pkgAppendTo = nullptr;
+	QWidget *_pkgAppendBox = nullptr, *_pkgSpktoolBox = nullptr;
+	QCheckBox* _pkgExportZip = nullptr;
+	QWidget* _pkgSpkBox = nullptr;   // the SPK options (extra lines, spktool): only shown for the SPK package type
+	void updatePackageType();
 	bool _pkgFilesFilling = false;
 	void addPackageFile(const QString& source);
 	void refreshPackageFiles();
@@ -209,6 +215,8 @@ private:
 	void updateSpkControls();
 	void runSpkTool(const QString& sps);
 public:
+	void importSpkScript(QString file, int replace = -1);   // replace: 1 = replace the package information, 0 = only fill blanks, -1 = ask
+	void makeAppend();                       // Package type "Append to SPK": adds the files to the existing SPK with spktool
 	void makePackage(bool zip);              // zip of the compiled files, or an SPK packager script (.sps)
 private:
 	void refreshTexts();                     // fills the Texts tab: locked script texts + editable additional texts

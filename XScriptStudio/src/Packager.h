@@ -18,6 +18,7 @@ namespace packager
 		bool text = false;
 		QStringList skipped;     // extra files left out because the package has a file of that name already (scripts, texts, earlier extras)
 		QList<int> skippedEntries; // indexes (in Project::pkgFiles) of the extra file entries where every file was left out
+		QList<QStringList> commands; // createAppend: the spktool command lines (arguments) to run, in order
 		int extras = 0;          // extra files (from the Package tab) in the package
 		bool readme = false;     // a readme is in the package
 	};
@@ -57,6 +58,15 @@ namespace packager
 	QString readmeInformation(const QString& readme, bool* found = nullptr);
 	QString stageDir(const Project& p);                     // <package folder>/stage
 	QString baseName(const Project& p);                     // file name without extension, e.g. "Guilds-0.88"
+	// Reads an existing SPK packager script (.sps) and copies its package information into the project (name, author, version, description,
+	// game, links, depends, plugin / script type), its other files into the extra files list (by file type), readmes into the project's
+	// Readme folder and any line Studio does not know into the extra SPK lines. Script: and Text: lines are skipped (the compiler and the
+	// text settings control them), as are Variable / FileType / Date / AutoSave lines. Returns a report; *error is set when the file cannot be read.
+	// replace = false: only information that is still blank in the project is filled in (the defaults of a new project count as blank)
+	QStringList importSpkScript(Project& p, const QString& file, bool replace, QString* error);
 	Result createZip(const Project& p);
 	Result createSpkScript(const Project& p);
+	// "Append to SPK": stages the files like the other types and lists the spktool commands that add them to the existing package
+	// (-append <spk> <type> <file> for each file, then -set <spk> <setting> <value> for the package information). r.output = the SPK.
+	Result createAppend(const Project& p, const QString& spk);
 }

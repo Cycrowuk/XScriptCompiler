@@ -439,6 +439,10 @@ bool Project::load(const QString& path, QString* error)
 		pkgForumLink = k.value("forumLink").toString(); pkgEmail = k.value("email").toString(); pkgWebAddress = k.value("webAddress").toString();
 		pkgPluginType = k.value("pluginType").toString("Mod"); pkgScriptType = k.value("scriptType").toString("Normal");
 		pkgBuildSpk = k.value("buildSpk").toBool(false);
+		pkgExportZip = k.value("exportZip").toBool(false);
+		pkgType = k.value("type").toString("spk");
+		if (pkgType != "zip" && pkgType != "append") pkgType = "spk";
+		pkgAppendTo = k.value("appendTo").toString();
 		pkgDepends.clear();
 		for (const QJsonValue& v : k.value("depends").toArray()) pkgDepends << v.toString();
 		pkgFiles.clear();
@@ -519,7 +523,7 @@ bool Project::save(QString* error)
 	{
 		QJsonObject k;
 		k["dir"] = pkgDir; k["game"] = pkgGame; k["forumLink"] = pkgForumLink; k["email"] = pkgEmail; k["webAddress"] = pkgWebAddress;
-		k["pluginType"] = pkgPluginType; k["scriptType"] = pkgScriptType; k["depends"] = arr(pkgDepends); k["buildSpk"] = pkgBuildSpk;
+		k["pluginType"] = pkgPluginType; k["scriptType"] = pkgScriptType; k["depends"] = arr(pkgDepends); k["buildSpk"] = pkgBuildSpk; k["type"] = pkgType; k["appendTo"] = pkgAppendTo; k["exportZip"] = pkgExportZip;
 		{
 			QJsonArray fa;
 			for (const PackageFile& f : pkgFiles)

@@ -124,8 +124,9 @@ The text file itself is set on the Compile tab.
 Packages the result of a compile. The compiled scripts (and the text file, when it is turned on) are copied to `<package folder>/stage`
 in the game's layout (`scripts/` and `t/`), and then:
 
-- **Create zip** writes `<name>-<version>.zip` with those folders, ready to unpack into the game folder.
-- **Create SPK packager script** writes `<name>-<version>.sps` for spktool. Its `$STAGEDIR` points at the `stage` folder (and `$PROJECTDIR` at the project folder), so building it
+- Choose the **package type** (SPK or ZIP) below the extra files; the SPK options (extra SPK lines, spktool) are only shown for SPK. The **Package** button makes the selected type from the options. With ZIP it writes `<name>-<version>.zip` with those folders, ready to unpack into the game folder.
+- With SPK, ticking **Also create a zip** adds `ExportZip: $SAVEDIR/$AUTOSAVE` to the script, so spktool writes a zip next to the SPK (an imported script with `ExportZip:` ticks it).
+- With SPK it writes `<name>-<version>.sps` for spktool. Its `$STAGEDIR` points at the `stage` folder (and `$PROJECTDIR` at the project folder), so building it
   with spktool packs exactly the files in the zip. The script information (name, author, version, description, website, game, plugin/script type, forum link, update address, email, dependencies) comes from the General tab. The text file is added as
   `Text:` (language number as `-L*`); packing it into a `.pck` is done by the compiler, according to the project settings. `$GAMEDIR` is the game folder from the project settings, so a script can also take files straight from the game.
 
@@ -134,6 +135,18 @@ in the game's layout (`scripts/` and `t/`), and then:
 - **Readmes** are in the script list, in a *Readme* group next to Scripts and Libraries. They are the files in the project's `Readme` folder (created with every new project) and are packaged as `PluginManager/Readme/<path>`, each listed in the SPK script as `Readme: GAME <id> $STAGEDIR/PluginManager/Readme/<path>`. Right-click the group (or a folder in it): *Create > Empty*, *Create > Generated* (a file made from the project information: name, version, author, links, requirements, an editable *Information* section, the file list, a Changes section; the game is written with its full name from the package lists), *Create > Folder*, *Add Existing...* (copies the file into the folder). Files also have Open, Rename and Delete, and a generated readme has *Regenerate*: it is made again from the project information and keeps the text of its Information section.
 - **Extra files**: a list of files or folders, each with a destination inside the game folder layout (a destination ending in `/` is a folder; a folder keeps its layout below it), whether it goes in the zip, the SPK script or both, and its **file type** (Script, Text, Readme, Map, Mod, Uninstall, Sound, Extra, Screen, Advert, Mission; *none* = copied to the stage folder but no SPK line). The type is the keyword of the SPK line. `config.json` (`packager.fileTypes`, a name and a `dest` folder per type) sets the folder each type goes to in the package: scripts, t, PluginManager/Readme, maps, mods, PluginManager/Uninstall, s (sound; files that are not .wav go to soundtrack), PluginManager/Extras, loadscr, PluginManager/Graphics (Advert) and director (Mission). When a type has a folder the destination is only a sub-folder or name below it. In the SPK script, an extra file whose source is inside the project's game folder is written as `$GAMEDIR/<path>` and one inside the project folder as `$PROJECTDIR/<path>` (both variables are defined at the top of the script, so moving either folder only needs the variable changed); any other file is taken from the staged copy (`$STAGEDIR`). An extra file with the name of a file already in the package (a compiled script or the text file of the project, in `scripts/` and `t/` whatever the extension, or an earlier extra file) is skipped and logged; Studio then asks whether to remove the skipped entries from the list.
 - **Extra SPK lines**: raw lines added to the packager script before its saving section, for anything else (options, other sections).
+
+### Import SPK script
+
+**Import SPK script...** (bottom of the Package tab, or `--importspk script.sps` with a project) reads an existing packager script into the project:
+
+- the package information: name, author, version, description, game, website, forum link, update address, email, dependencies, plugin and script type (Studio asks whether to replace the existing values or only fill the blank ones; a value that is still the default of a new project - version 1.0, game X3FL 1.3, plugin type Mod, script type Normal - counts as blank; dependencies are added; `--importspk` fills blanks only, `--import-replace` replaces)
+- files of the file types (Map, Mod, Sound, ...): added to the extra files list with their file type; the paths are resolved with the script's `Variable:` lines (`$PATH` = the script's folder). The project's game folder is taken from `$GAMEDIR` when it has none yet
+- Readme files: copied into the project's `Readme` folder
+- lines Studio does not know (options, patterns such as `*` in a path, files that are not found): kept in the extra SPK lines
+- `Script:` and `Text:` lines are skipped, as are `Variable:`, `FileType:`, `Date:` and `AutoSave:`: the compiler, the text settings and the packager write those themselves
+
+The report is written to the compile output.
 
 Every script must have been compiled first (a script changed after its compile gives a warning). `--package zip|sps` does the same from the command line.
 
@@ -291,3 +304,5 @@ The numbers come from a progress callback in XScriptLib: `setProgressCallback()`
 
 On the command line, `XScriptCompiler --builddata <game.xml> --out <data.dat> [--scan_scripts] --progress` shows the same steps: on a terminal one redrawn line with a bar, the percentage and the part being worked on; with redirected output (or `--verbose`) one line per step.
 
+
+**Append to SPK** (Package type): instead of a packager script, the staged scripts, text, readmes and extra files are added to an existing SPK with spktool (`-append <spk> <type> <file>`), then Name, Author, Version, Date, Description, WebSite, WebAddress and Email are set with `-set`. Choose the SPK with Browse on the Package tab.

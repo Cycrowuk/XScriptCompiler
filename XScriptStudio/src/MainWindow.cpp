@@ -662,7 +662,7 @@ void MainWindow::buildUi()
 		tabs->addTab(tw, tr("Texts"));
 		auto* pw = new QWidget;
 		auto* pf = new QFormLayout(pw);
-		auto* pnote = new QLabel(tr("Packages the compiled scripts (and the text file, when it is turned on) in the game's folder layout: scripts/ and t/. Extra files can be added below (readmes are in the script list, in the Readme folder of the project). Compile the project first. The package information for the SPK script is on the General tab."));
+		auto* pnote = new QLabel(tr("Packages the compiled scripts (and the text file, when it is turned on) in the game's folder layout: scripts/ and t/. Extra files can be added below (readmes are in the script list, in the Readme folder of the project). Compile the project first. Choose the package type below; the package information for the SPK script is on the General tab."));
 		pnote->setWordWrap(true);
 		pf->addRow(pnote);
 		_pkgDir = new QLineEdit; _pkgDir->setPlaceholderText("package");
@@ -695,7 +695,10 @@ void MainWindow::buildUi()
 		pf->addRow(ebox);
 		_pkgSpkLines = new QPlainTextEdit; _pkgSpkLines->setMaximumHeight(70);
 		_pkgSpkLines->setPlaceholderText(tr("extra lines for the SPK packager script, one per line (written before the saving section)"));
-		pf->addRow(tr("Extra SPK lines"), _pkgSpkLines);
+		_pkgSpkBox = new QWidget;
+		auto* spkForm = new QFormLayout(_pkgSpkBox);
+		spkForm->setContentsMargins(0, 0, 0, 0);
+		spkForm->addRow(tr("Extra SPK lines"), _pkgSpkLines);
 		auto* sbox = new QGroupBox(tr("spktool (builds the .spk from the packager script)"));
 		auto* sl = new QFormLayout(sbox);
 		_spkBuild = new QCheckBox(tr("Build the SPK with spktool after creating the script"));
@@ -712,7 +715,38 @@ void MainWindow::buildUi()
 		auto* r2 = new QHBoxLayout; r2->addWidget(_spkManual); r2->addWidget(_spkPath, 1); r2->addWidget(_spkBrowse);
 		sl->addRow(_spkBuild); sl->addRow(r1); sl->addRow(r2);
 		sl->addRow(tr("Arguments"), _spkArgs);
-		pf->addRow(sbox);
+		_pkgExportZip = new QCheckBox(tr("Also create a zip with the SPK (ExportZip)"));
+		_pkgExportZip->setToolTip(tr("Adds \"ExportZip: $SAVEDIR/$AUTOSAVE\" to the packager script: spktool writes a zip next to the SPK"));
+		spkForm->addRow(_pkgExportZip);
+		connect(_pkgExportZip, &QCheckBox::toggled, this, &MainWindow::onSettingsEdited);
+		_pkgSpktoolBox = sbox;
+		auto* tbox = new QGroupBox(tr("Package type"));
+		auto* tl = new QHBoxLayout(tbox);
+		_pkgTypeSpk = new QRadioButton(tr("SPK"));
+		_pkgTypeSpk->setToolTip(tr("Creates a packager script and builds a new SPK from it with spktool"));
+		_pkgTypeZip = new QRadioButton(tr("ZIP"));
+		_pkgTypeZip->setToolTip(tr("Creates a zip with the files in the game folder layout"));
+		_pkgTypeAppend = new QRadioButton(tr("Append"));
+		_pkgTypeAppend->setToolTip(tr("Adds the files to an existing SPK with spktool and sets the package information"));
+		tl->addWidget(_pkgTypeSpk); tl->addWidget(_pkgTypeZip); tl->addWidget(_pkgTypeAppend); tl->addStretch(1);
+		_pkgTypeSpk->setChecked(true);
+		pf->addRow(tbox);
+		_pkgAppendBox = new QWidget;
+		auto* apl = new QHBoxLayout(_pkgAppendBox);
+		apl->setContentsMargins(0, 0, 0, 0);
+		_pkgAppendTo = new QLineEdit; _pkgAppendTo->setPlaceholderText(tr("the SPK file to add the files to"));
+		auto* apb = new QPushButton(tr("Browse..."));
+		apl->addWidget(new QLabel(tr("SPK to append to"))); apl->addWidget(_pkgAppendTo, 1); apl->addWidget(apb);
+		pf->addRow(_pkgAppendBox);
+		connect(_pkgAppendTo, &QLineEdit::textEdited, this, &MainWindow::onSettingsEdited);
+		connect(apb, &QPushButton::clicked, this, [this] {
+			const QString f = QFileDialog::getOpenFileName(this, tr("SPK to append to"), _hasProject ? _project.folder() : QString(), tr("SPK packages (*.spk);;All files (*)"));
+			if (f.isEmpty()) return;
+			_pkgAppendTo->setText(QDir::toNativeSeparators(_project.relUp(f)));
+			onSettingsEdited();
+		});
+		pf->addRow(_pkgSpkBox);
+		pf->addRow(_pkgSpktoolBox);
 		{
 			QSettings st;
 			const bool manual = st.value("spktool/mode", "builtin").toString() == "manual";
@@ -742,10 +776,13 @@ void MainWindow::buildUi()
 			spkChanged();
 		});
 		auto* prow = new QHBoxLayout;
-		auto* pzip = new QPushButton(tr("Create zip"));
-		auto* psps = new QPushButton(tr("Create SPK script"));
+		auto* ppack = new QPushButton(tr("Package"));
+		ppack->setToolTip(tr("Creates the package of the selected type from the options above"));
+		QFont pbf = ppack->font(); pbf.setBold(true); ppack->setFont(pbf);
 		auto* popen = new QPushButton(tr("Open folder"));
-		prow->addWidget(pzip); prow->addWidget(psps); prow->addWidget(popen); prow->addStretch(1);
+		auto* pimport = new QPushButton(tr("Import SPK script..."));
+		pimport->setToolTip(tr("Reads an existing packager script: the package information, the extra files (by file type), readmes and other lines are taken into the project; scripts and texts are skipped"));
+		prow->addWidget(ppack); prow->addWidget(popen); prow->addStretch(1); prow->addWidget(pimport);
 		auto* ptab = new QWidget;   // scrolling page above, the buttons below it (always visible)
 		auto* ptabl = new QVBoxLayout(ptab);
 		ptabl->setContentsMargins(0, 0, 0, 0);
@@ -782,8 +819,9 @@ void MainWindow::buildUi()
 			_pkgFilesFilling = false;
 			onSettingsEdited();
 		});
-		connect(pzip, &QPushButton::clicked, this, [this] { makePackage(true); });
-		connect(psps, &QPushButton::clicked, this, [this] { makePackage(false); });
+		connect(pimport, &QPushButton::clicked, this, [this] { importSpkScript(QString(), -1); });
+		connect(ppack, &QPushButton::clicked, this, [this] { onSettingsEdited(); if (_project.pkgType == "append") makeAppend(); else makePackage(_project.pkgType == "zip"); });
+		for (QRadioButton* rb : { _pkgTypeSpk, _pkgTypeZip, _pkgTypeAppend }) connect(rb, &QRadioButton::toggled, this, [this] { updatePackageType(); onSettingsEdited(); });
 		connect(popen, &QPushButton::clicked, this, [this] {
 			const QString d = _project.abs(_project.pkgDir.isEmpty() ? QStringLiteral("package") : _project.pkgDir);
 			QDir().mkpath(d);
@@ -1199,6 +1237,52 @@ void MainWindow::readmeMenu(QTreeWidgetItem* it, const QPoint& pos)
 	}
 }
 
+void MainWindow::importSpkScript(QString file, int replace)
+{
+	if (!_hasProject) return;
+	if (file.isEmpty())
+	{
+		file = QFileDialog::getOpenFileName(this, tr("Import a packager script"), _project.folder(), tr("Packager scripts (*.sps *.txt);;All files (*)"));
+		if (file.isEmpty()) return;
+	}
+	if (replace < 0)   // ask (an unattended run only fills what is blank)
+	{
+		if (QGuiApplication::platformName() == "offscreen") replace = 0;
+		else
+		{
+			QMessageBox box(QMessageBox::Question, tr("Import SPK script"),
+				tr("Replace the package information of the project (name, author, version, description, game, links, plugin and script type) with the values of the script?"), QMessageBox::NoButton, this);
+			QPushButton* bReplace = box.addButton(tr("Replace"), QMessageBox::AcceptRole);
+			QPushButton* bBlank = box.addButton(tr("Only fill blanks"), QMessageBox::ActionRole);
+			box.addButton(QMessageBox::Cancel);
+			box.setDefaultButton(bBlank);
+			box.exec();
+			if (box.clickedButton() == bReplace) replace = 1;
+			else if (box.clickedButton() == bBlank) replace = 0;
+			else return;
+		}
+	}
+	onSettingsEdited();   // keep what was typed in the pages
+	QString err;
+	const QStringList log = packager::importSpkScript(_project, file, replace > 0, &err);
+	if (!err.isEmpty()) { QMessageBox::warning(this, tr("Import SPK script"), err); return; }
+	markDirty();
+	applyProject();
+	_compLog->appendPlainText(tr("--- Import %1 ---").arg(QDir::toNativeSeparators(file)));
+	for (const QString& s : log) _compLog->appendPlainText(s);
+	setCompileStatus(tr("Imported %1").arg(QFileInfo(file).fileName()), "#15803d");
+}
+
+void MainWindow::updatePackageType()
+{
+	if (!_pkgSpkBox) return;
+	_pkgSpkBox->setVisible(_pkgTypeSpk->isChecked());                                   // extra lines, ExportZip
+	_pkgAppendBox->setVisible(_pkgTypeAppend->isChecked());                             // the SPK to add to
+	_pkgSpktoolBox->setVisible(_pkgTypeSpk->isChecked() || _pkgTypeAppend->isChecked()); // spktool
+	_spkBuild->setVisible(_pkgTypeSpk->isChecked());                                    // "build after creating the script"
+	static_cast<QGroupBox*>(_pkgSpktoolBox)->setTitle(_pkgTypeAppend->isChecked() ? tr("spktool (adds the files to the SPK)") : tr("spktool (builds the .spk from the packager script)"));
+}
+
 void MainWindow::refreshPackageFiles()
 {
 	_pkgFilesFilling = true;
@@ -1239,6 +1323,44 @@ void MainWindow::addPackageFile(const QString& source)
 	_project.pkgFiles << f;
 	refreshPackageFiles();
 	markDirty();
+}
+
+void MainWindow::makeAppend()
+{
+	if (!_hasProject || _compiling) return;
+	onSettingsEdited();
+	_compLog->appendPlainText(tr("--- Append to SPK ---"));
+	const QString spk = _project.pkgAppendTo.isEmpty() ? QString() : _project.abs(_project.pkgAppendTo);
+	auto fail = [this](const QString& msg) { _compLog->appendPlainText(msg); setCompileStatus(msg, "#b3261e"); _compDock->show(); };
+	if (spk.isEmpty() || !QFileInfo(spk).isFile()) { fail(tr("The SPK to append to does not exist - select it on the Package tab")); return; }
+	const QString tool = spkToolPath();
+	if (tool.isEmpty()) { fail(tr("spktool was not found - set it on the Package tab")); return; }
+	const packager::Result r = packager::createAppend(_project, spk);
+	if (!r.ok) { fail(r.error); return; }
+	for (const QString& w : r.warnings) _compLog->appendPlainText(tr("Warning: %1").arg(w));
+	for (const QString& s : r.skipped) _compLog->appendPlainText(tr("Skipped extra file %1: the package already has a file of that name").arg(s));
+	setCompileStatus(tr("Running spktool..."), "#1d4ed8");
+	QApplication::setOverrideCursor(Qt::WaitCursor);
+	int failed = 0;
+	for (const QStringList& args : r.commands)
+	{
+		QProcess proc;
+		proc.setProcessChannelMode(QProcess::MergedChannels);
+		proc.setWorkingDirectory(QFileInfo(spk).absolutePath());
+		QStringList shown;
+		for (const QString& a : args) shown << (a.contains(' ') ? "\"" + a + "\"" : a);
+		_compLog->appendPlainText(tr("spktool %1").arg(shown.join(' ')));
+		proc.start(tool, args);
+		if (!proc.waitForStarted(10000)) { _compLog->appendPlainText(tr("spktool could not be started: %1").arg(proc.errorString())); ++failed; break; }
+		if (!proc.waitForFinished(300000)) { proc.kill(); _compLog->appendPlainText(tr("spktool did not finish")); ++failed; break; }
+		const QString out = QString::fromLocal8Bit(proc.readAll()).trimmed();
+		if (!out.isEmpty()) _compLog->appendPlainText(out);
+		if (proc.exitStatus() != QProcess::NormalExit || proc.exitCode() != 0) { ++failed; _compLog->appendPlainText(tr("spktool failed (exit code %1)").arg(proc.exitCode())); }
+		QApplication::processEvents();
+	}
+	QApplication::restoreOverrideCursor();
+	if (failed) { setCompileStatus(tr("Append finished with %n error(s) - see the compile output", "", failed), "#b3261e"); _compDock->show(); }
+	else setCompileStatus(tr("Appended %1 command(s) to %2").arg(r.commands.size()).arg(QFileInfo(spk).fileName()), "#15803d");
 }
 
 void MainWindow::makePackage(bool zip)
@@ -1914,7 +2036,11 @@ void MainWindow::applyProject()
 	{ QSignalBlocker sb(_spkBuild); _spkBuild->setChecked(_project.pkgBuildSpk); }
 	_pkgPluginType->setCurrentText(_project.pkgPluginType); _pkgDepends->setPlainText(_project.pkgDepends.join('\n'));
 	{
-		QSignalBlocker b5(_pkgSpkLines);
+		QSignalBlocker b5(_pkgSpkLines), b6(_pkgTypeSpk), b7(_pkgTypeZip), b8(_pkgExportZip), b9(_pkgTypeAppend), b10(_pkgAppendTo);
+		_pkgAppendTo->setText(_project.pkgAppendTo);
+		_pkgExportZip->setChecked(_project.pkgExportZip);
+		_pkgTypeSpk->setChecked(_project.pkgType == "spk"); _pkgTypeZip->setChecked(_project.pkgType == "zip"); _pkgTypeAppend->setChecked(_project.pkgType == "append");
+		updatePackageType();
 		_pkgSpkLines->setPlainText(_project.pkgSpkLines.join('\n'));
 	}
 	refreshPackageFiles();
@@ -2006,6 +2132,9 @@ void MainWindow::onSettingsEdited()
 	_project.pkgWebAddress = _pkgWeb->text().trimmed(); _project.pkgScriptType = _pkgScriptType->currentText().trimmed(); _project.pkgPluginType = _pkgPluginType->currentText().trimmed();
 	_project.pkgBuildSpk = _spkBuild->isChecked();
 	_project.pkgDepends = _pkgDepends->toPlainText().split('\n', Qt::SkipEmptyParts);
+	_project.pkgType = _pkgTypeZip->isChecked() ? "zip" : _pkgTypeAppend->isChecked() ? "append" : "spk";
+	_project.pkgAppendTo = _pkgAppendTo->text().trimmed();
+	_project.pkgExportZip = _pkgExportZip->isChecked();
 	_project.pkgSpkLines = _pkgSpkLines->toPlainText().split('\n', Qt::SkipEmptyParts);
 	_project.pkgFiles.clear();
 	for (int i = 0; i < _pkgFiles->rowCount(); ++i)

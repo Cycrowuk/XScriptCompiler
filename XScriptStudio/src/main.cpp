@@ -95,6 +95,10 @@ int main(int argc, char* argv[])
 	cli.addOption(optGrab);
 	cli.addOption(optTab);
 	cli.addOption(optPackage);
+	QCommandLineOption optImportSpk("importspk", "With a project: import an existing SPK packager script into it, save the project and quit", "script.sps");
+	cli.addOption(optImportSpk);
+	QCommandLineOption optImportReplace("import-replace", "With --importspk: replace the package information instead of only filling blanks");
+	cli.addOption(optImportReplace);
 	QCommandLineOption optMakePatch("makepatch", "Compare a modified game XML with --base and write an XML patch to --patch-out, then quit (exit code 0 = ok)", "modified.xml");
 	QCommandLineOption optPatchBase("base", "Base game XML for --makepatch", "base.xml");
 	QCommandLineOption optPatchOut("patch-out", "Patch file written by --makepatch", "file");
@@ -301,10 +305,19 @@ int main(int argc, char* argv[])
 	}
 	if (cli.isSet(optVsCode))
 		return w.editInVsCode() ? 0 : 1;
+	if (cli.isSet(optImportSpk))
+	{
+		QTimer::singleShot(0, &w, [&w, &app, &cli, optImportSpk, optImportReplace] {
+			w.importSpkScript(cli.value(optImportSpk), cli.isSet(optImportReplace) ? 1 : 0);
+			QMetaObject::invokeMethod(&w, "saveProject", Qt::DirectConnection);
+			app.exit(0);
+		});
+		return app.exec();
+	}
 	if (cli.isSet(optPackage))
 	{
 		QTimer::singleShot(0, &w, [&w, &app, &cli, optPackage, optGrab] {
-			w.makePackage(cli.value(optPackage).toLower() != "sps");
+			if (cli.value(optPackage).toLower() == "append") w.makeAppend(); else w.makePackage(cli.value(optPackage).toLower() != "sps");
 			QTimer::singleShot(1500, &app, [&app, &w, &cli, optGrab] {   // lets spktool finish
 				if (cli.isSet(optGrab)) w.grab().save(cli.value(optGrab));
 				app.exit(0);

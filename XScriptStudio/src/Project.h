@@ -73,6 +73,9 @@ public:
 	QString pkgPluginType = "Mod", pkgScriptType = "Normal";
 	QList<PackageFile> pkgFiles;  // extra files copied into the package (images, docs, ...)
 	QStringList pkgSpkLines;      // extra raw lines added to the SPK packager script (one per line, written before the saving section)
+	QString pkgType = "spk";      // what the Package button makes: "spk" (packager script, built with spktool when turned on) or "zip"
+	QString pkgAppendTo;          // package type "append": the existing SPK the files are added to (relative to the project folder or absolute)
+	bool pkgExportZip = false;    // SPK package: also write a zip (ExportZip: line in the packager script)
 	bool pkgBuildSpk = false;     // run spktool on the packager script after creating it
 	QStringList pkgDepends;       // SPK "Depend:" lines, e.g. Unofficial Patch|1.3.20|Cycrow
 	QStringList defines;          // --define symbols used when compiling
