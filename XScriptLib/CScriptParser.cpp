@@ -3904,7 +3904,10 @@ bool CScriptParser::_parseExpressions(const std::vector<const BaseParse*>& origi
 										if (item->type() == ParseType::Function)
 										{
 											const ParseFunction* fn = dynamic_cast<const ParseFunction*>(item);
-											if (fn && fn->condition())
+											// skip conditions that already own a block (an earlier
+											// if/else-if branch of the same chain), otherwise the
+											// real owner of this '{' is left without a block
+											if (fn && fn->condition() && !fn->condition()->isBlock())
 											{
 												const_cast<ParseCondition*>(fn->condition())->setBlock(true);
 												foundCondInFunc = true;

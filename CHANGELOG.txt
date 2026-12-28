@@ -135,3 +135,4 @@ Unreleased
 	Added --exclude <file|folder/> to skip library scripts when scanning with --scan_scripts
 	XScriptLib: added clearGlobalIncludes() and an addGlobalInclude(std::wstring) overload (used by XScript Studio)
 	XScriptLib: added a setTextExportFile(std::wstring) overload (used by XScript Studio)
+	Fixed "Missing start of block" when an if-block following an if / else if chain had a condition that ends in an array index, e.g. if not ($x[$ware]) on its own line before {
