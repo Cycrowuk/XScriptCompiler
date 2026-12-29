@@ -788,11 +788,28 @@ void ScriptDataReader::_readFunctions(rapidxml::xml_node<wchar_t>* root_node)
 										throw XScript::Exception(Utils::ws2s(Utils::CombineStrings(L"XML Read Error, Functions, invalid constant group '", constantGroup, L"' for argument ", std::to_wstring(_pData->_functionData[iID].arguments.size()), L" - Function: ", _pData->_functionData[iID].name)).c_str());
 								}
 
-								ParDef pd = _convertParDef(pardef);
-								if(pd == ParDef::Unknown)
-									throw XScript::Exception(Utils::ws2s(Utils::CombineStrings(L"XML Read Error, Functions, invalid pardef '", pardef, L"' for argument ", std::to_wstring(_pData->_functionData[iID].arguments.size()), L" - Function: ", _pData->_functionData[iID].name)).c_str());
+								// "VARSTRING|ARRAY" (or "11|45"): the argument accepts the datatypes of several pardefs
+								std::vector<ParDef> pardefList;
+								{
+									size_t startPos = 0;
+									while (true)
+									{
+										size_t bar = pardef.find(L'|', startPos);
+										std::wstring part = pardef.substr(startPos, bar == std::wstring::npos ? std::wstring::npos : bar - startPos);
+										while (!part.empty() && part.front() == L' ') part.erase(part.begin());
+										while (!part.empty() && part.back() == L' ') part.pop_back();
+										ParDef one = _convertParDef(part);
+										if (one == ParDef::Unknown)
+											throw XScript::Exception(Utils::ws2s(Utils::CombineStrings(L"XML Read Error, Functions, invalid pardef '", part, L"' for argument ", std::to_wstring(_pData->_functionData[iID].arguments.size()), L" - Function: ", _pData->_functionData[iID].name)).c_str());
+										pardefList.push_back(one);
+										if (bar == std::wstring::npos) break;
+										startPos = bar + 1;
+									}
+								}
+								ParDef pd = pardefList.front();
 
 								_pData->_functionData[iID].arguments.push_back({ pd, pardefDesc, constGroup, scriptCheck });
+								_pData->_functionData[iID].arguments.back().altPardefs.assign(pardefList.begin() + 1, pardefList.end());
 								if (isReturnArg)
 								{
 									_pData->_functionData[iID].returnArgument = static_cast<unsigned int>(_pData->_functionData[iID].arguments.size());
@@ -1272,7 +1289,14 @@ bool ScriptDataReader::_extractTypesFile(const std::wstring& file, std::vector<s
 
 		std::wstring vfsPath = L"types\\" + baseName;
 		tempFile = L"_temp_types_" + baseName;
-		std::wstring extracted = vfsExtractFile(vfsPath, tempFile);
+		// the game itself uses the compressed .pck file when both exist, so that one comes first; the .txt (an extracted
+		// or hand made file) is the fallback
+		std::wstring extracted;
+		const size_t dot = vfsPath.find_last_of(L'.');
+		if (dot != std::wstring::npos)
+			extracted = vfsExtractFile(vfsPath.substr(0, dot) + L".pck", tempFile);
+		if (extracted.empty())
+			extracted = vfsExtractFile(vfsPath, tempFile);
 		if (!extracted.empty())
 			actualPath = extracted;
 		else

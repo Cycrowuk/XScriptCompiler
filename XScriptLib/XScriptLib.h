@@ -65,6 +65,12 @@ void addGlobalInclude(const std::wstring& file);
 void clearGlobalIncludes();                     // forget all --include files (for programs that compile several times)
 void addIncludeDir(const std::string& dir);      // --includedir: a folder searched for #include files, after the including file's folder and the working directory
 void addIncludeDir(const std::wstring& dir);
+bool setWarningAsError(const std::string& warning);   // --error:<warning>: a warning (number, name or "all") stops the compile; false for an unknown warning
+bool setWarningAsError(const std::wstring& warning);
+void clearWarningsAsErrors();
+bool addIgnoredWarning(const std::string& warning);   // --ignoreWarning:<warning>: the warning (number, name or "all") is not reported in the whole compile, like #pragma warning disable
+bool addIgnoredWarning(const std::wstring& warning);
+void clearIgnoredWarnings();
 void clearIncludeDirs();                        // forget all --includedir folders
 // Every text of the game's text files (t/*.xml, .pck, in the .cat archives and extracted), for browsing. lang 0 = all languages loaded.
 // dir is the game folder as for setGameDir() (with the addon folder when there is one), addon the addon folder's name ("" = none).

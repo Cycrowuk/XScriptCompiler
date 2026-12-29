@@ -2333,7 +2333,7 @@ bool CScriptData::_writeFunction(std::ofstream& out, const std::wstring& name, u
 		aData.id = static_cast<uint32_t>(itr->pardef);
 		aData.descSize = static_cast<unsigned short>(itr->description.size());
 		aData.groupSize = static_cast<unsigned short>(itr->constGroup ? itr->constGroup->name.size() : 0);
-		aData.flags = itr->scriptCheck ? 1 : 0;
+		aData.flags = (itr->scriptCheck ? 1 : 0) | (itr->altPardefs.empty() ? 0 : 2);   // bit 1 = extra pardefs follow the group name
 		out.write(reinterpret_cast<char*>(&aData), sizeof(aData));
 		if (out.bad())
 			return false;
@@ -2342,6 +2342,18 @@ bool CScriptData::_writeFunction(std::ofstream& out, const std::wstring& name, u
 		if (itr->constGroup)
 		{
 			if (!WriteWideString(out, itr->constGroup->name))
+				return false;
+		}
+		if (!itr->altPardefs.empty())
+		{
+			unsigned short altCount = static_cast<unsigned short>(itr->altPardefs.size());
+			out.write(reinterpret_cast<char*>(&altCount), sizeof(altCount));
+			for (ParDef alt : itr->altPardefs)
+			{
+				uint32_t altVal = static_cast<uint32_t>(alt);
+				out.write(reinterpret_cast<char*>(&altVal), sizeof(altVal));
+			}
+			if (out.bad())
 				return false;
 		}
 	}
@@ -2451,6 +2463,21 @@ bool CScriptData::_readFunction(std::ifstream& in, std::map<const std::wstring, 
 		}
 
 		_functionData[data.id].arguments.push_back({ static_cast<ParDef>(aData.id), read, group, (aData.flags & 1) != 0 });
+		if (aData.flags & 2)
+		{
+			unsigned short altCount = 0;
+			in.read(reinterpret_cast<char*>(&altCount), sizeof(altCount));
+			if (in.fail())
+				return false;
+			for (unsigned short a = 0; a < altCount; a++)
+			{
+				uint32_t altVal = 0;
+				in.read(reinterpret_cast<char*>(&altVal), sizeof(altVal));
+				if (in.fail())
+					return false;
+				_functionData[data.id].arguments.back().altPardefs.push_back(static_cast<ParDef>(altVal));
+			}
+		}
 	}
 
 	if (data.commandTextSize > 0)

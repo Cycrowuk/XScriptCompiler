@@ -205,7 +205,7 @@
 				<Flag value="Variable"/>
 			</Flags>
 			<DataTypes>
-				<DataType id="12"/>
+				<DataType id="DATATYPE_OBJCLASS"/>
 			</DataTypes>
 		</ParDef>
 		<ParDef id="24" keyword="TC" name="Var/Transport Class" description="A transport class type">
@@ -845,6 +845,28 @@
 			<DataTypes>
 				<DataType id="9"/>
 				<DataType id="DATATYPE_INT"/>
+			</DataTypes>
+		</ParDef>
+		<ParDef id="1001" keyword="VARMENUSTRING" name="Var/Menu/String" description="A string, array or a variable thats used in menu texts">
+			<Flags>
+				<Flag value="Constant"/>
+				<Flag value="Variable"/>
+				<Flag value="String"/>
+			</Flags>
+			<DataTypes>
+				<DataType id="DATATYPE_STRING"/>
+				<DataType id="DATATYPE_ARRAY"/>
+			</DataTypes>
+		</ParDef>
+		<ParDef id="1002" keyword="OBJECTCLASSLIST" name="Var/Object Class/Array" description="A class object list">
+			<Flags>
+				<Flag value="Constant"/>
+				<Flag value="Variable"/>
+			</Flags>
+			<DataTypes>
+				<DataType id="DATATYPE_OBJCLASS"/>
+				<DataType id="DATATYPE_ARRAY"/>
+				<DataType id="DATATYPE_TABLE"/>
 			</DataTypes>
 		</ParDef>
 	</ParDefs>
@@ -2006,6 +2028,24 @@
 				<ObjectType name="resize" datatype="DATATYPE_ARRAY"/>
 			</ObjectTypes>
 		</Function>
+		<Function id="138" name="getNewsState" description="Gets the state of a news article on the given news page." categories="100">
+			<Arguments>
+				<ReturnValue type="if">
+					<ReturnValue>DATATYPE_INT</ReturnValue>
+				</ReturnValue>
+				<Argument pardef="NUMBER" description="News page ID"/>
+				<Argument pardef="NUMBER" description="News article ID"/>
+			</Arguments>
+			<Example>$state = getNewsState(1, 5)</Example>
+		</Function>
+		<Function id="139" name="setNewsState" description="Sets the state of a news article on the given news page." categories="100">
+			<Arguments>
+				<Argument pardef="NUMBER" description="News page ID"/>
+				<Argument pardef="NUMBER" description="News article ID"/>
+				<Argument pardef="NUMBER" description="New article state"/>
+			</Arguments>
+			<Example>setNewsState(1, 5, 1)</Example>
+		</Function>
 		<Function id="140" name="isCurrentDate" description="Checks if the current day/month matches" categories="100">
 			<Arguments>
 				<ReturnValue type="if">
@@ -2088,7 +2128,7 @@
 			</Arguments>
 		</Function>
 		<Function id="150" name="sprintfReadtext" alias="sprintf" description="Formats a string from a Text DB entry" categories="109">
-			<Arguments allownull="trye">
+			<Arguments allownull="true">
 				<ReturnValue type="return">
 					<ReturnValue>DATATYPE_STRING</ReturnValue>
 				</ReturnValue>
@@ -2132,6 +2172,7 @@
 					<RefObjectType>DATATYPE_STATION</RefObjectType>
 					<RefObjectType>DATATYPE_SECTOR</RefObjectType>
 					<RefObjectType>DATATYPE_PASSENGER</RefObjectType>
+					<RefObjectType>DATATYPE_AGENT</RefObjectType>
 				</RefObject>
 				<Argument pardef="VARSTRING" description="The id of the data to store"/>
 				<Argument pardef="VALUE" description="The data"/>
@@ -2144,6 +2185,7 @@
 					<RefObjectType>DATATYPE_STATION</RefObjectType>
 					<RefObjectType>DATATYPE_SECTOR</RefObjectType>
 					<RefObjectType>DATATYPE_PASSENGER</RefObjectType>
+					<RefObjectType>DATATYPE_AGENT</RefObjectType>
 				</RefObject>
 				<Argument pardef="VARSTRING" description="The id of the data to get"/>
 				<ReturnValue type="if">
@@ -2224,8 +2266,17 @@
 				<Argument pardef="VARSTRING" description="The log string"/>
 			</Arguments>
 		</Function>
-		<Function id="402" name="sendLogSprintf" description="Sends a formatted string to the players logbook" categories="400">
+		<Function id="401" name="writeToShipLog" description="Writes a value to the ship's log as a normal player log entry." categories="400">
 			<Arguments>
+				<RefObject>
+					<RefObjectType>DATATYPE_SHIP</RefObjectType>
+				</RefObject>
+				<Argument pardef="VALUE" description="Value to write to the log"/>
+			</Arguments>
+			<Example>$ship->writeToShipLog("Docked")</Example>
+		</Function>
+		<Function id="402" name="sendLogSprintf" description="Sends a formatted string to the players logbook" categories="400">
+			<Arguments allownull="true">
 				<Argument pardef="NUMBER" description="The log type" constantgroup="PlayerLog"/>
 				<Argument pardef="VARSTRING" description="The format string"/>
 				<Argument pardef="VALUE" description="The first argument"/>
@@ -2236,7 +2287,7 @@
 			</Arguments>
 		</Function>
 		<Function id="403" name="sendLogReadtext" description="Sends a formatted string to the players logbook from the TextDB" categories="400">
-			<Arguments>
+			<Arguments allownull="true">
 				<Argument pardef="NUMBER" description="The log type" constantgroup="PlayerLog"/>
 				<Argument pardef="NUMBER" description="The page id"/>
 				<Argument pardef="NUMBER" description="The text id"/>
@@ -2255,7 +2306,7 @@
 			</Arguments>
 		</Function>
 		<Function id="405" name="writeLogSprintf" description="Writes a formatted string to an external log file" categories="400">
-			<Arguments>
+			<Arguments allownull="true">
 				<Argument pardef="NUMBER" description="The log file id"/>
 				<Argument pardef="VARBOOLEAN" description="Append?"/>
 				<Argument pardef="VARSTRING" description="The format string"/>
@@ -2267,7 +2318,7 @@
 			</Arguments>
 		</Function>
 		<Function id="406" name="writeLogReadtext" description="Writes a formatted string from TextDB to an external log file" categories="400">
-			<Arguments>
+			<Arguments allownull="true">
 				<Argument pardef="NUMBER" description="The log file id"/>
 				<Argument pardef="VARBOOLEAN" description="Append?"/>
 				<Argument pardef="NUMBER" description="The Page id"/>
@@ -2668,7 +2719,7 @@
 			</Arguments>
 		</Function>
 		<Function id="538" name="setCommandParameters" description="Sets the command paraemters" categories="503">
-			<Arguments>
+			<Arguments allownull="true">
 				<RefObject>
 					<RefObjectType>DATATYPE_SHIP</RefObjectType>
 				</RefObject>
@@ -3773,6 +3824,7 @@
 			<Arguments>
 				<RefObject>
 					<RefObjectType>DATATYPE_SHIP</RefObjectType>
+					<RefObjectType>DATATYPE_AGENT</RefObjectType>
 				</RefObject>
 				<ReturnValue type="if">
 					<ReturnValue>DATATYPE_STATION</ReturnValue>
@@ -5349,7 +5401,7 @@
 			<Example>$name = getRandomName(RACE.Argon)</Example>
 		</Function>
 		<Function id="1040" name="setPilotSpeaker" description="Sets the voice/speaker profile for a ship's pilot, controlling what voice lines they use in communication." categories="702">
-			<Arguments>
+			<Arguments allownull="true">
 				<RefObject>
 					<RefObjectType>DATATYPE_SHIP</RefObjectType>
 				</RefObject>
@@ -6557,15 +6609,16 @@
 			<Example>$ship->startJob()</Example>
 		</Function>
 		<Function id="1185" name="startCommandWithDelay" description="Starts a command on a ship with a time delay before execution, passing up to 4 arguments." categories="503">
-			<Arguments>
+			<Arguments allownull="true">
 				<RefObject>
 					<RefObjectType>DATATYPE_SHIP</RefObjectType>
 				</RefObject>
-				<Argument pardef="31" description="Command handle"/>
+				<Argument pardef="OBJCMD" description="Command handle"/>
 				<Argument pardef="VALUE" description="Argument 1"/>
 				<Argument pardef="VALUE" description="Argument 2"/>
 				<Argument pardef="VALUE" description="Argument 3"/>
 				<Argument pardef="VALUE" description="Argument 4"/>
+				<Argument pardef="VALUE" description="Argument 5 (only present in scripts compiled by older engine versions; the engine ignores it)"/>
 			</Arguments>
 			<Example>$ship->startCommandWithDelay($cmd, $target, null, null, null)</Example>
 		</Function>
@@ -6605,6 +6658,18 @@
 				<Argument pardef="NUMBER" description="Idle rate value to wait for"/>
 			</Arguments>
 			<Example>if $ship->waitIdleRate(100) { ... }</Example>
+		</Function>
+		<Function id="1189" name="fireLaser" description="Fires the ship's lasers straight ahead, optionally from a specific turret. Returns 1 if the lasers fired. The ship must be in a sector." categories="505">
+			<Arguments>
+				<RefObject>
+					<RefObjectType>DATATYPE_SHIP</RefObjectType>
+				</RefObject>
+				<ReturnValue type="return">
+					<ReturnValue>DATATYPE_INT</ReturnValue>
+				</ReturnValue>
+				<Argument pardef="NUMBER" description="Turret number to fire (null for the main guns)"/>
+			</Arguments>
+			<Example>$fired = $ship->fireLaser(null)</Example>
 		</Function>
 		<Function id="1191" name="resetFlightTime" description="Resets the cumulative flight time counter for the object back to zero." categories="500">
 			<Arguments>
@@ -7700,7 +7765,7 @@
 			<Example>$ship->wingSetCommand($cmdSlot)</Example>
 		</Function>
 		<Function id="1384" name="wingSetCommandParameters" description="Sets the parameters for a ship's wing command, with up to 4 value arguments." categories="501">
-			<Arguments>
+			<Arguments allownull="true">
 				<RefObject>
 					<RefObjectType>DATATYPE_SHIP</RefObjectType>
 				</RefObject>
@@ -7901,7 +7966,7 @@
 			<Example>if wingCustomExists(1) { ... }</Example>
 		</Function>
 		<Function id="1404" name="wingStartCommand" description="Starts a wing command on the wing with the specified command slot and up to 4 parameters." categories="501">
-			<Arguments>
+			<Arguments allownull="true">
 				<RefObject>
 					<RefObjectType>DATATYPE_SHIP</RefObjectType>
 				</RefObject>
@@ -8118,7 +8183,7 @@
 			<Example>$marine->marineSetEngineering(3)</Example>
 		</Function>
 		<Function id="1425" name="runScript" description="Runs a named script on the object immediately, passing up to 5 arguments. The script runs as an interrupt and the calling script waits for it to return." categories="102">
-			<Arguments>
+			<Arguments allownull="true">
 				<RefObject>
 					<RefObjectType>DATATYPE_SHIP</RefObjectType>
 					<RefObjectType>DATATYPE_STATION</RefObjectType>
@@ -8135,7 +8200,7 @@
 			<Example>$ship->runScript("my.script", $arg1, null, null, null, null)</Example>
 		</Function>
 		<Function id="1426" name="startScript" description="Starts a named script on the object asynchronously at the specified task slot and priority, with up to 5 arguments." categories="102">
-			<Arguments>
+			<Arguments allownull="true">
 				<RefObject>
 					<RefObjectType>DATATYPE_SHIP</RefObjectType>
 					<RefObjectType>DATATYPE_STATION</RefObjectType>
@@ -8337,7 +8402,7 @@
 			<Example>$reversed = arrayReverse($myArray)</Example>
 		</Function>
 		<Function id="1444" name="menuCreateInfo" namespace="menu" namespaceAlias="createInfo" description="Creates a custom menu info entry (non-selectable row with info columns) for use in custom option menus." categories="904">
-			<Arguments>
+			<Arguments allownull="true">
 				<ReturnValue type="return">
 					<ReturnValue>DATATYPE_ARRAY</ReturnValue>
 				</ReturnValue>
@@ -8357,25 +8422,25 @@
 			</Arguments>
 			<Example>$item = menuCreateItem()</Example>
 		</Function>
-		<Function id="1446" name="menuAddInfoToArray" namespace="menu" namespaceAlias="addInfoToArray" description="Adds an info entry to an existing menu array at the specified position." categories="904">
+		<Function id="1446" name="menuAddInfoToArray" namespace="menu" namespaceAlias="addInfo" description="Adds an info entry to an existing menu array at the specified position." categories="904">
 			<Arguments>
 				<Argument pardef="VALUE" description="Menu array to add to"/>
-				<Argument pardef="11" description="Info text to add"/>
+				<Argument pardef="VARMENUSTRING" description="Info text to add"/>
 			</Arguments>
 			<Example>menuAddInfoToArray($menuArray, "Some info")</Example>
 		</Function>
-		<Function id="1447" name="menuAddItemToArray" namespace="menu" namespaceAlias="addItemToArray" description="Adds a selectable item entry to an existing menu array at the specified position with a value." categories="904">
+		<Function id="1447" name="menuAddItemToArray" namespace="menu" namespaceAlias="addItem" description="Adds a selectable item entry to an existing menu array at the specified position with a value." categories="904">
 			<Arguments>
 				<Argument pardef="VALUE" description="Menu array to add to"/>
-				<Argument pardef="11" description="Item display text"/>
+				<Argument pardef="VARMENUSTRING" description="Item display text"/>
 				<Argument pardef="VALUE" description="Item value (returned when selected)"/>
 			</Arguments>
 			<Example>menuAddItemToArray($menuArray, "Option 1", 1)</Example>
 		</Function>
-		<Function id="1448" name="menuAddHeadingToArray" namespace="menu" namespaceAlias="addHeadingToArray" description="Adds a heading entry to an existing menu array." categories="904">
+		<Function id="1448" name="menuAddHeadingToArray" namespace="menu" namespaceAlias="addHeading" description="Adds a heading entry to an existing menu array." categories="904">
 			<Arguments>
 				<Argument pardef="VALUE" description="Menu array to add to"/>
-				<Argument pardef="11" description="Heading text"/>
+				<Argument pardef="VARMENUSTRING" description="Heading text"/>
 			</Arguments>
 			<Example>menuAddHeadingToArray($menuArray, "Section")</Example>
 		</Function>
@@ -8390,7 +8455,7 @@
 			</Arguments>
 			<Example>$cost = $marine->getMarineCost()</Example>
 		</Function>
-		<Function id="1450" name="getLocalVarsMatchingRegex" description="Gets an array of local script variable names for this object that match the specified regex pattern." categories="111">
+		<Function id="1450" name="getDataRegex" description="Gets an array of local script variable names for this object that match the specified regex pattern." categories="111">
 			<Arguments>
 				<RefObject>
 					<RefObjectType>DATATYPE_SHIP</RefObjectType>
@@ -8403,7 +8468,7 @@
 			</Arguments>
 			<Example>$vars = $ship->getLocalVarsMatchingRegex("^my\\.var\\.")</Example>
 		</Function>
-		<Function id="1451" name="getGlobalVarsMatchingRegex" description="Gets an array of global variable names that match the specified regex pattern." categories="111">
+		<Function id="1451" name="getDataRegex" namespace="data" namespaceAlias="getRegex" description="Gets an array of global variable names that match the specified regex pattern." categories="111">
 			<Arguments>
 				<ReturnValue type="if">
 					<ReturnValue>DATATYPE_ARRAY</ReturnValue>
@@ -8474,7 +8539,7 @@
 			<Example>$notRequired = isWareNotRequired(WARE.Ore)</Example>
 		</Function>
 		<Function id="1457" name="getMaxNumber" description="Returns the maximum value from up to 5 numeric arguments." categories="100">
-			<Arguments>
+			<Arguments allownull="true">
 				<ReturnValue type="return">
 					<ReturnValue>DATATYPE_INT</ReturnValue>
 				</ReturnValue>
@@ -9351,7 +9416,7 @@
 		<Function id="1546" name="menuAddInfoHeading" namespace="menu" namespaceAlias="addInfoHeading" description="Adds a heading entry to a custom menu's info panel array." categories="904">
 			<Arguments>
 				<Argument pardef="ARRAY" description="Info panel array to add to"/>
-				<Argument pardef="11" description="Heading text"/>
+				<Argument pardef="VARMENUSTRING" description="Heading text"/>
 			</Arguments>
 			<Example>menuAddInfoHeading($infoArray, "Statistics")</Example>
 		</Function>
@@ -9818,7 +9883,7 @@
 			<Example>menuOptMaxHeight($menuArray, 400)</Example>
 		</Function>
 		<Function id="1597" name="getMinNumber" description="Returns the minimum value from up to 5 numeric arguments." categories="100">
-			<Arguments>
+			<Arguments allownull="true">
 				<ReturnValue type="return">
 					<ReturnValue>DATATYPE_INT</ReturnValue>
 				</ReturnValue>
@@ -10284,7 +10349,7 @@
 				<Argument pardef="62" description="Input type"/>
 				<Argument pardef="11" description="Prompt text"/>
 				<Argument pardef="VARBOOLEAN" description="True to include player-owned only"/>
-				<Argument pardef="OBJECTCLASS" description="Object class filter"/>
+				<Argument pardef="OBJECTCLASS|ARRAY" description="Object class filter"/>
 				<Argument pardef="RACE" description="Race filter"/>
 				<Argument pardef="NUMBER" description="Maximum range filter"/>
 				<Argument pardef="VALUE" description="Reference object for range"/>
@@ -10315,7 +10380,7 @@
 			</Arguments>
 			<Example>$id = setAgentCustomCommandMenu("agent.cmd", 17, 1000, "agent.menu", true, 0)</Example>
 		</Function>
-		<Function id="1647" name="createUserInput" description="Creates a user input configuration array for use in complex menus, with type, default value, prompt, and filters." categories="905">
+		<Function id="1647" name="createUserInput" namespace="input" namespaceAlias="create" description="Creates a user input configuration array for use in complex menus, with type, default value, prompt, and filters." categories="905">
 			<Arguments>
 				<ReturnValue type="return">
 					<ReturnValue>DATATYPE_ARRAY</ReturnValue>
@@ -10325,14 +10390,14 @@
 				<Argument pardef="VALUE" description="Default value"/>
 				<Argument pardef="11" description="Filter text"/>
 				<Argument pardef="VARBOOLEAN" description="Player-owned only"/>
-				<Argument pardef="OBJECTCLASS" description="Object class filter"/>
+				<Argument pardef="OBJECTCLASS|ARRAY" description="Object class filter"/>
 				<Argument pardef="RACE" description="Race filter"/>
 				<Argument pardef="NUMBER" description="Range filter"/>
 				<Argument pardef="VALUE" description="Reference object"/>
 			</Arguments>
 			<Example>$input = createUserInput("Target:", 0, null, "", false, null, null, 0, null)</Example>
 		</Function>
-		<Function id="1648" name="createUserInputSector" description="Creates a user input configuration array for sector selection in complex menus." categories="905">
+		<Function id="1648" name="createUserInputSector" namespace="input" namespaceAlias="create" description="Creates a user input configuration array for sector selection in complex menus." categories="905">
 			<Arguments>
 				<ReturnValue type="return">
 					<ReturnValue>DATATYPE_ARRAY</ReturnValue>
@@ -10342,7 +10407,7 @@
 				<Argument pardef="VALUE" description="Default value"/>
 				<Argument pardef="11" description="Filter text"/>
 				<Argument pardef="VARSECTOR" description="Pre-selected sector"/>
-				<Argument pardef="OBJECTCLASS" description="Object class filter"/>
+				<Argument pardef="OBJECTCLASS|ARRAY" description="Object class filter"/>
 				<Argument pardef="RACE" description="Race filter"/>
 				<Argument pardef="NUMBER" description="Range filter"/>
 				<Argument pardef="VALUE" description="Reference object"/>
@@ -12594,6 +12659,14 @@
 				<Argument pardef="VARBOOLEAN" description="True to merge with existing table, false to replace"/>
 			</Arguments>
 			<Example>$ship->setResupplyTable($table, false)</Example>
+		</Function>
+		<Function id="1862" name="resetShipMSL" description="Resets the ship missile/equipment (MSL) states of a shipyard factory to random values." categories="604">
+			<Arguments>
+				<RefObject>
+					<RefObjectType>DATATYPE_STATION</RefObjectType>
+				</RefObject>
+			</Arguments>
+			<Example>$station->resetShipMSL()</Example>
 		</Function>
 		<Function id="1864" name="carrierGetMaxTravel" namespace="carrier" namespaceAlias="getMaxTravel" description="Gets the maximum travel distance (in sectors) a carrier's managed ship will travel from the carrier." categories="708">
 			<Arguments>
@@ -22282,6 +22355,231 @@
 				<Argument pardef="31" description="Command to check the type of"/>
 				<Argument pardef="NUMBER" description="Command type value to match against"/>
 			</Arguments>
+		</Function>
+		<Function id="2879" name="wingGetActiveNum" description="Gets the number of active wings owned by the specified race." categories="501">
+			<Arguments>
+				<ReturnValue type="if">
+					<ReturnValue>DATATYPE_INT</ReturnValue>
+				</ReturnValue>
+				<Argument pardef="RACE" description="Owner race"/>
+			</Arguments>
+			<Example>$count = wingGetActiveNum(RACE.Argon)</Example>
+		</Function>
+		<Function id="2880" name="wingGetNum" description="Gets the total number of wings owned by the specified race." categories="501">
+			<Arguments>
+				<ReturnValue type="if">
+					<ReturnValue>DATATYPE_INT</ReturnValue>
+				</ReturnValue>
+				<Argument pardef="RACE" description="Owner race"/>
+			</Arguments>
+			<Example>$count = wingGetNum(RACE.Argon)</Example>
+		</Function>
+		<Function id="2881" name="wingCanShipBeAdded" description="Returns true if the ship can be added to the specified wing." categories="501">
+			<Arguments>
+				<RefObject>
+					<RefObjectType>DATATYPE_SHIP</RefObjectType>
+				</RefObject>
+				<ReturnValue type="if">
+					<ReturnValue>DATATYPE_INT</ReturnValue>
+				</ReturnValue>
+				<Argument pardef="WING" description="Wing to check"/>
+			</Arguments>
+			<Example>$ok = $ship->wingCanShipBeAdded($wing)</Example>
+		</Function>
+		<Function id="2882" name="wingRemoveAll" description="Removes all ships from the wing." categories="501">
+			<Arguments>
+				<RefObject>
+					<RefObjectType>DATATYPE_WING</RefObjectType>
+				</RefObject>
+			</Arguments>
+			<Example>$wing->wingRemoveAll()</Example>
+		</Function>
+		<Function id="2883" name="wingGetNumInWing" description="Gets the number of ships currently in the wing." categories="501">
+			<Arguments>
+				<RefObject>
+					<RefObjectType>DATATYPE_WING</RefObjectType>
+				</RefObject>
+				<ReturnValue type="if">
+					<ReturnValue>DATATYPE_INT</ReturnValue>
+				</ReturnValue>
+			</Arguments>
+			<Example>$count = $wing->wingGetNumInWing()</Example>
+		</Function>
+		<Function id="2884" name="wingIsShipIn" description="Returns true if the specified ship is a member of the wing." categories="501">
+			<Arguments>
+				<RefObject>
+					<RefObjectType>DATATYPE_WING</RefObjectType>
+				</RefObject>
+				<ReturnValue type="if">
+					<ReturnValue>DATATYPE_INT</ReturnValue>
+				</ReturnValue>
+				<Argument pardef="SHIP" description="Ship to look for"/>
+			</Arguments>
+			<Example>$in = $wing->wingIsShipIn($ship)</Example>
+		</Function>
+		<Function id="2885" name="wingAnyWareInShips" description="Returns true if any ship in the wing has the specified ware." categories="501">
+			<Arguments>
+				<RefObject>
+					<RefObjectType>DATATYPE_WING</RefObjectType>
+				</RefObject>
+				<ReturnValue type="if">
+					<ReturnValue>DATATYPE_INT</ReturnValue>
+				</ReturnValue>
+				<Argument pardef="WARE" description="Ware to look for"/>
+				<Argument pardef="OBJECTCLASS" description="Ship class filter (null for all)"/>
+			</Arguments>
+			<Example>$has = $wing->wingAnyWareInShips({Ware}, null)</Example>
+		</Function>
+		<Function id="2886" name="wingAllWareInShips" description="Returns true if all ships in the wing have the specified ware." categories="501">
+			<Arguments>
+				<RefObject>
+					<RefObjectType>DATATYPE_WING</RefObjectType>
+				</RefObject>
+				<ReturnValue type="if">
+					<ReturnValue>DATATYPE_INT</ReturnValue>
+				</ReturnValue>
+				<Argument pardef="WARE" description="Ware to look for"/>
+				<Argument pardef="OBJECTCLASS" description="Ship class filter (null for all)"/>
+			</Arguments>
+			<Example>$has = $wing->wingAllWareInShips({Ware}, null)</Example>
+		</Function>
+		<Function id="2887" name="sectorAdjustSpeak" description="Adjusts a speak array (text page/ID pairs) so the sector name is spoken correctly for this sector. Returns the adjusted array." categories="200">
+			<Arguments>
+				<RefObject>
+					<RefObjectType>DATATYPE_SECTOR</RefObjectType>
+				</RefObject>
+				<ReturnValue type="return">
+					<ReturnValue>DATATYPE_ARRAY</ReturnValue>
+				</ReturnValue>
+				<Argument pardef="ARRAY" description="Speak array of integers to adjust"/>
+			</Arguments>
+			<Example>$speak = $sector->sectorAdjustSpeak($array)</Example>
+		</Function>
+		<Function id="2888" name="getVoicePage" description="Gets the text page ID used to speak the name of the object (sector, wing, race or any named object). Returns null if there is none." categories="200">
+			<Arguments>
+				<RefObject>
+					<RefObjectType>DATATYPE_OBJECT</RefObjectType>
+				</RefObject>
+				<ReturnValue type="if">
+					<ReturnValue>DATATYPE_INT</ReturnValue>
+				</ReturnValue>
+			</Arguments>
+			<Example>$page = $object->getVoicePage()</Example>
+		</Function>
+		<Function id="2889" name="getVoiceID" description="Gets the text ID used to speak the name of the object (sector, wing, race or any named object). Returns null if there is none." categories="200">
+			<Arguments>
+				<RefObject>
+					<RefObjectType>DATATYPE_OBJECT</RefObjectType>
+				</RefObject>
+				<ReturnValue type="if">
+					<ReturnValue>DATATYPE_INT</ReturnValue>
+				</ReturnValue>
+			</Arguments>
+			<Example>$id = $object->getVoiceID()</Example>
+		</Function>
+		<Function id="2890" name="isRenamed" description="Returns true if the sector has been renamed." categories="800">
+			<Arguments>
+				<RefObject>
+					<RefObjectType>DATATYPE_SECTOR</RefObjectType>
+				</RefObject>
+				<ReturnValue type="if">
+					<ReturnValue>DATATYPE_INT</ReturnValue>
+				</ReturnValue>
+			</Arguments>
+			<Example>$renamed = $sector->isRenamed()</Example>
+		</Function>
+		<Function id="2891" name="hasCustomName" description="Returns true if the sector has a custom name." categories="800">
+			<Arguments>
+				<RefObject>
+					<RefObjectType>DATATYPE_SECTOR</RefObjectType>
+				</RefObject>
+				<ReturnValue type="if">
+					<ReturnValue>DATATYPE_INT</ReturnValue>
+				</ReturnValue>
+			</Arguments>
+			<Example>$custom = $sector->hasCustomName()</Example>
+		</Function>
+		<Function id="2892" name="getSectorWings" description="Gets a table of the wings of the specified race that are in this sector." categories="800">
+			<Arguments>
+				<RefObject>
+					<RefObjectType>DATATYPE_SECTOR</RefObjectType>
+				</RefObject>
+				<ReturnValue type="if">
+					<ReturnValue>DATATYPE_TABLE</ReturnValue>
+				</ReturnValue>
+				<Argument pardef="RACE" description="Owner race"/>
+			</Arguments>
+			<Example>$wings = $sector->getSectorWings(RACE.Argon)</Example>
+		</Function>
+		<Function id="2893" name="getJobCount" description="Gets the number of ships in this sector running the specified job." categories="804">
+			<Arguments>
+				<RefObject>
+					<RefObjectType>DATATYPE_SECTOR</RefObjectType>
+				</RefObject>
+				<ReturnValue type="if">
+					<ReturnValue>DATATYPE_INT</ReturnValue>
+				</ReturnValue>
+				<Argument pardef="NUMBER" description="Job ID"/>
+			</Arguments>
+			<Example>$count = $sector->getJobCount(10)</Example>
+		</Function>
+		<Function id="2894" name="getJobDesiredCount" description="Gets the desired number of ships for the specified job in this sector." categories="804">
+			<Arguments>
+				<RefObject>
+					<RefObjectType>DATATYPE_SECTOR</RefObjectType>
+				</RefObject>
+				<ReturnValue type="if">
+					<ReturnValue>DATATYPE_INT</ReturnValue>
+				</ReturnValue>
+				<Argument pardef="NUMBER" description="Job ID"/>
+			</Arguments>
+			<Example>$count = $sector->getJobDesiredCount(10)</Example>
+		</Function>
+		<Function id="2895" name="getJobLocalCount" description="Gets the number of local job ships in this sector." categories="804">
+			<Arguments>
+				<RefObject>
+					<RefObjectType>DATATYPE_SECTOR</RefObjectType>
+				</RefObject>
+				<ReturnValue type="if">
+					<ReturnValue>DATATYPE_INT</ReturnValue>
+				</ReturnValue>
+			</Arguments>
+			<Example>$count = $sector->getJobLocalCount()</Example>
+		</Function>
+		<Function id="2896" name="getJobStartFactories" description="Gets the number of start factories in this sector used for job spawning." categories="909">
+			<Arguments>
+				<RefObject>
+					<RefObjectType>DATATYPE_SECTOR</RefObjectType>
+				</RefObject>
+				<ReturnValue type="if">
+					<ReturnValue>DATATYPE_INT</ReturnValue>
+				</ReturnValue>
+			</Arguments>
+			<Example>$count = $sector->getJobStartFactories()</Example>
+		</Function>
+		<Function id="2897" name="getJobCurrentMilitary" description="Gets the current military state of this sector for the specified race." categories="909">
+			<Arguments>
+				<RefObject>
+					<RefObjectType>DATATYPE_SECTOR</RefObjectType>
+				</RefObject>
+				<ReturnValue type="if">
+					<ReturnValue>DATATYPE_INT</ReturnValue>
+				</ReturnValue>
+				<Argument pardef="RACE" description="Race to check"/>
+			</Arguments>
+			<Example>$state = $sector->getJobCurrentMilitary(RACE.Argon)</Example>
+		</Function>
+		<Function id="2898" name="getJobAverageMilitary" description="Gets the average military state of this sector for the specified race." categories="909">
+			<Arguments>
+				<RefObject>
+					<RefObjectType>DATATYPE_SECTOR</RefObjectType>
+				</RefObject>
+				<ReturnValue type="if">
+					<ReturnValue>DATATYPE_INT</ReturnValue>
+				</ReturnValue>
+				<Argument pardef="RACE" description="Race to check"/>
+			</Arguments>
+			<Example>$state = $sector->getJobAverageMilitary(RACE.Argon)</Example>
 		</Function>
 		<Function id="2899" name="setProposed" description="Sets or clears the proposed (not yet built) flag on this sector." categories="800">
 			<Arguments>

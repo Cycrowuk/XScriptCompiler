@@ -266,6 +266,7 @@ struct FunctionArgument
 	std::wstring description;
 	ConstGroup *constGroup;
 	bool scriptCheck; // true if this argument is a script name to validate/look up
+	std::vector<ParDef> altPardefs; // extra accepted pardefs from pardef="VARSTRING|ARRAY" (pardef is the first)
 	FunctionArgument() : constGroup(nullptr), scriptCheck(false) {}
 	FunctionArgument(ParDef pd, const std::wstring& desc, ConstGroup* group, bool sc = false)
 		: pardef(pd), description(desc), constGroup(group), scriptCheck(sc) {}

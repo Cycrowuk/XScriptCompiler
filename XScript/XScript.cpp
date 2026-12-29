@@ -386,6 +386,11 @@ int main(int argc, char *argv[])
         std::cout << "\t\t - Compiles an XScript file into a game script" << std::endl;
         std::cout << "\t" << exe << " --load_data <datafile> --compile <script.XScript> --out <my.script.xml> --define:MYSYMBOL" << std::endl;
         std::cout << "\t\t - Compiles with a pre-defined symbol (multiple --define:NAME arguments supported)" << std::endl;
+        std::cout << "\t" << exe << " --load_data <datafile> --compile <script.XScript> --out <my.script.xml> --error:<warning>" << std::endl;
+        std::cout << "\t\t - Makes a warning an error that stops the compile: its number (the # in 'Compile Warning [#9]'), its name (UnusedVariable) or all" << std::endl;
+        std::cout << "\t" << exe << " --load_data <datafile> --compile <script.XScript> --out <my.script.xml> --ignoreWarning:<warning>" << std::endl;
+        std::cout << "\t\t - The warning (number, name or all) is not reported in the whole compile, like #pragma warning disable; can be repeated" << std::endl;
+        std::cout << "\t\t - e.g. --error:UnknownWare (a _WARE_<id> ware that is not in the data file); can be repeated" << std::endl;
         std::cout << "\t" << exe << " --load_data <datafile> --decompile <my.script.xml> [--out <out.XScript>]" << std::endl;
         std::cout << "\t\t - Decompiles a game script file into an XScript file" << std::endl;
         std::cout << "\t" << exe << " --load_data <datafile> --decompile <my.script.xml> --out <out.XScript> --usenamespace" << std::endl;
@@ -461,6 +466,7 @@ int main(int argc, char *argv[])
         CommandType type = CommandType::None;
         CommandType setType = CommandType::None;
         std::vector<std::string> defines;
+        std::vector<std::string> warningErrors, warningsIgnored;
         bool useNamespace = false;
         bool multiTypeFirst = false; // --multitype first|value: how "Integer|String $x" arguments are written
 
@@ -486,6 +492,16 @@ int main(int argc, char *argv[])
                 verbose = true;
             else if (itr->first == "progress")
                 progress = true;
+            else if (itr->first.size() > 14 && toLower(itr->first.substr(0, 14)) == "ignorewarning:")
+            {
+                // --ignoreWarning:<warning>  — the warning is not reported (like #pragma warning disable, for the whole compile)
+                warningsIgnored.push_back(itr->first.substr(14));
+            }
+            else if (itr->first.substr(0, 6) == "error:")
+            {
+                // --error:<warning>  — a warning (number, name or "all") stops the compile
+                warningErrors.push_back(itr->first.substr(6));
+            }
             else if (itr->first.substr(0, 7) == "define:")
             {
                 // --define:NAME  — pre-define a symbol for #ifdef use
@@ -660,6 +676,14 @@ int main(int argc, char *argv[])
             addGlobalInclude(inc);
         for (const auto& dir : includeDirs)
             addIncludeDir(dir);
+        clearIgnoredWarnings();
+        for (const auto& w : warningsIgnored)
+            if (!addIgnoredWarning(w))
+                std::cout << "Warning: --ignoreWarning:" << w << " is not a known warning (use its number, its name or all)" << std::endl;
+        clearWarningsAsErrors();
+        for (const auto& w : warningErrors)
+            if (!setWarningAsError(w))
+                std::cout << "Warning: --error:" << w << " is not a known warning (use its number, its name or all)" << std::endl;
 
         switch (type)
         {

@@ -1,4 +1,5 @@
 #include "pch.h"
+#include <set>
 #include "ScriptRead.h"
 #include "Utils.h"
 #include "CScriptData.h"
@@ -168,6 +169,20 @@ bool ScriptRead::write(const std::wstring& outfile)
 	// before the first such label belongs to main's body; everything from
 	// the first label onward is one or more sub blocks.
 	// We find the index of the first label that is at the top level.
+	// A label is only a sub when it is called with gosub (or is named "sub.xxx"): a plain label that is the target of
+	// a goto (e.g. a "Restart:" at the top of the script) must stay a label, even when a later sub has an endsub.
+	std::set<std::wstring> gosubTargets;
+	for (const FunctionData& fd : _commands)
+		if (fd.data && fd.data->id == _pData->gosubCommand() && !fd.arguments.empty())
+		{
+			auto li = _labels.find(fd.arguments.front());
+			if (li != _labels.end()) gosubTargets.insert(li->second);
+		}
+	auto isSubLabel = [&](const FunctionData& fd) {
+		if (!fd.data || fd.data->id != _pData->defineLabelCommand() || fd.arguments.empty()) return false;
+		const std::wstring& n = fd.arguments.front();
+		return n.substr(0, 4) == L"sub." || gosubTargets.count(n) > 0;
+	};
 	size_t mainEndIdx = _commands.size(); // index of first top-level label (or end if none)
 	{
 		int depth = 0;
@@ -180,7 +195,7 @@ bool ScriptRead::write(const std::wstring& outfile)
 			else if (fd.data && fd.data->id == _pData->endCommand())
 				depth--;
 
-			if (fd.data && depth == 0 && fd.data->id == _pData->defineLabelCommand())
+			if (fd.data && depth == 0 && isSubLabel(fd))
 			{
 				// Check that there is a matching endsub at depth 0 somewhere after
 				int d2 = 0;
@@ -210,6 +225,7 @@ bool ScriptRead::write(const std::wstring& outfile)
 
 			if (itr->isBlankLine) { out << std::endl; continue; }
 			if (!itr->comment.empty()) { out << L"// " << itr->comment << std::endl; continue; }
+			if (!itr->data && !itr->isExpression) { out << L"//" << std::endl; continue; }   // an empty comment line (unknown command ids are rejected when the script is read)
 
 			bool isSpecial = itr->data ? (_pData->findSpecialKeyword(itr->data->name) == itr->data->id) : false;
 
@@ -243,6 +259,7 @@ bool ScriptRead::write(const std::wstring& outfile)
 				// Inside a sub body — early endsub (not the closing one)
 				for (unsigned int i = 0; i < indent; i++) out << L"   ";
 				out << L"endsub;" << std::endl;
+				if (isIndentNonBlock) { isIndentNonBlock = false; --indent; }   // the body of a braceless condition ("skip if .. / endsub")
 				continue;
 			}
 
@@ -286,8 +303,8 @@ bool ScriptRead::write(const std::wstring& outfile)
 			{
 				if (!itr->isExpression)
 				{
-					// a command id that the data file does not know (the script was made for another data file)
-					if (!itr->data) throw XScript::Exception("Unknown command: the script does not match the game data file");
+					// an entry without a command is an empty comment line (unknown command ids are rejected when the script is read)
+					if (!itr->data) { out << L"//" << std::endl; continue; }
 					if (!itr->refobj.empty()) out << itr->refobj << L"->";
 
 					if (_useNamespace && itr->data)
@@ -314,7 +331,8 @@ bool ScriptRead::write(const std::wstring& outfile)
 					std::wstring labelName = findItr->second;
 					// Strip the "sub." prefix from gosub targets — the decompiler emits
 					// "sub.name:" as "sub name() { }" so the gosub must match: "gosub name;"
-					if (itr->data->id == _pData->gosubCommand() && labelName.substr(0, 4) == L"sub.")
+					// (a goto to such a label is written the same way, it is the sub's name)
+					if ((itr->data->id == _pData->gosubCommand() || itr->data->id == _pData->gotoCommand()) && labelName.substr(0, 4) == L"sub.")
 						labelName = labelName.substr(4);
 					out << labelName;
 				}
@@ -400,7 +418,7 @@ bool ScriptRead::write(const std::wstring& outfile)
 			if (fd.isBlankLine) { out << std::endl; i++; continue; }
 			if (!fd.comment.empty()) { out << L"// " << fd.comment << std::endl; i++; continue; }
 
-			if (fd.data && fd.data->id == _pData->defineLabelCommand())
+			if (isSubLabel(fd))
 			{
 				// Found a sub label — find its matching endsub at depth 0
 				std::wstring subName = fd.arguments.front();
@@ -410,7 +428,10 @@ bool ScriptRead::write(const std::wstring& outfile)
 				// "sub sub.myHelper()".
 				if (subName.substr(0, 4) == L"sub.")
 					subName = subName.substr(4);
-				size_t endIdx = _commands.size(); // index of the closing endsub
+				// Subs are not strongly defined in X3 scripts: a sub runs from its label up to the next sub label (or the
+				// end of the script), and an endsub (also a conditional one, "skip if .. endsub") is only a return in the
+				// middle of it. Only an endsub that is the last command of the region closes the sub.
+				size_t regionEnd = _commands.size();
 				{
 					int d = 0;
 					for (size_t j = i + 1; j < _commands.size(); j++)
@@ -418,11 +439,29 @@ bool ScriptRead::write(const std::wstring& outfile)
 						const FunctionData& f = _commands[j];
 						if (f.isBlock && !f.isElseCondition) d++;
 						else if (f.data && f.data->id == _pData->endCommand()) d--;
-						if (d == 0 && f.data && f.data->name == L"endsub")
+						if (d <= 0 && isSubLabel(f)) { regionEnd = j; break; }
+					}
+				}
+				size_t endIdx = regionEnd; // end of the sub body (exclusive)
+				size_t resume = regionEnd; // where the next sub starts
+				{
+					size_t k = regionEnd;
+					while (k > i + 1 && (_commands[k - 1].isBlankLine || !_commands[k - 1].comment.empty())) --k;
+					if (k > i + 1)
+					{
+						const FunctionData& last = _commands[k - 1];
+						bool conditionalBody = false;   // "skip if .. / endsub": the endsub is the body of the condition before it
+						if (k - 1 > i + 1)
 						{
-							endIdx = j;
-							break;
+							const FunctionData& prev = _commands[k - 2];
+							conditionalBody = !prev.isBlock && !prev.condition.empty();
 						}
+						if (last.data && last.data->name == L"endsub" && !conditionalBody)
+							endIdx = k - 1;
+						else if (regionEnd == _commands.size() && k - 1 > i + 1 && last.data && last.data->name == L"return" &&
+							(last.arguments.empty() || (last.arguments.size() == 1 && last.arguments.front() == L"null")) &&
+							_commands[k - 2].data && _commands[k - 2].data->name == L"endsub")
+							endIdx = k - 2;   // the endsub and the "return null" the compiler adds at the end of a script
 					}
 				}
 
@@ -435,8 +474,8 @@ bool ScriptRead::write(const std::wstring& outfile)
 
 				out << L"}" << std::endl;
 
-				// Skip past the endsub
-				i = (endIdx < _commands.size()) ? endIdx + 1 : _commands.size();
+				// Skip past the sub (and its closing endsub)
+				i = resume;
 			}
 			else
 			{
@@ -528,6 +567,17 @@ bool ScriptRead::_readVariables(rapidxml::xml_node<wchar_t>* node)
 				if (type == L"string")
 					_variables.push_back(value);
 			}
+		}
+
+		// a variable name of a game script can start with a digit ($1), XScript does not allow that: it gets a '_' in front
+		std::set<std::wstring> used(_variables.begin(), _variables.end());
+		for (std::wstring& v : _variables)
+		{
+			if (v.empty() || v[0] < L'0' || v[0] > L'9') continue;
+			std::wstring nv = L"_" + v;
+			while (used.count(nv)) nv = L"_" + nv;
+			used.insert(nv);
+			v = nv;
 		}
 	}
 
@@ -984,14 +1034,28 @@ std::wstring ScriptRead::_parseArgument(DataTypes type, const std::wstring& valu
 		return strm.str();
 
 	case DataTypes::String:
-		strm << "\"" << value << "\"";
+	{
+		// a quote or a backslash inside the string has to be escaped
+		strm << "\"";
+		for (wchar_t ch : value)
+		{
+			if (ch == L'"' || ch == L'\\') strm << L'\\';
+			strm << ch;
+		}
+		strm << "\"";
 		return strm.str();
+	}
 
 	case DataTypes::DataType:
 		return _pData->getDataTypeCode(static_cast<DataTypes>(XScript::Utils::toInt(value)));
 
 	case DataTypes::Ware:
-		return _pData->getWareTypeCode(XScript::Utils::toInt(value));
+	{
+		std::wstring wareCode = _pData->getWareTypeCode(XScript::Utils::toInt(value));
+		if (wareCode.empty())
+			return L"_WARE_" + value; // a ware the data file does not know: _WARE_<id>, the compiler uses the id (with a warning)
+		return wareCode;
+	}
 
 	case DataTypes::Constant:
 		return _pData->getConstantCode(XScript::Utils::toInt(value));

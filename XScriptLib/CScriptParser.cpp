@@ -148,6 +148,8 @@ void CScriptParser::_clearData()
 	_prePassDepth = 0;
 	_pVariables = &_variables;
 	_conditionStack.clear();
+	_pendingArrayCond = nullptr;
+	_pendingArrayExpr = nullptr;
 	_whileGeneratedVariables = 0;
 	_createdExpressions.clear();
 	_ifDefStack.clear();
@@ -742,7 +744,18 @@ BaseParse* CScriptParser::parseConstant(const std::wstring& line) const
 	if (c)
 		return new ParseConstant(line, c);
 
-	// Check whether the name matches a DataType's prefix pattern.
+	// _WARE_<id>: a ware the data file does not know, written by the decompiler as its number. It is used with that id
+	// (a warning is given where it is used as an argument).
+	if (line.size() > 6 && line.compare(0, 6, L"_WARE_") == 0 && line.find_first_not_of(L"0123456789", 6) == std::wstring::npos)
+	{
+		unsigned long wareId = 0;
+		try { wareId = std::stoul(line.substr(6)); }
+		catch (const std::exception&) { wareId = 0; }
+		ConstantData* synthetic = new ConstantData(DataTypes::Ware, line, static_cast<unsigned int>(wareId));
+		_syntheticConstants.push_back(static_cast<void*>(synthetic));
+		return new ParseConstant(line, synthetic);
+	}
+
 	// Check whether the name matches a DataType's prefix pattern.
 	// e.g. "SHIPCOMMAND_1000" matches a DataType with prefix "SHIPCOMMAND_",
 	// and is accepted as a constant with numeric id 1000, using the DataType's
@@ -2341,7 +2354,21 @@ bool CScriptParser::_parsePreprocessor(std::vector<const BaseParse*>& list)
 				}
 				else if (keyword->keyword() == L"COMMAND")
 				{
-					if (arg->type() == ParseType::Constant)
+					// the name of a command (#COMMAND COMMAND_JUMP_SECTOR) is a plain word at this point, not a resolved constant
+					bool commandSet = false;
+					if (arg->type() == ParseType::Keyword)
+					{
+						const ConstantData* cd = _data->findConstant(dynamic_cast<const ParseKeyword*>(arg)->keyword());
+						if (cd && cd->type() == DataTypes::ObjectCommand)
+						{
+							_currentScript->setCommand(cd->id());
+							commandSet = true;
+						}
+					}
+					if (commandSet)
+					{
+					}
+					else if (arg->type() == ParseType::Constant)
 					{
 						const ParseConstant* c = dynamic_cast<const ParseConstant*>(arg);
 						if (c->dataType() != DataTypes::ObjectCommand)
@@ -4761,17 +4788,18 @@ bool CScriptParser::parseLine(size_t linePos, const std::wstring& line)
 		// we also check for the escape character '\"' in the string to allow including quotes.  Any others will be added as is and upto the game to use them correctly
 		if (status == ParseStatus::String)
 		{
-			if (c == '"')
+			if (c == '\\' && pos + 1 < sLine.length() && (sLine[pos + 1] == '"' || sLine[pos + 1] == '\\'))
 			{
-				//check for escape character in the string
-				if (str.length() > 0 && str.back() == '\\')
-					str += c;
-				else
-				{
-					auto parse = checkStatus(status, ParseStatus::Start, str, c, sLine);
-					addParse(parse, parseList, pos + 1, len + 2, linePos, movePosition, _currentFile.back());
-					status = ParseStatus::Start;
-				}
+				// \" is a quote and \\ a backslash in the string (the decompiler writes them this way); any other
+				// backslash is added as it is
+				str += sLine[pos + 1];
+				++pos;
+			}
+			else if (c == '"')
+			{
+				auto parse = checkStatus(status, ParseStatus::Start, str, c, sLine);
+				addParse(parse, parseList, pos + 1, len + 2, linePos, movePosition, _currentFile.back());
+				status = ParseStatus::Start;
 			}
 			else
 				str += c;
@@ -5136,6 +5164,8 @@ void CScriptParser::resetForRealPass()
 	_syntheticConstants.clear();
 	_ifDefStack.clear();
 	_conditionStack.clear();
+	_pendingArrayCond = nullptr;
+	_pendingArrayExpr = nullptr;
 	_createdExpressions.clear();
 	_inFunctionDef = false;
 	_functionDefDepth = 0;
@@ -6034,6 +6064,34 @@ bool CScriptParser::_doGlobalFunction(const Function* func, ParseFunction* funct
 		const FunctionArgument& a = func->arguments[i];
 		const BaseParse* arg = functionData->arguments()->get(i);
 		const ParDefData* d = _data->getParDefData(a.pardef);
+		// several pardefs (pardef="VARSTRING|ARRAY"): accept the datatypes and the kinds of all of them
+		ParDefData mergedPardef;
+		if (d && !a.altPardefs.empty())
+		{
+			mergedPardef = *d;
+			bool untyped = d->datatypes.empty();
+			for (ParDef alt : a.altPardefs)
+			{
+				const ParDefData* ad = _data->getParDefData(alt);
+				if (!ad) continue;
+				if (ad->datatypes.empty()) untyped = true;
+				mergedPardef.datatypes.insert(ad->datatypes.begin(), ad->datatypes.end());
+				mergedPardef.flags = static_cast<ParDefFlags>(static_cast<int>(mergedPardef.flags) | static_cast<int>(ad->flags));
+			}
+			if (untyped) mergedPardef.datatypes.clear();
+			d = &mergedPardef;
+		}
+
+		// a ware that is not in the data file, used by its id (_WARE_<id>)
+		if (arg && arg->type() == ParseType::Constant)
+		{
+			const std::wstring wareName = arg->data();
+			if (wareName.size() > 6 && wareName.compare(0, 6, L"_WARE_") == 0 && !_data->findConstant(wareName))
+			{
+				Warnings& warn = _addWarning(ParseWarnings::UnknownWare, arg);
+				warn.data.push_back(wareName);
+			}
+		}
 
 		// Script name argument — look up the script definition so we can
 		// type-check the subsequent arguments and set the return type.
@@ -7395,18 +7453,20 @@ bool CScriptParser::_runExpressionList(const ParseExpression* expression, bool t
 		if (fn->condition() && !fn->condition()->isBlock())
 			addEndBlock = true;
 	}
+	if (_pendingArrayCond && topLevel && expression != _pendingArrayExpr)
+		_pendingArrayCond = nullptr;   // the statement after the array condition was not a brace: it had no block
 	// Cross-line braceless if: when previousExpr is null (new parseLine call) but
 	// the top conditionStack entry is a braceless If, the CURRENT expression is the
 	// single-statement body of that if.  Pop the stale If entry NOW (before any
 	// function call like 'continue' checks _conditionStack for a While), and set
 	// addEndBlock so the EndBlock is emitted AFTER the body statement below.
 	// crossLineBracelessIf=true tells the addEndBlock paths below NOT to pop again.
-	// DEBUG: log top of conditionStack on every _runExpressionList entry
-	if (!_prePassMode) {
-	}
+	// ... unless this expression is only a part of the statement's condition (a nested expression, not top level),
+	// e.g. the temp variable calculation of a complex "if (a && b)" runs after the entry was pushed: it is not the body.
 	if (!addEndBlock && !previousExpr && !_conditionStack.empty() &&
 		_conditionStack.back().type == ConditionType::If &&
-		_conditionStack.back().braceless)
+		_conditionStack.back().braceless &&
+		topLevel)
 	{
 		_conditionStack.pop_back(); // pop stale If NOW so continue/break can find the While
 		addEndBlock = true;
@@ -7496,7 +7556,24 @@ bool CScriptParser::_runExpressionList(const ParseExpression* expression, bool t
 					}
 			}
 		}
+		else if (list.front()->type() == ParseType::Array)
+		{
+			// if ($table[$key]) / while ($array[0]): the condition is stored as the assignment of the array read.
+			// Whether it has a block is only known when the brace arrives, so the stack entry is pushed there
+			// (without it the closing brace pops the enclosing while, and a later 'continue' / 'break' fails).
+			const ParseArray* arr = dynamic_cast<const ParseArray*>(list.front());
+			if (arr->assignment() && arr->assignment()->type() == ParseType::Condition)
+			{
+				const ParseCondition* cond = dynamic_cast<const ParseCondition*>(arr->assignment());
+				if (cond->condition() != Conditions::None)
+				{
+					_pendingArrayCond = cond;
+					_pendingArrayExpr = expression;
+				}
+			}
+		}
 	}
+
 
 	// first do all the functions
 	// For while conditions, collect inc/dec nodes that need re-emitting at continue/end.
@@ -7733,6 +7810,10 @@ bool CScriptParser::_runExpressionList(const ParseExpression* expression, bool t
 				continue;
 			// check for only a number
 			if (dts.size() == 1 && dts.find(DataTypes::Number) != dts.end())
+				continue;
+			// a value that can be a number (a command that returns a ware or a number, for example) is not
+			// reported as non-numeric: it is only a string when something else in the expression is one
+			if (dts.find(DataTypes::Number) != dts.end())
 				continue;
 
 			isNumber = false;
@@ -7987,6 +8068,20 @@ bool CScriptParser::_runParse(const BaseParse* parse, const BaseParse* previous,
 		const ParseSymbol* symb = dynamic_cast<const ParseSymbol*>(parse);
 		if (symb->symbol() == SymbolType::StartBlock)
 		{
+			// the brace opens the block of the condition on top of the stack, which was pushed as braceless
+			// because its block flag was not known yet (the condition of an array read: if ($table[$key]))
+			if (!_prePassMode && _pendingArrayCond)
+			{
+				const Conditions ct = _pendingArrayCond->condition();
+				ConditionEntry ce(ConditionType::If);
+				if (ct == Conditions::ElseIf || ct == Conditions::ElseIfNot) ce = ConditionEntry(ConditionType::ElseIf);
+				else if (ct == Conditions::While || ct == Conditions::WhileNot) ce = ConditionEntry(ConditionType::While);
+				ce.braceless = false;
+				ce.condPtr = _pendingArrayCond;
+				_conditionStack.push_back(ce);
+				_pendingArrayCond = nullptr;
+				_pendingArrayExpr = nullptr;
+			}
 			if (_prePassMode)
 				_prePassDepth++;
 
@@ -10115,11 +10210,12 @@ bool CScriptParser::_handlePragma(size_t linePos, const std::wstring& line, bool
 	if (!apply)
 		return true; // inside a skipped #ifdef block
 
-	const int typeCount = static_cast<int>(ParseWarnings::UnusedVariable) + 1;
+	const int typeCount = static_cast<int>(ParseWarnings::UnknownWare) + 1;
 	static const wchar_t* names[] = {
 		L"invaliddatatype", L"invalidreturntype", L"invalidobjectdatatype", L"invalidarrayvalue",
 		L"invalidconstantgroup", L"nullvariable", L"invalidexpressionoperator",
-		L"recursivefunctioncall", L"unknownscript", L"unusedvariable" };
+		L"recursivefunctioncall", L"unknownscript", L"unusedvariable", L"duplicatecase", L"textconflict",
+		L"textnotconstant", L"datahintconflict", L"unknownware" };
 
 	std::wstring file = _currentFile.empty() ? std::wstring() : _currentFile.back();
 	auto report = [&](const std::wstring& msg)
@@ -10219,8 +10315,8 @@ Warnings& CScriptParser::_addWarning(ParseWarnings type, const BaseParse* parse)
 
 	const BaseParse* reportNode = _resolveMacroReportNode(parse);
 
-	// Suppressed by "#pragma warning disable" for this file/line?
-	if (_isWarningSuppressed(reportNode->file(), reportNode->linePos(), type))
+	// Suppressed by --ignoreWarning for the whole compile, or by "#pragma warning disable" for this file/line?
+	if (_ignoredWarnings.count(static_cast<int>(type)) || _isWarningSuppressed(reportNode->file(), reportNode->linePos(), type))
 	{
 		dummy.data.clear();
 		return dummy;

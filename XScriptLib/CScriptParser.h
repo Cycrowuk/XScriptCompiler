@@ -85,6 +85,7 @@ namespace XScript {
 		TextConflict,
 		TextNotConstant,
 		DataHintConflict,
+		UnknownWare,	// _WARE_<id>: a ware that the data file does not know, used by its number
 	};
 
 	struct Warnings
@@ -248,6 +249,8 @@ namespace XScript {
 		// Popped when the matching '}' or end block is reached.
 		// Used to determine what re-evaluation is needed before 'continue'.
 		enum class ConditionType { If, ElseIf, Else, While };
+		const ParseCondition* _pendingArrayCond = nullptr;   // condition of an array read (if ($a[1])) waiting for its brace
+		const ParseExpression* _pendingArrayExpr = nullptr;
 		struct ConditionEntry
 		{
 			ConditionType type;
@@ -281,6 +284,10 @@ namespace XScript {
 		void addCurrentFile(const std::wstring& file);
 		void removeCurrentFile();
 		void setIncludeDirs(const std::vector<std::wstring>& dirs) { _includeDirs = dirs; } // --includedir folders
+		void setIgnoredWarnings(const std::set<int>& w) { _ignoredWarnings = w; }              // --ignoreWarning: warnings that are not reported in the whole compile
+	private:
+		std::set<int> _ignoredWarnings;
+	public:
 		// finds an #include file: next to the including file, as written (working directory), then in each include folder; empty when not found
 		std::wstring resolveInclude(const std::wstring& name, const std::wstring& includingFile) const;
 		void setGlobalIncludes(const std::vector<std::wstring>& files) { _globalIncludes = files; } // --include files, added to every script

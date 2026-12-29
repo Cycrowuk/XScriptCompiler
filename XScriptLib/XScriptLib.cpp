@@ -148,6 +148,46 @@ std::string convertDataType(DataTypes dt)
 	return "Unknown";
 }
 
+// --error:<warning>: warnings that stop the compile (by number, name, or "all")
+static const char* const g_warningNames[] = {
+	"invaliddatatype", "invalidreturntype", "invalidobjectdatatype", "invalidarrayvalue", "invalidconstantgroup",
+	"nullvariable", "invalidexpressionoperator", "recursivefunctioncall", "unknownscript", "unusedvariable",
+	"duplicatecase", "textconflict", "textnotconstant", "datahintconflict", "unknownware" };
+static std::set<int> g_warningErrors;
+static bool g_allWarningsErrors = false;   // (kept for the old "all" handling: all warnings are in g_warningErrors now)
+
+static std::set<int> g_ignoredWarnings;
+
+// a warning given by number, name or "all": adds it to 'out' (false for an unknown warning)
+static bool resolveWarning(const std::wstring& warning, std::set<int>& out)
+{
+	std::string w = Utils::ws2s(warning);
+	for (auto& ch : w) ch = static_cast<char>(tolower(static_cast<unsigned char>(ch)));
+	if (!w.empty() && w[0] == '#') w = w.substr(1);
+	const int count = static_cast<int>(sizeof(g_warningNames) / sizeof(g_warningNames[0]));
+	if (w == "all")
+	{
+		for (int i = 0; i < count; ++i) out.insert(i);
+		return true;
+	}
+	for (int i = 0; i < count; ++i)
+		if (w == g_warningNames[i]) { out.insert(i); return true; }
+	if (!w.empty() && w.find_first_not_of("0123456789") == std::string::npos)
+	{
+		const int n = std::atoi(w.c_str());
+		if (n >= 0 && n < count) { out.insert(n); return true; }
+	}
+	return false;
+}
+
+bool setWarningAsError(const std::wstring& warning) { return resolveWarning(warning, g_warningErrors); }
+bool setWarningAsError(const std::string& warning) { return setWarningAsError(Utils::s2ws(warning)); }
+void clearWarningsAsErrors() { g_warningErrors.clear(); g_allWarningsErrors = false; }
+bool addIgnoredWarning(const std::wstring& warning) { return resolveWarning(warning, g_ignoredWarnings); }
+bool addIgnoredWarning(const std::string& warning) { return addIgnoredWarning(Utils::s2ws(warning)); }
+void clearIgnoredWarnings() { g_ignoredWarnings.clear(); }
+static bool isWarningError(ParseWarnings w) { return g_allWarningsErrors || g_warningErrors.count(static_cast<int>(w)) > 0; }
+
 void displayWarning(const Warnings& warning)
 {
 	std::wstring string_to_convert;
@@ -168,7 +208,7 @@ void displayWarning(const Warnings& warning)
 	strm << "[" << converter.to_bytes(warning.file) << ":" << warning.linePos << ":" << colPos << "]";
 	str << std::setw(12) << strm.str() << " ";
 
-	std::cout << "Compile Warning [#" << static_cast<unsigned int>(warning.warning) << "]: " << str.str();
+	std::cout << (isWarningError(warning.warning) ? "Compile Error (warning as error) [#" : "Compile Warning [#") << static_cast<unsigned int>(warning.warning) << "]: " << str.str();
 
 	switch (warning.warning)
 	{
@@ -211,6 +251,9 @@ void displayWarning(const Warnings& warning)
 	case ParseWarnings::TextNotConstant:
 		std::cout << "- T() page and text ids must be plain numbers to be exported with --text (" << converter.to_bytes(warning.data[0]) << ")";
 		break;
+	case ParseWarnings::UnknownWare:
+		std::cout << "- The ware is not in the data file, its id is used directly: " << converter.to_bytes(warning.data[0]);
+		break;
 	case ParseWarnings::DuplicateCase:
 		std::cout << "- Duplicate case value '" << converter.to_bytes(warning.data[0]) << "' in switch";
 		break;
@@ -239,6 +282,13 @@ int displayWarnings(XScript::CScriptParser& parser)
 		displayWarning(*itr);
 
 	return static_cast<int>(parser.warnings().size());
+}
+// true when one of the warnings was made an error with --error:
+static bool hasErrorWarnings(XScript::CScriptParser& parser)
+{
+	for (const auto& w : parser.warnings())
+		if (isWarningError(w.warning)) return true;
+	return false;
 }
 int displayError(XScript::CScriptParser& parser, const std::wstring& line)
 {
@@ -887,6 +937,7 @@ bool compileScriptFile(const std::wstring& filename, const std::wstring& out)
 	parser.setTextExport(!g_textExportFile.empty());
 	parser.setGlobalIncludes(g_globalIncludes);
 	parser.setIncludeDirs(g_includeDirs);
+	parser.setIgnoredWarnings(g_ignoredWarnings);
 
 	// Pass 1: pre-pass — collect sub variable types into _subVariables so the
 	// real pass can merge them at gosub call sites and suppress false-positive
@@ -934,6 +985,8 @@ bool compileScriptFile(const std::wstring& filename, const std::wstring& out)
 
 	if (parser.hasWarnings())
 		displayWarnings(parser);
+	if (hasErrorWarnings(parser))
+		return false;
 
 	XScript::CScript* script = parser.currentScript();
 	if (script->save(out, g_scriptData->functionData()))
@@ -964,6 +1017,7 @@ bool compileScriptFile(const std::wstring& filename, const std::wstring& out, co
 	parser.setTextExport(!g_textExportFile.empty());
 	parser.setGlobalIncludes(g_globalIncludes);
 	parser.setIncludeDirs(g_includeDirs);
+	parser.setIgnoredWarnings(g_ignoredWarnings);
 	for (const auto& d : defines)
 		parser.addDefine(d);
 
@@ -1010,6 +1064,8 @@ bool compileScriptFile(const std::wstring& filename, const std::wstring& out, co
 
 	if (parser.hasWarnings())
 		displayWarnings(parser);
+	if (hasErrorWarnings(parser))
+		return false;
 
 	XScript::CScript* script = parser.currentScript();
 	if (!script->save(out, g_scriptData->functionData()))

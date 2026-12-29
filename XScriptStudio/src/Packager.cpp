@@ -181,7 +181,9 @@ namespace
 			const bool isSound = pf.spkType.trimmed().compare("Sound", Qt::CaseInsensitive) == 0;
 			// Sound: wav files go to the sound folder, other sound files (music) to soundtrack
 			auto typeDirOf = [&](const QString& file) { return isSound && QFileInfo(file).suffix().compare("wav", Qt::CaseInsensitive) != 0 ? QStringLiteral("soundtrack") : cfgDir; };
-			const QString dest = cleanRel(typeDirOf(si.fileName()) + "/" + pf.dest);
+			// a destination starting with "/" is relative to the game folder, not to the folder of the file type ("path|folder" in a packager script)
+			const bool fromRoot = pf.dest.trimmed().startsWith('/') || pf.dest.trimmed().startsWith('\\');
+			const QString dest = cleanRel((fromRoot ? QString() : typeDirOf(si.fileName())) + "/" + pf.dest);
 			if (si.isDir())
 			{
 				QDirIterator it(si.absoluteFilePath(), QDir::Files, QDirIterator::Subdirectories);
@@ -189,7 +191,7 @@ namespace
 				while (it.hasNext())
 				{
 					const QString f = it.next();
-					const QString fdest = cleanRel(typeDirOf(f) + "/" + pf.dest);
+					const QString fdest = cleanRel((fromRoot ? QString() : typeDirOf(f)) + "/" + pf.dest);
 					const QString rel = (fdest.isEmpty() ? QString() : fdest + "/") + QDir(si.absoluteFilePath()).relativeFilePath(f);
 					++entryFiles;
 					if (taken.contains(dupKey(rel))) { r.skipped << rel; ++entrySkipped; ++n; continue; }
@@ -554,11 +556,15 @@ QStringList importSpkScript(Project& p, const QString& file, bool replace, QStri
 			QString path = val;
 			if (ft)
 			{
+				// "path|folder": the folder in the package (relative to the game folder)
+				QString destDir; bool hasDir = false;
+				{ const int bar = path.lastIndexOf('|'); if (bar >= 0) { destDir = cleanRel(path.mid(bar + 1).trimmed()); path = path.left(bar).trimmed(); hasDir = !destDir.isEmpty(); } }
 				if (path.startsWith("GAME ", Qt::CaseInsensitive)) { path = path.mid(5).trimmed(); const int sp = path.indexOf(QRegularExpression("\\s")); if (sp > 0) path = path.mid(sp).trimmed(); }
 				// the path in the package: what follows the variable at its start
 				QString pkgRel;
 				const QRegularExpressionMatch m = QRegularExpression("^\\$[A-Za-z_]+/?(.*)$").match(path);
 				if (m.hasMatch()) pkgRel = QDir::fromNativeSeparators(m.captured(1));
+				if (hasDir) pkgRel = destDir + "/" + QFileInfo(QDir::fromNativeSeparators(path)).fileName();
 				const QString src = QDir::fromNativeSeparators(expand(path));
 				if (src.contains('*') || src.contains('?') || src.contains('$') || !QFileInfo::exists(src))
 				{
@@ -586,9 +592,14 @@ QStringList importSpkScript(Project& p, const QString& file, bool replace, QStri
 				const QString dir = cleanRel(ft->dest);
 				QString rest = pkgRel;
 				if (!dir.isEmpty() && rest.startsWith(dir + "/", Qt::CaseInsensitive)) rest = rest.mid(dir.size() + 1);
-				else if (!dir.isEmpty()) log << QObject::tr("%1 is not in the usual folder of %2 (%3): it will go there").arg(QFileInfo(src).fileName(), ft->name, dir);
 				const int slash = rest.lastIndexOf('/');
 				pf.dest = (dir.isEmpty() ? rest : (slash > 0 ? rest.left(slash + 1) : QString()));
+				if (!dir.isEmpty() && !pkgRel.startsWith(dir + "/", Qt::CaseInsensitive))
+				{
+					// a folder outside the one of the file type: relative to the game folder
+					const int ps = pkgRel.lastIndexOf('/');
+					pf.dest = ps > 0 ? "/" + pkgRel.left(ps) + "/" : QString();
+				}
 				bool have = false;
 				for (const PackageFile& e : p.pkgFiles) if (e.source == pf.source && e.spkType == pf.spkType) have = true;
 				if (!have) { p.pkgFiles << pf; ++extras; }
@@ -688,6 +699,9 @@ QString importProject(const QString& script, const QString& projectDir, const QS
 		const FileType* ft = nullptr;
 		for (const FileType& t : cfg.fileTypes) if (t.name.compare(key, Qt::CaseInsensitive) == 0) ft = &t;
 		if (!isScript && !isText && !ft) continue;   // package information (done) or an option (importSpkScript kept it as an SPK line)
+		// "path|folder": the folder in the package (relative to the game folder)
+		QString destDir;
+		{ const int bar = path.lastIndexOf('|'); if (bar >= 0) { destDir = cleanRel(path.mid(bar + 1).trimmed()); path = path.left(bar).trimmed(); } }
 		if (path.startsWith("GAME ", Qt::CaseInsensitive)) { path = path.mid(5).trimmed(); const int sp = path.indexOf(QRegularExpression("\\s")); if (sp > 0) path = path.mid(sp).trimmed(); }
 		QString pkgRel;   // what follows the variable at the start of the path: the folder inside the package
 		const QRegularExpressionMatch m = QRegularExpression("^(\\$[A-Za-z_]+)/?(.*)$").match(QDir::fromNativeSeparators(path));
@@ -709,7 +723,7 @@ QString importProject(const QString& script, const QString& projectDir, const QS
 			if (!isScript && !isText && !p.pkgSpkLines.contains(l)) p.pkgSpkLines << l;
 			continue;
 		}
-		const QString pkgDir = pkgRel.contains('/') ? pkgRel.left(pkgRel.lastIndexOf('/')) : QString();
+		const QString pkgDir = !destDir.isEmpty() ? destDir : (pkgRel.contains('/') ? pkgRel.left(pkgRel.lastIndexOf('/')) : QString());
 		for (const QString& file : found)
 		{
 			const QString name = QFileInfo(file).fileName();
@@ -734,9 +748,12 @@ QString importProject(const QString& script, const QString& projectDir, const QS
 			pf.source = "Extra/" + (sub.isEmpty() ? QString() : sub + "/") + name;
 			pf.spkType = ft->name;
 			QString rest = pkgDir;
-			if (!typeDir.isEmpty() && rest.startsWith(typeDir, Qt::CaseInsensitive)) rest = rest.mid(typeDir.size());
+			bool underType = true;
+			if (!typeDir.isEmpty() && (rest.compare(typeDir, Qt::CaseInsensitive) == 0 || rest.startsWith(typeDir + "/", Qt::CaseInsensitive))) rest = rest.mid(typeDir.size());
+			else if (!typeDir.isEmpty()) underType = false;
 			while (rest.startsWith('/')) rest.remove(0, 1);
 			pf.dest = rest.isEmpty() ? QString() : rest + "/";
+			if (!underType) pf.dest = "/" + pkgDir + "/";   // a folder outside the one of the file type
 			p.pkgFiles << pf; ++extras;
 		}
 	}
@@ -884,13 +901,22 @@ Result createSpkScript(const Project& p)
 	}
 	for (const QString& s : scripts) l << "Script: " + pre + "scripts/" + s;
 	QStringList spkExtra;
+	const Config cfgW = loadConfig();
 	for (const Staged& x : extra)
 	{
 		if (x.target == 1) continue;   // zip only
 		if (x.readme) r.readme = true; else ++r.extras;
 		if (x.spkType.isEmpty()) continue;
 		// a source inside the game or project folder is taken from there through the variable, so moving either only changes the variable at the top
-		spkExtra << x.spkType + ": " + (x.spkPath.isEmpty() ? pre + x.rel : "GAME " + gameId + " " + x.spkPath);
+		QString line = x.spkType + ": " + (x.spkPath.isEmpty() ? pre + x.rel : "GAME " + gameId + " " + x.spkPath);
+		// a folder other than the one of the file type is written as "path|folder" (relative to the game folder)
+		const int slash = x.rel.lastIndexOf('/');
+		const QString relDir = slash > 0 ? x.rel.left(slash) : QString();
+		QString typeDir;
+		for (const FileType& ft : cfgW.fileTypes) if (ft.name.compare(x.spkType, Qt::CaseInsensitive) == 0) typeDir = cleanRel(ft.dest);
+		const bool soundDir = x.spkType.compare("Sound", Qt::CaseInsensitive) == 0 && relDir.compare("soundtrack", Qt::CaseInsensitive) == 0;
+		if (!relDir.isEmpty() && !soundDir && relDir.compare(typeDir, Qt::CaseInsensitive) != 0) line += "|" + relDir;
+		spkExtra << line;
 	}
 	if (!spkExtra.isEmpty()) l << "" << "# Extra files" << spkExtra;
 	QStringList custom;

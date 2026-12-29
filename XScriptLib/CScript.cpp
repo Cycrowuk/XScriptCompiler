@@ -1050,7 +1050,7 @@ void CScript::writeArguments(std::wofstream& out, const ScriptFunction& func, co
         if (hasDatatype)
             out << L"      <sval type=\"int\" val=\"" << static_cast<int>(parse->dataType()) << L"\"/>" << std::endl;
         if (_isDatatypeString(parse->dataType()))
-            out << L"      <sval type=\"string\" val=\"" << parse->stringData() << L"\"/>" << std::endl;
+            out << L"      <sval type=\"string\" val=\"" << _encodeAttrXml(parse->stringData()) << L"\"/>" << std::endl;
         else
             out << L"      <sval type=\"int\" val=\"" << parse->stringData() << L"\"/>" << std::endl;
     }
@@ -1115,6 +1115,24 @@ void CScript::ensureReturn()
     addFunction(_pScriptData->returnCommand(), nullptr, false);
     addFunctionArgument(nullArg, ParDef::Unknown);
     _lastEnsureReturnInserted = true;
+}
+
+/*static*/ std::wstring CScript::_encodeAttrXml(const std::wstring& s)
+{
+    std::wstring r;
+    r.reserve(s.size() + 8);
+    for (wchar_t c : s)
+    {
+        switch (c)
+        {
+        case L'&': r += L"&amp;";  break;
+        case L'<': r += L"&lt;";   break;
+        case L'>': r += L"&gt;";   break;
+        case L'"': r += L"&quot;"; break;
+        default:   r += c;         break;
+        }
+    }
+    return r;
 }
 
 /*static*/ std::wstring CScript::_encodeSourceXml(const std::wstring& s)
@@ -1681,7 +1699,7 @@ bool CScript::save(const std::wstring& file, const std::vector<Function>& functi
     // script parameters
     out << L"  <sval type=\"string\" val=\"" << name << L"\"/>" << std::endl;
     out << L"  <sval type=\"int\" val=\"" << _pScriptData->gameData().engineMax << L"\"/>" << std::endl;
-    out << L"  <sval type=\"string\" val=\"" << _description << L"\"/>" << std::endl;
+    out << L"  <sval type=\"string\" val=\"" << _encodeAttrXml(_description) << L"\"/>" << std::endl;
     out << L"  <sval type=\"int\" val=\"" << _version << L"\"/>" << std::endl;
     out << L"  <sval type=\"int\" val=\"0\"/>" << std::endl;
 
@@ -1876,7 +1894,7 @@ bool CScript::save(const std::wstring& file, const std::vector<Function>& functi
         {
             out << L"    <sval type=\"array\" size=\"2\">" << std::endl;
             out << L"      <sval type=\"int\" val=\"" << static_cast<unsigned int>(itr->parDef) << L"\"/>" << std::endl;
-            out << L"      <sval type=\"string\" val=\"" << itr->description << L"\"/>" << std::endl;
+            out << L"      <sval type=\"string\" val=\"" << _encodeAttrXml(itr->description) << L"\"/>" << std::endl;
             out << L"    </sval>" << std::endl;
         }
 
@@ -1898,7 +1916,7 @@ bool CScript::save(const std::wstring& file, const std::vector<Function>& functi
         out << L"    <sval type=\"array\" size=\"3\">" << std::endl;
         out << L"      <sval type=\"int\" val=\"0\"/>" << std::endl;
         out << L"      <sval type=\"int\" val=\"1\"/>" << std::endl;
-        out << L"      <sval type=\"string\" val=\"" << comment << "\"/>" << std::endl;
+        out << L"      <sval type=\"string\" val=\"" << _encodeAttrXml(comment) << "\"/>" << std::endl;
         out << L"    </sval>" << std::endl;
 
         for (auto itr = gotos.begin(); itr != gotos.end(); itr++)
@@ -1917,7 +1935,7 @@ bool CScript::save(const std::wstring& file, const std::vector<Function>& functi
         out << L"    <sval type=\"array\" size=\"3\">" << std::endl;
         out << L"      <sval type=\"int\" val=\"0\"/>" << std::endl;
         out << L"      <sval type=\"int\" val=\"1\"/>" << std::endl;
-        out << L"      <sval type=\"string\" val=\"" << comment << "\"/>" << std::endl;
+        out << L"      <sval type=\"string\" val=\"" << _encodeAttrXml(comment) << "\"/>" << std::endl;
         out << L"    </sval>" << std::endl;
         out << L"  </sval>" << std::endl;
     }

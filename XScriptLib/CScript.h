@@ -154,6 +154,7 @@ namespace XScript
 		std::wstring _renderArgSourceText(const BaseParse* arg, bool isRetvar) const;
 		void _collectExpressionSourceText(const BaseParse* arg, std::vector<std::wstring>& out) const;
 		static std::wstring _encodeSourceXml(const std::wstring& s);
+		static std::wstring _encodeAttrXml(const std::wstring& s);   // for the value of an attribute ("&<>)
 		std::wstring _generateSourceTextLine(const ScriptFunction& func, int depth,
 			const std::function<std::wstring(unsigned int)>& getCommandText) const;
 	};

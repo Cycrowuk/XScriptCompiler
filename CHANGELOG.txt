@@ -1,4 +1,20 @@
 V0.2
+- Game data xml: an argument can accept several pardefs, written pardef="OBJECTCLASS|ARRAY" (names or numbers, separated by |); the argument is valid for the datatypes of all of them (no datatype mismatch warning). The data file stores them without a new data version
+- Compiler: --ignoreWarning:<warning> (number, name or all; can be repeated) does not report the warning in the whole compile, like #pragma warning disable; an ignored warning is never an error, even with --error:
+- Unknown wares: the decompiler writes a ware that is not in the data file as _WARE_<id> (instead of its bare number); the compiler accepts _WARE_<id> as a ware with that id and gives warning #14 (UnknownWare) where it is used as an argument
+- Compiler: --error:<warning> makes a warning an error that stops the compile (its number, its name, or all; can be repeated); also usable in #pragma warning with the names of the newer warnings
+- Decompiler: a variable name that starts with a digit ($1, allowed in game scripts) is written with a "_" in front ($_1), as XScript does not allow it (a "_" more when that name is already used)
+- Strings with quotes: the decompiler writes " and \ inside a string as \" and \\; the compiler turns \" into " and \\ into \ (other backslashes stay as they are) and writes quotes, &, < and > of strings escaped in the script xml (an unescaped quote made the compiled script invalid xml)
+- Compiler: fixed "Missing start of block" after a braceless 'if' with an array read as condition (if ($data[6]) stmt;) followed by another 'if' (introduced by the fix of the 'continue' / 'break' error): the condition of an array read is only put on the condition stack when its brace arrives
+- Decompiler: a goto to a "sub.xxx" label is written with the sub's name (goto xxx), like gosub, so it matches "sub xxx()"
+- Compiler: "#COMMAND COMMAND_JUMP_SECTOR" (the name of a command) failed with "Invalid or out of range number"; the name is now looked up, a number still works
+- Decompiler: a sub now runs from its label to the next sub label (or the end of the script); an endsub in the middle (e.g. "skip if .. / endsub") is written as endsub; and no longer cuts the sub off, losing the code after it
+- Decompiler: only a label that is called with gosub (or named "sub.xxx") is written as a sub; a plain goto label such as "Restart:" at the top of a script was turned into a sub (ending at the endsub of the next sub), which also turned the real sub into a label
+- Game data: the types files (TWareE etc.) are read from the .pck file first, as the game does, and from the .txt file when there is no .pck; before only .txt files were found, so a ware file that is only in the cat files (the energy ware) was missing
+- Compiler: fixed "Function 'continue' required to be in a while loop" (also break) after an 'if' with an array read as condition (if ($table[$key]) { ... }) or after a braceless 'if' with a complex condition (if (a && b) $x = 1;) inside a while loop
+- Decompiler: a ware the data file does not know is written as its number instead of leaving the argument out
+- Decompiler: an empty comment line (e.g. "* " with no text) in a game script was reported as "Unknown command: the script does not match the game data file" (and crashed older builds); it is now written as "//"
+- Packager scripts: "path|folder" (folder relative to the game folder) is understood by the import (fixes "File not found" for extra files with a folder) and written for extra files outside their file type's folder
 - Import from Packager Script: when something could not be imported (missing files, scripts that failed to decompile, ...) a dialog lists what went wrong after the project is created.
 - Import from Packager Script: a progress dialog shows loading the data file and each script being decompiled.
 - Fix: decompiling a script that uses a command the game data file does not know crashed (access violation); it now fails with "Unknown command: the script does not match the game data file".
