@@ -150,10 +150,15 @@ The report is written to the compile output.
 
 Every script must have been compiled first (a script changed after its compile gives a warning). `--package zip|sps` does the same from the command line.
 
+### Compile warnings
+
+The **Warnings** table on the Compile tab lists every compiler warning (number, name, what it means) with a **Handling** drop-down: **Warning** (the default: reported, the compile goes on), **Error** (the warning stops the compile, the `--error:<name>` option of the compiler) or **Ignore** (not reported at all, like `#pragma warning disable` for the whole compile, `--ignoreWarning:<name>`). The choice is saved in the project.
+
 ### Building the SPK with spktool
 
-Tick "Build the SPK package with spktool" on the Package tab and the tool is run on the packager script right after it is created (working folder = the package folder).
-Choose the tool with **Built-in** (`tools/spktool` or `tools/spktool/spktool` next to XScript Studio, `.exe` on Windows) or **Manual** (Browse...).
+Tick "Build the SPK with spktool" on the Package tab and the tool is run on the packager script right after it is created (working folder = the package folder).
+The tool itself is an **application setting** (the same for every project): **Tools > Settings...** (Ctrl+,), or the Settings... button in the spktool box of the Package tab.
+Choose it with **Built-in** (`tools/spktool` or `tools/spktool/spktool` next to XScript Studio, `.exe` on Windows) or **Manual** (Browse...).
 The **Arguments** field is the command line; `{sps}` is replaced by the script's path and `{dir}` by the package folder (default `-createscript "{sps}"`, spktool's own command for building a package from a packager script).
 The built package is written straight into the package folder; its file name comes from `$AUTOSAVE` (name, author and version). The tool's output goes to the compile output panel. The tool choice is a per-user setting; the on/off switch is saved in the project.
 

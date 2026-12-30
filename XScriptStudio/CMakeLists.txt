@@ -42,6 +42,7 @@ set(STUDIO_SOURCES
   src/DecompilePage.cpp
   src/GameTextsPage.cpp
   src/NewScriptDialog.cpp
+  src/SettingsDialog.cpp
   resources/studio.qrc)
 if(WIN32)
   list(APPEND STUDIO_SOURCES resources/studio.rc)

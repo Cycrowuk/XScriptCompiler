@@ -231,8 +231,40 @@ const Function* CScriptData::findBestGlobalFunction(const std::wstring& function
 	return fallback;
 }
 
-const Function* CScriptData::findNamespaceFunction(const std::wstring& ns, const std::wstring& alias) const
+void CScriptData::_addNamespaceFunction(const std::wstring& ns, const std::wstring& alias, unsigned int id)
 {
+	_namespaceFunctions[ns][alias] = id;
+	auto& list = _namespaceOverloads[ns][alias];
+	if (std::find(list.begin(), list.end(), id) == list.end())
+		list.push_back(id);
+}
+
+const Function* CScriptData::findNamespaceFunction(const std::wstring& ns, const std::wstring& alias, int argCount) const
+{
+	if (argCount >= 0)
+	{
+		auto o1 = _namespaceOverloads.find(ns);
+		if (o1 != _namespaceOverloads.end())
+		{
+			auto o2 = o1->second.find(alias);
+			if (o2 != o1->second.end() && o2->second.size() > 1)
+			{
+				// the overload that takes this many arguments (return variables do not count), else the closest
+				const Function* best = nullptr;
+				int bestDiff = INT_MAX;
+				for (unsigned int id : o2->second)
+				{
+					if (id >= _functionData.size()) continue;
+					const Function* f = &_functionData[id];
+					int n = 0;
+					for (const auto& a : f->arguments) if (a.pardef != ParDef::RetVar) n++;
+					int diff = std::abs(n - argCount);
+					if (diff < bestDiff) { bestDiff = diff; best = f; }
+				}
+				if (best) return best;
+			}
+		}
+	}
 	auto nsItr = _namespaceFunctions.find(ns);
 	if (nsItr != _namespaceFunctions.end())
 	{
@@ -245,6 +277,14 @@ const Function* CScriptData::findNamespaceFunction(const std::wstring& ns, const
 
 std::pair<std::wstring, std::wstring> CScriptData::findNamespaceForFunction(unsigned int funcId) const
 {
+	for (const auto& ns : _namespaceOverloads)
+	{
+		for (const auto& fn : ns.second)
+		{
+			if (std::find(fn.second.begin(), fn.second.end(), funcId) != fn.second.end())
+				return { ns.first, fn.first };
+		}
+	}
 	for (const auto& ns : _namespaceFunctions)
 	{
 		for (const auto& fn : ns.second)
@@ -749,6 +789,7 @@ void CScriptData::resetData()
 	_globalFunctions.clear();
 	_functionAliases.clear();
 	_namespaceFunctions.clear();
+	_namespaceOverloads.clear();
 	_macros.clear();
 	_objectFunctions.clear();
 	_objectTypeFunctions.clear();
@@ -1178,16 +1219,19 @@ bool CScriptData::saveData(const std::wstring& filename)
 	// Write namespace function entries — funcId + nsNameSize + nsName + aliasSize + alias
 	{
 		unsigned int totalNsEntries = 0;
-		for (const auto& ns : _namespaceFunctions)
-			totalNsEntries += static_cast<unsigned int>(ns.second.size());
+		for (const auto& ns : _namespaceOverloads)
+			for (const auto& fn : ns.second)
+				totalNsEntries += static_cast<unsigned int>(fn.second.size());
 
 		if (!_writeHeader(outfile, "NSFUNC", 1, totalNsEntries))
 			return false;
 
-		for (const auto& ns : _namespaceFunctions)
+		for (const auto& ns : _namespaceOverloads)
 		{
-			for (const auto& fn : ns.second)
+			for (const auto& fnList : ns.second)
+			for (unsigned int fnId : fnList.second)
 			{
+				const std::pair<const std::wstring, unsigned int> fn(fnList.first, fnId);
 				uint32_t funcId = static_cast<uint32_t>(fn.second);
 				unsigned short nsSize = static_cast<unsigned short>(ns.first.size());
 				unsigned short aliSize = static_cast<unsigned short>(fn.first.size());
@@ -1880,7 +1924,7 @@ bool CScriptData::loadBinaryData(const std::wstring& filename)
 				std::wstring aliasName(aliSize, L'\0');
 				for (unsigned short ci = 0; ci < aliSize; ci++) { uint16_t c; infile.read(reinterpret_cast<char*>(&c), sizeof(c)); if (infile.fail()) return false; aliasName[ci] = c; }
 				if (!nsName.empty() && !aliasName.empty() && funcId < _functionData.size())
-					_namespaceFunctions[nsName][aliasName] = static_cast<unsigned int>(funcId);
+					_addNamespaceFunction(nsName, aliasName, static_cast<unsigned int>(funcId));
 			}
 			else if (header.header == "OFUNC")
 			{
@@ -2283,7 +2327,7 @@ bool CScriptData::_writeFunction(std::ofstream& out, const std::wstring& name, u
 	data.id = static_cast<uint32_t>(id);
 	data.idSize = static_cast<unsigned short>(name.size());
 	data.descSize = static_cast<unsigned short>(funcData->description.size());
-	data.flags = (funcData->allowNull ? 1 : 0) | (funcData->allowNullObject ? 2 : 0);
+	data.flags = (funcData->allowNull ? 1 : 0) | (funcData->allowNullObject ? 2 : 0) | (funcData->refTrueTypes.empty() ? 0 : 4);
 	data.argCount = static_cast<unsigned short>(funcData->arguments.size());
 	data.refObj = static_cast<unsigned short>(funcData->refObjType.size());
 	data.exampleSize = static_cast<unsigned short>(funcData->example.size());
@@ -2323,6 +2367,18 @@ bool CScriptData::_writeFunction(std::ofstream& out, const std::wstring& name, u
 	{
 		uint32_t val = static_cast<uint32_t>(*itr);   // must match refObjType write above
 		out.write(reinterpret_cast<char*>(&val), sizeof(val));
+		if (out.bad())
+			return false;
+	}
+	if (!funcData->refTrueTypes.empty())   // flag bit 2: the truetypes list (count, then the types)
+	{
+		uint32_t n = static_cast<uint32_t>(funcData->refTrueTypes.size());
+		out.write(reinterpret_cast<char*>(&n), sizeof(n));
+		for (auto itr = funcData->refTrueTypes.begin(); itr != funcData->refTrueTypes.end(); itr++)
+		{
+			uint32_t val = static_cast<uint32_t>(*itr);
+			out.write(reinterpret_cast<char*>(&val), sizeof(val));
+		}
 		if (out.bad())
 			return false;
 	}
@@ -2395,6 +2451,7 @@ bool CScriptData::_readFunction(std::ifstream& in, std::map<const std::wstring, 
 	_functionData[data.id].order.clear();
 	_functionData[data.id].refObjType.clear();
 	_functionData[data.id].returnValue.clear();
+	_functionData[data.id].refTrueTypes.clear();
 
 	std::wstring read = ReadWideString(in, data.descSize);
 	if (read.empty() && data.descSize > 0)
@@ -2438,6 +2495,22 @@ bool CScriptData::_readFunction(std::ifstream& in, std::map<const std::wstring, 
 		if (in.fail())
 			return false;
 		_functionData[data.id].returnValue.insert(static_cast<DataTypes>(val));
+	}
+
+	if (data.flags & 4)   // the truetypes list
+	{
+		uint32_t n = 0;
+		in.read(reinterpret_cast<char*>(&n), sizeof(n));
+		if (in.fail() || n > 256)
+			return false;
+		for (uint32_t i = 0; i < n; i++)
+		{
+			uint32_t val;
+			in.read(reinterpret_cast<char*>(&val), sizeof(val));
+			if (in.fail())
+				return false;
+			_functionData[data.id].refTrueTypes.insert(static_cast<DataTypes>(val));
+		}
 	}
 
 	for (auto i = 0; i < data.argCount; i++)

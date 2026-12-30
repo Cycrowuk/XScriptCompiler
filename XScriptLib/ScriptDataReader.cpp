@@ -725,6 +725,21 @@ void ScriptDataReader::_readFunctions(rapidxml::xml_node<wchar_t>* root_node)
 							_pData->_functionData[iID].allowNullObject = _parseBoolean(attr->value());
 						else if (name == L"undefinedcount")
 							_pData->_functionData[iID].undefinedCount = XScript::Utils::toInt(attr->value());
+						else if (name == L"truetypes")
+						{
+							// a list of datatypes separated by , | or spaces
+							std::wstring list = attr->value(), tok;
+							list += L',';
+							for (wchar_t ch : list)
+							{
+								if (ch == L',' || ch == L'|' || ch == L' ')
+								{
+									if (!tok.empty()) _pData->_functionData[iID].refTrueTypes.insert(_convertDataType(tok, Utils::CombineStrings(L"Function: ", code)));
+									tok.clear();
+								}
+								else tok += ch;
+							}
+						}
 					}
 
 					int arg = 0;
@@ -862,7 +877,7 @@ void ScriptDataReader::_readFunctions(rapidxml::xml_node<wchar_t>* root_node)
 				if (!nsName.empty())
 				{
 					std::wstring nsKey = nsAlias.empty() ? code : nsAlias;
-					_pData->_namespaceFunctions[nsName][nsKey] = iID;
+					_pData->_addNamespaceFunction(nsName, nsKey, iID);
 				}
 			}
 		}

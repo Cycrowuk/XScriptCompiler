@@ -49,6 +49,8 @@ public:
 	QStringList libraryDirs;      // every .xs below these folders is a library file
 	QStringList libraryFiles;     // individual library files
 	QStringList includeDirs;      // include folders: #include "file" is also looked up in each of these (--includedir)
+	QStringList errorWarnings;    // warnings that stop the compile (--error:<name>), by name
+	QStringList ignoreWarnings;   // warnings that are not reported (--ignoreWarning:<name>), by name
 	QStringList includeFiles;     // global includes: added to every compiled script (--include)
 	DataMode dataMode = BuildFromXml;
 	QString dataFile;             // used when dataMode == UseDataFile

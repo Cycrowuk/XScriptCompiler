@@ -284,6 +284,7 @@ struct Function
 	std::vector<std::wstring> order;
 	unsigned int returnArgument;
 	std::unordered_set<DataTypes> refObjType;
+	std::unordered_set<DataTypes> refTrueTypes;   // truetypes: after 'if ($obj->func())' the ref object is one of these (inside the block)
 	bool allowNull;
 	unsigned int undefinedCount;
 	bool allowNullObject; // when true, a missing ref object is auto-filled with NULL

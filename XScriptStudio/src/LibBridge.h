@@ -1,7 +1,9 @@
 #pragma once
 // Thin, Qt-free wrapper around XScriptLib. Keeping every XScriptLib call in LibBridge.cpp stops the
 // library's headers (pch.h, windows.h on Windows) from leaking into the Qt code.
+#include <atomic>
 #include <functional>
+#include <memory>
 #include <map>
 #include <string>
 #include <vector>
@@ -51,7 +53,10 @@ namespace bridge
 		std::vector<std::wstring> defines;     // --define symbols
 		std::vector<std::wstring> includes;    // --include files, added to every script
 		std::vector<std::wstring> includeDirs; // --includedir folders searched for #include files
+		std::vector<std::wstring> errorWarnings;   // --error:<warning>: these warnings stop the compile (number, name or all)
+		std::vector<std::wstring> ignoreWarnings;  // --ignoreWarning:<warning>: these warnings are not reported
 		std::vector<CompileText> extraTexts;   // additional texts written to textFile after the scripts
+		std::shared_ptr<std::atomic<bool>> cancel;   // set to true (from any thread) to stop after the file being compiled
 		std::wstring textFile;                 // --text: game text file (.xml / .pck) the default texts are written to; empty = none
 	};
 	// what the compiler said about one file

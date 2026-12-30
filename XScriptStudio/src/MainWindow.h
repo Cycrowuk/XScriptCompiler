@@ -8,7 +8,12 @@
 #include "Packager.h"
 #include <QMainWindow>
 #include <QStatusBar>
+#include <atomic>
 #include <functional>
+#include <memory>
+#include <QToolButton>
+#include <QTabWidget>
+#include <QTableWidget>
 
 class QCheckBox;
 class QDockWidget;
@@ -81,7 +86,7 @@ public:
 	// Runs cont(true) once the data file is current: straight away, or after an automatic build when the project builds its data and
 	// the game XML changed. cont(false) when that build failed.
 	void ensureData(std::function<void(bool)> cont);
-	bool editInVsCode(const QStringList& files = QStringList());   // all non-library scripts when empty
+	bool editInVsCode(const QStringList& files = QStringList(), const QString& gotoFile = QString(), int line = 0, int column = 0);   // all non-library scripts when empty
 	bool isCompiling() const { return _compiling; }
 
 signals:
@@ -170,6 +175,11 @@ private:
 	void updateFolderSummaries();
 	QListWidget* _includes;
 	QListWidget* _includeDirs;
+	QTableWidget* _warnTable = nullptr;      // Compile tab: which warnings are errors / ignored
+	struct CompileWarning { int id; QString name, text; };
+	static const QList<CompileWarning>& compileWarnings();
+	void storeWarnings();                    // _warnTable -> the project
+	static QWidget* scrollPage(QWidget* page);   // wraps a tab page in a scroll area
 	QCheckBox *_sendDiag, *_textOn;
 	QLineEdit* _textFile;
 	QPushButton* _btnTextBrowse;
@@ -207,12 +217,10 @@ private:
 	void refreshPackageFiles();
 	QLabel* _pkgListInfo = nullptr;
 	QList<packager::Game> _pkgGames;
-	QRadioButton *_spkBuiltin = nullptr, *_spkManual = nullptr;
-	QLineEdit *_spkPath = nullptr, *_spkArgs = nullptr;
 	QLabel* _spkBuiltinInfo = nullptr;
 	QCheckBox* _spkBuild = nullptr;
-	QPushButton* _spkBrowse = nullptr;
 	QString builtinSpkTool() const;          // <application folder>/tools/spktool(.exe), "" when it is not there
+	void showSettings(const QString& page);   // Tools > Settings: the application settings dialog
 	QString spkToolPath() const;             // the tool selected in the Package tab ("" when none)
 	void updateSpkControls();
 	void runSpkTool(const QString& sps);
@@ -233,9 +241,19 @@ private:
 	QProgressBar* _compProgress;
 	QPlainTextEdit* _compLog;
 	QDockWidget* _compDock;
+	QTabWidget* _compTabs = nullptr;
+	QTableWidget* _compProblems = nullptr;
+	QToolButton* _filtErrors = nullptr;
+	QToolButton* _filtWarnings = nullptr;
+	void applyProblemFilter();
+	void addProblemRows(const QString& scriptPath, const QList<Diag>& msgs);
 	QPushButton* _btnCompLog;
 	QAction* _actCompile;
 	bool _compiling = false;
+	std::shared_ptr<std::atomic<bool>> _compCancel;
+	QToolButton* _btnCompCancel = nullptr;
+	QAction* _actCancelCompile = nullptr;
+	void cancelCompile();
 	QPushButton *_btnBuildNow, *_btnOpenBuild, *_btnBrowseData, *_btnViewData;
 	QListWidget *_scriptDirs, *_libDirs, *_libFiles;
 	QTreeWidget* _scripts;

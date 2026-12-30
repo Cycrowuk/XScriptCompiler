@@ -414,6 +414,8 @@ bool Project::load(const QString& path, QString* error)
 	libraryFiles = list(o.value("libraryFiles"));
 	includeFiles = list(o.value("globalIncludes"));
 	includeDirs = list(o.value("includeDirs"));
+	errorWarnings = list(o.value("errorWarnings"));
+	ignoreWarnings = list(o.value("ignoreWarnings"));
 	dataMode = o.value("dataMode").toString() == "file" ? UseDataFile : BuildFromXml;
 	dataFile = o.value("dataFile").toString();
 	compileDir = o.value("compileDir").toString("compiled");
@@ -501,6 +503,8 @@ bool Project::save(QString* error)
 	o["libraryFiles"] = arr(libraryFiles);
 	o["globalIncludes"] = arr(includeFiles);
 	o["includeDirs"] = arr(includeDirs);
+	if (!errorWarnings.isEmpty()) o["errorWarnings"] = arr(errorWarnings);
+	if (!ignoreWarnings.isEmpty()) o["ignoreWarnings"] = arr(ignoreWarnings);
 	o["dataMode"] = dataMode == UseDataFile ? "file" : "build";
 	o["dataFile"] = dataFile;
 	o["compileDir"] = compileDir;

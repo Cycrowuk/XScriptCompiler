@@ -631,6 +631,13 @@ int runCompile(const CompileRequest& req, const LineSink& sinkOut, const Compile
 			sink(L"Include folder: " + d);
 		}
 
+		clearWarningsAsErrors();
+		for (const std::wstring& w : req.errorWarnings)
+			if (!setWarningAsError(w)) sink(L"Warning: --error:" + w + L" is not a known warning");
+		clearIgnoredWarnings();
+		for (const std::wstring& w : req.ignoreWarnings)
+			if (!addIgnoredWarning(w)) sink(L"Warning: --ignoreWarning:" + w + L" is not a known warning");
+
 		clearCompiledTexts();
 		clearExtraTexts();
 		for (const CompileText& t : req.extraTexts) addExtraText(t.page, t.id, t.text);
@@ -649,6 +656,7 @@ int runCompile(const CompileRequest& req, const LineSink& sinkOut, const Compile
 			if (dot != std::wstring::npos && dot > 0) name = name.substr(0, dot);
 			const auto ex = req.outExt.find(in);
 			const std::wstring out = outDir + name + L"." + (ex != req.outExt.end() && ex->second == L"pck" ? L"pck" : L"xml");
+			if (req.cancel && req.cancel->load()) { sink(L"Cancelled - " + std::to_wstring(total - i) + L" script(s) were not compiled."); break; }
 			progress(i, total, in, false, CompileFileResult());
 			sink(L"Compiling script: " + in + L" ...");
 			bool ok = false;
@@ -698,7 +706,7 @@ int runCompile(const CompileRequest& req, const LineSink& sinkOut, const Compile
 			if (!ok && res.errors == 0) { CompileMessage m; m.error = true; m.text = L"The script could not be compiled."; res.messages.push_back(m); res.errors = 1; }
 			progress(i, total, in, true, res);
 		}
-		if (!req.extraTexts.empty() && !req.textFile.empty())
+		if (!req.extraTexts.empty() && !req.textFile.empty() && !(req.cancel && req.cancel->load()))
 		{
 			sink(L"Writing " + std::to_wstring(req.extraTexts.size()) + L" additional text(s) ...");
 			if (!exportExtraTexts()) { sink(L"FAILED - the additional texts could not be written"); ++failed; }

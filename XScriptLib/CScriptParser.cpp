@@ -139,6 +139,11 @@ void CScriptParser::_clearData()
 		delete static_cast<ConstantData*>(p);
 	_syntheticConstants.clear();
 	_subVariables.clear();
+	_subCalls.clear();
+	_subEntryTypes.clear();
+	_scriptReturnOverrides.clear();
+	_scriptArgOverrides.clear();
+	_scriptDefCache.clear();
 	_currentSubLabel.clear();
 	_subEndedOnLine = false;
 	_inLineContinuation = false;
@@ -2391,10 +2396,63 @@ bool CScriptParser::_parsePreprocessor(std::vector<const BaseParse*>& list)
 
 				list.clear();
 			}
+			else if (keyword->keyword() == L"scriptreturn" || keyword->keyword() == L"scriptargs")
+			{
+				// #scriptreturn "script.name" DATATYPE_X|DATATYPE_Y
+				// #scriptargs "script.name" DATATYPE_X|DATATYPE_Y DATATYPE_Z ...   (arguments separated by a space, types of one argument by '|')
+				const bool isReturn = keyword->keyword() == L"scriptreturn";
+				if (list.size() < 4 || list[2]->type() != ParseType::String)
+				{
+					_addError(ParseErrors::MissingSpecialArgument, list[1]);
+					return false;
+				}
+				std::wstring scriptName = list[2]->data();
+				if (scriptName.size() >= 2 && scriptName.front() == L'"' && scriptName.back() == L'"')
+					scriptName = scriptName.substr(1, scriptName.size() - 2);
+
+				std::vector<std::unordered_set<DataTypes>> groups;
+				bool joinNext = false;
+				for (size_t ti = 3; ti < list.size(); ti++)
+				{
+					const BaseParse* token = list[ti];
+					const std::wstring dtName = token->data();
+					if (dtName == L"|")
+					{
+						joinNext = true;
+						continue;
+					}
+					const DataTypeData* dtData = _data->findDatatype(dtName);
+					if (!dtData)
+					{
+						ParseFail* fail = new ParseFail(token, ParseErrors::InvalidArgumentDataType);
+						fail->addData(dtName);
+						_errors.push_back(fail);
+						return false;
+					}
+					if (joinNext && !groups.empty())
+						groups.back().insert(dtData->id);
+					else
+						groups.push_back({ dtData->id });
+					joinNext = false;
+				}
+				if (groups.empty() || (isReturn && groups.size() != 1))
+				{
+					_addError(ParseErrors::MissingSpecialArgument, list[1]);
+					return false;
+				}
+				if (isReturn)
+					_scriptReturnOverrides[scriptName] = groups[0];
+				else
+					_scriptArgOverrides[scriptName] = groups;
+				_scriptDefCache.erase(scriptName);
+
+				list.clear();
+			}
 			else if (keyword->keyword() == L"datatype")
 			{
 				// #datatype is only valid inside a function definition body
-				if (!_inFunctionDef || _functionDefDepth == 0)
+				bool inUserFunctionBody = _inSubDef && !_currentUserFunction.empty() && _subDefDepth > 0;
+				if (!inUserFunctionBody && (!_inFunctionDef || _functionDefDepth == 0))
 				{
 					_addError(ParseErrors::CodeOutsideFunction, list[1]);
 					return false;
@@ -2431,6 +2489,13 @@ bool CScriptParser::_parsePreprocessor(std::vector<const BaseParse*>& list)
 					_addError(ParseErrors::InvalidVariable, list[2]);
 					return false;
 				}
+				// inside a user function its variables are mangled with the function name
+				if (inUserFunctionBody)
+				{
+					const std::wstring suffix = L"_fn." + _currentUserFunction;
+					if (varName.size() < suffix.size() || varName.compare(varName.size() - suffix.size(), suffix.size(), suffix) != 0)
+						varName = _mangleVarName(varName, _currentUserFunction);
+				}
 				std::unordered_set<DataTypes> types;
 
 				// Collect all datatype tokens — separated by '|' symbols
@@ -2460,7 +2525,18 @@ bool CScriptParser::_parsePreprocessor(std::vector<const BaseParse*>& list)
 				}
 
 				if (!types.empty())
-					(*_pVariables)[varName] = types;
+				{
+					// statements of a sub / user function that comes before main are run later: the hint must keep its place among them
+					if (!_prePassMode && _inSubDef && !_mainCompleted)
+					{
+						PendingSubAction action;
+						action.hintVar = varName;
+						action.hintTypes = types;
+						_pendingSubActions.push_back(action);
+					}
+					else
+						(*_pVariables)[varName] = types;
+				}
 
 				list.clear();
 			}
@@ -3413,8 +3489,24 @@ bool CScriptParser::parseFunctions(const std::vector<const BaseParse*>& original
 				args->setFromParse(brackets);
 				func->setArguments(args);
 				parseList.erase(parseList.begin());
-				parseList.insert(parseList.begin(), func);
-				function = func;
+				// "func(...)->other(...)": this call is the object of the function that follows the '->'
+				bool isObject = parseList.size() >= 2 && parseList[0]->type() == ParseType::Symbol &&
+					dynamic_cast<const ParseSymbol*>(parseList[0])->symbol() == SymbolType::Object &&
+					parseList[1]->type() == ParseType::Function && !dynamic_cast<const ParseFunction*>(parseList[1])->object();
+				if (isObject)
+				{
+					ParseFunction* outer = const_cast<ParseFunction*>(dynamic_cast<const ParseFunction*>(parseList[1]));
+					const BaseParse* arrow = parseList[0];
+					outer->setObject(func);
+					parseList.erase(parseList.begin());
+					delete arrow;
+					function = outer;
+				}
+				else
+				{
+					parseList.insert(parseList.begin(), func);
+					function = func;
+				}
 
 				delete keyword;
 
@@ -3432,7 +3524,7 @@ bool CScriptParser::parseFunctions(const std::vector<const BaseParse*>& original
 					error = true;
 					continue;
 				}
-				previous = function;
+				previous = isObject ? parseList.front() : function;
 				continue;
 			}
 			// check for any special keywords
@@ -3493,8 +3585,13 @@ bool CScriptParser::parseFunctions(const std::vector<const BaseParse*>& original
 			{
 				ParseBrackets* brackets = const_cast<ParseBrackets*>(dynamic_cast<const ParseBrackets*>(previous));
 
+				// the arguments first: when several functions share the alias (array::sort) the argument count picks one
+				ParseArguments* args = new ParseArguments(brackets->line());
+				args->setFromParse(brackets);
+				auto fail = args->addArguments(brackets);
+
 				// Look up the namespace function to get the real global name
-				const Function* fn = _data->findNamespaceFunction(ns->namespaceString(), ns->keyword());
+				const Function* fn = _data->findNamespaceFunction(ns->namespaceString(), ns->keyword(), fail ? -1 : static_cast<int>(args->count()));
 				std::wstring funcName = fn ? fn->name : ns->keyword();
 
 				ParseFunction* func = new ParseFunction(ns->line(), funcName);
@@ -3503,16 +3600,29 @@ bool CScriptParser::parseFunctions(const std::vector<const BaseParse*>& original
 				func->setFile(_currentFile.back());
 				func->setData(CombineStrings(ns->data(), brackets->data()));
 
-				ParseArguments* args = new ParseArguments(brackets->line());
-				args->setFromParse(brackets);
 				func->setArguments(args);
 				parseList.erase(parseList.begin());
-				parseList.insert(parseList.begin(), func);
-				function = func;
+				// "ns::func(...)->other(...)": this call is the object of the function that follows the '->'
+				bool nsIsObject = parseList.size() >= 2 && parseList[0]->type() == ParseType::Symbol &&
+					dynamic_cast<const ParseSymbol*>(parseList[0])->symbol() == SymbolType::Object &&
+					parseList[1]->type() == ParseType::Function && !dynamic_cast<const ParseFunction*>(parseList[1])->object();
+				if (nsIsObject)
+				{
+					ParseFunction* outer = const_cast<ParseFunction*>(dynamic_cast<const ParseFunction*>(parseList[1]));
+					const BaseParse* arrow = parseList[0];
+					outer->setObject(func);
+					parseList.erase(parseList.begin());
+					delete arrow;
+					function = outer;
+				}
+				else
+				{
+					parseList.insert(parseList.begin(), func);
+					function = func;
+				}
 
 				delete ns;
 
-				auto fail = args->addArguments(brackets);
 				brackets->clear();
 				delete brackets;
 
@@ -3524,7 +3634,7 @@ bool CScriptParser::parseFunctions(const std::vector<const BaseParse*>& original
 					error = true;
 				}
 
-				previous = func; // parse (the namespace node) was just deleted
+				previous = nsIsObject ? parseList.front() : func; // parse (the namespace node) was just deleted
 				continue;
 			}
 			parseList.insert(parseList.begin(), parse);
@@ -5491,7 +5601,7 @@ bool CScriptParser::_runProperty(ParseProperty* prop, InlineState inlineState, b
 					retVar->clearDataTypes();
 					for (auto dt : funcData->returnValue)
 						retVar->addDataType(dt);
-					(*_pVariables)[retVar->name()] = funcData->returnValue;
+					_setVarTypes(retVar->name(), funcData->returnValue);
 				}
 				else
 				{
@@ -5499,7 +5609,7 @@ bool CScriptParser::_runProperty(ParseProperty* prop, InlineState inlineState, b
 					retVar->addDataType(DataTypes::Unknown);
 					std::unordered_set<DataTypes> dt;
 					dt.insert(DataTypes::Unknown);
-					(*_pVariables)[retVar->name()] = dt;
+					_setVarTypes(retVar->name(), dt);
 				}
 
 				if (!_doGlobalFunction(funcData, func, inlineState))
@@ -5807,8 +5917,63 @@ bool CScriptParser::_doInternalFunction(InternalFunctions func, const ParseArgum
 	return false;
 }
 
+void CScriptParser::_setVarTypes(const std::wstring& name, const std::unordered_set<DataTypes>& nt)
+{
+	auto prev = _pVariables->find(name);
+	if ((!_conditionStack.empty() || (_prePassMode && _pVariables != &_variables)) && prev != _pVariables->end() &&
+		!prev->second.empty() && !nt.empty() && nt.find(DataTypes::Unknown) == nt.end())
+	{
+		std::unordered_set<DataTypes> merged = prev->second;
+		merged.insert(nt.begin(), nt.end());
+		(*_pVariables)[name] = merged;
+	}
+	else
+		(*_pVariables)[name] = nt;
+}
+
+void CScriptParser::_popCondition()
+{
+	if (_conditionStack.empty()) return;
+	ConditionEntry& e = _conditionStack.back();
+	if (!e.narrowName.empty())
+	{
+		auto it = _pVariables->find(e.narrowName);
+		if (it != _pVariables->end())
+		{
+			// assignments inside the block add their types; keep those next to what the variable was before
+			if (it->second == e.narrowSet)
+			{
+				if (e.narrowHad) it->second = e.narrowSaved; else _pVariables->erase(it);
+			}
+			else
+			{
+				it->second.insert(e.narrowSaved.begin(), e.narrowSaved.end());
+			}
+		}
+	}
+	_conditionStack.pop_back();
+}
+
 bool CScriptParser::_doGlobalFunction(const Function* func, ParseFunction* functionData, InlineState inlineState)
 {
+	// $obj is itself a function call, e.g. mainUniverse()->findAllSectors(): run it first and use its return variable as the object
+	if (functionData->object() && functionData->object()->type() == ParseType::Function)
+	{
+		ParseFunction* objFunc = const_cast<ParseFunction*>(dynamic_cast<const ParseFunction*>(functionData->object()));
+		if (!_runFunction(objFunc, InlineState::Inline))
+			return false;
+		if (objFunc->returnVariable())
+		{
+			ParseVariable* objVar = new ParseVariable(objFunc->line(), objFunc->returnVariable()->name(), &func->refObjType);
+			objVar->setFromParse(objFunc);
+			auto rt = _getActualDataTypes(objFunc->returnVariable());
+			if (!rt.empty())
+				_setVarTypes(objVar->name(), rt);
+			_createdData.push_back(objFunc);
+			functionData->setObject(objVar);
+		}
+	}
+	const BaseParse* origCondition = functionData->condition();   // the if / else if this function is the condition of (null if none)
 	// first check if continue or break are inside a while loop
 	if (func->id == _data->breakCommand() || func->id == _data->continueCommand())
 	{
@@ -5844,7 +6009,29 @@ bool CScriptParser::_doGlobalFunction(const Function* func, ParseFunction* funct
 			if (arg->type() == ParseType::Label)
 			{
 				const ParseLabel* label = dynamic_cast<const ParseLabel*>(arg);
-				auto subItr = _subVariables.find(label->label());
+				// remember what the variables hold at this call, the sub body is checked against it
+				{
+					auto& entry = _subEntryTypes[label->label()];
+					for (const auto& v : *_pVariables)
+						if (!v.second.empty())
+							entry[v.first].insert(v.second.begin(), v.second.end());
+				}
+				// the called sub and every sub it (indirectly) gosubs: a variable assigned in a nested sub is
+				// set by the time the gosub returns
+				std::vector<std::wstring> toMerge;
+				toMerge.push_back(label->label());
+				for (size_t mi = 0; mi < toMerge.size(); mi++)
+				{
+					auto callItr = _subCalls.find(toMerge[mi]);
+					if (callItr == _subCalls.end())
+						continue;
+					for (const auto& callee : callItr->second)
+						if (std::find(toMerge.begin(), toMerge.end(), callee) == toMerge.end())
+							toMerge.push_back(callee);
+				}
+				for (const auto& mergeLabel : toMerge)
+				{
+				auto subItr = _subVariables.find(mergeLabel);
 				if (subItr != _subVariables.end())
 				{
 					// Sub variables always take precedence over the current global map —
@@ -5852,15 +6039,35 @@ bool CScriptParser::_doGlobalFunction(const Function* func, ParseFunction* funct
 					for (const auto& subVar : subItr->second)
 					{
 						if (!subVar.second.empty())
-							(*_pVariables)[subVar.first] = subVar.second;
+						{
+							// a variable that may hold anything (an untyped VALUE argument, say) stays that way: the sub may only
+							// assign it on some paths, so its type must not become the type of that one assignment
+							auto cur = _pVariables->find(subVar.first);
+							if (cur != _pVariables->end() && cur->second.count(DataTypes::Unknown))
+								cur->second.insert(subVar.second.begin(), subVar.second.end());
+							else
+								(*_pVariables)[subVar.first] = subVar.second;
+						}
 						// A sub that assigns a value of unknown type (e.g. from data::get) still
 						// initialises the variable, so it must not be reported as uninitialised.
 						else if (_pVariables->find(subVar.first) == _pVariables->end())
 							(*_pVariables)[subVar.first] = { DataTypes::Unknown };
 					}
 				}
+				}
 			}
 		}
+	}
+
+	// remember which subs a sub calls (pre-pass), see the merge above
+	if (_prePassMode && !_currentSubLabel.empty() && func->id == _data->gosubCommand() &&
+		functionData->arguments() && functionData->arguments()->count() > 0 &&
+		functionData->arguments()->get(0)->type() == ParseType::Label)
+	{
+		auto& calls = _subCalls[_currentSubLabel];
+		const std::wstring target = dynamic_cast<const ParseLabel*>(functionData->arguments()->get(0))->label();
+		if (std::find(calls.begin(), calls.end(), target) == calls.end())
+			calls.push_back(target);
 	}
 
 	// During pre-pass, endsub/return at the top level (depth 0) ends the sub.
@@ -5889,7 +6096,7 @@ bool CScriptParser::_doGlobalFunction(const Function* func, ParseFunction* funct
 		if (_isInline(inlineState))
 		{
 			ParseVariable* var = new ParseVariable(functionData->line(), _makeTempVarName(), &func->returnValue);
-			(*_pVariables)[var->name()] = func->returnValue;
+			_setVarTypes(var->name(), func->returnValue);
 			functionData->setReturnVariable(var);
 		}
 		else
@@ -5904,7 +6111,7 @@ bool CScriptParser::_doGlobalFunction(const Function* func, ParseFunction* funct
 	else if (func->returnValueType == RetVarType::NoIf && !functionData->returnVariable() && func->returnArgument <= 0 && !functionData->condition() && !func->returnValue.empty() && _isInline(inlineState))
 	{
 		ParseVariable* var = new ParseVariable(functionData->line(), _makeTempVarName(), &func->returnValue);
-		(*_pVariables)[var->name()] = func->returnValue;
+		_setVarTypes(var->name(), func->returnValue);
 		functionData->setReturnVariable(var);
 	}
 	// invalid start condition
@@ -5962,7 +6169,7 @@ bool CScriptParser::_doGlobalFunction(const Function* func, ParseFunction* funct
 			if (!var)
 			{
 				var = new ParseVariable(functionData->line(), _makeTempVarName(), &func->returnValue);
-				(*_pVariables)[var->name()] = func->returnValue;
+				_setVarTypes(var->name(), func->returnValue);
 			}
 			functionData->setReturnVariable(var);
 
@@ -6016,6 +6223,9 @@ bool CScriptParser::_doGlobalFunction(const Function* func, ParseFunction* funct
 		{
 			// get the actual data type from the function (depending on what parse type it is)
 			std::unordered_set<DataTypes> dt = _getActualDataTypes(functionData->object());
+			// a variable that is an object or null (set to null in an if): check the object types it can be
+			if (dt.size() > 1 && dt.find(DataTypes::Null) != dt.end())
+				dt.erase(DataTypes::Null);
 			if (dt.empty())
 			{
 				Warnings& warn = _addWarning(ParseWarnings::NullVariable, functionData->object());
@@ -6104,7 +6314,7 @@ bool CScriptParser::_doGlobalFunction(const Function* func, ParseFunction* funct
 				if (scriptName.size() >= 2 && scriptName.front() == L'"' && scriptName.back() == L'"')
 					scriptName = scriptName.substr(1, scriptName.size() - 2);
 
-				scriptDef = _data->findScript(scriptName);
+				scriptDef = _findScriptDef(scriptName);
 				if (!scriptDef)
 				{
 					// Unknown script — warn but don't error (real pass only)
@@ -6128,7 +6338,7 @@ bool CScriptParser::_doGlobalFunction(const Function* func, ParseFunction* funct
 					{
 						const_cast<ParseVariable*>(functionData->returnVariable())
 							->setDataTypes(scriptDef->returnTypes);
-						(*_pVariables)[functionData->returnVariable()->name()] = scriptDef->returnTypes;
+						_setVarTypes(functionData->returnVariable()->name(), scriptDef->returnTypes);
 						_variables[functionData->returnVariable()->name()] = scriptDef->returnTypes;
 					}
 				}
@@ -6152,7 +6362,7 @@ bool CScriptParser::_doGlobalFunction(const Function* func, ParseFunction* funct
 			{
 				const CScriptData::ScriptArgDef& sArg = scriptDef->args[sIdx];
 				ParDefData scriptArgTypes;
-				scriptArgTypes.datatypes = _scriptArgTypes(sArg.pardef, sArg.altPardefs);
+				scriptArgTypes.datatypes = !sArg.overrideTypes.empty() ? sArg.overrideTypes : _scriptArgTypes(sArg.pardef, sArg.altPardefs);
 				const ParDefData* sPd = &scriptArgTypes;
 				if (!sPd->datatypes.empty() &&
 					sPd->datatypes.find(DataTypes::Unknown) == sPd->datatypes.end())
@@ -6261,7 +6471,7 @@ bool CScriptParser::_doGlobalFunction(const Function* func, ParseFunction* funct
 				if (!var)
 				{
 					var = new ParseVariable(functionData->line(), _makeTempVarName(), &func->returnValue);
-					(*_pVariables)[var->name()] = func->returnValue;
+					_setVarTypes(var->name(), func->returnValue);
 				}
 				const_cast<ParseExpression*>(expr)->setAssignment(var);
 			}
@@ -6313,7 +6523,7 @@ bool CScriptParser::_doGlobalFunction(const Function* func, ParseFunction* funct
 				Warnings& warn = _addWarning(ParseWarnings::NullVariable, arg);
 				warn.data.push_back(_displayVarName(arg->data()));
 			}
-			else if (!d->datatypes.empty() && !_isValidDataType(dts, d->datatypes) && !_typeTestedVars.count(vari->name()))
+			else if (!d->datatypes.empty() && d->datatypes.count(DataTypes::Constant) == 0 && !_isValidDataType(dts, d->datatypes) && !_typeTestedVars.count(vari->name()))
 			{
 				Warnings& warn = _addWarning(ParseWarnings::InvalidDataType, arg);
 				warn.data.push_back(_displayVarName(arg->data()));
@@ -6332,8 +6542,10 @@ bool CScriptParser::_doGlobalFunction(const Function* func, ParseFunction* funct
 			// "Data Type" value) must not be judged by the type it refers to
 			// (Array); only compare the referenced subtype otherwise.
 			const DataTypes ownType = constant->dataType();
-			const bool ownTypeAccepted = ownType != DataTypes::Constant && ownType != DataTypes::Unknown &&
-				ownType != DataTypes::Custom && _isValidDataType(ownType, d->datatypes);
+			// a parameter of type 'Constant' (DATATYPE_CONST, pardef CONSTANT) wants the constant itself, whatever type it holds
+			const bool wantsConstant = d->datatypes.count(DataTypes::Constant) != 0;
+			const bool ownTypeAccepted = wantsConstant || (ownType != DataTypes::Constant && ownType != DataTypes::Unknown &&
+				ownType != DataTypes::Custom && _isValidDataType(ownType, d->datatypes));
 
 			// add warnings about datatype mismatch
 			if (!ownTypeAccepted && constant->subType() != DataTypes::Unknown && !_isValidDataType(constant->subType(), d->datatypes))
@@ -6477,7 +6689,7 @@ bool CScriptParser::_doGlobalFunction(const Function* func, ParseFunction* funct
 
 			const CScriptData::ScriptArgDef& sArg = scriptDef->args[sIdx];
 			ParDefData scriptArgTypes;
-				scriptArgTypes.datatypes = _scriptArgTypes(sArg.pardef, sArg.altPardefs);
+			scriptArgTypes.datatypes = !sArg.overrideTypes.empty() ? sArg.overrideTypes : _scriptArgTypes(sArg.pardef, sArg.altPardefs);
 			const ParDefData* sPd = &scriptArgTypes;
 			if (sPd->datatypes.empty() ||
 				sPd->datatypes.find(DataTypes::Unknown) != sPd->datatypes.end())
@@ -6527,7 +6739,7 @@ bool CScriptParser::_doGlobalFunction(const Function* func, ParseFunction* funct
 					}
 				}
 				functionData->returnVariable()->setDataTypes(*returnTypes);
-				(*_pVariables)[functionData->returnVariable()->name()] = *returnTypes;
+				_setVarTypes(functionData->returnVariable()->name(), *returnTypes);
 			}
 		}
 
@@ -6539,7 +6751,7 @@ bool CScriptParser::_doGlobalFunction(const Function* func, ParseFunction* funct
 				if (arg->type() == ParseType::Variable)
 				{
 					const ParseVariable* varArg = dynamic_cast<const ParseVariable*>(arg);
-					(*_pVariables)[varArg->name()] = func->returnValue;
+					_setVarTypes(varArg->name(), func->returnValue);
 
 					if (!_prePassMode)
 						_currentScript->addVariable(varArg->name());
@@ -6553,7 +6765,7 @@ bool CScriptParser::_doGlobalFunction(const Function* func, ParseFunction* funct
 					const ParseVariable* retVar = dynamic_cast<const ParseVariable*>(functionData->returnVariable());
 					if (retVar)
 					{
-						(*_pVariables)[retVar->name()] = func->returnValue;
+						_setVarTypes(retVar->name(), func->returnValue);
 						if (!_prePassMode)
 							_currentScript->addVariable(retVar->name());
 						// Assignment on the expression is already set by the argument
@@ -6774,6 +6986,36 @@ bool CScriptParser::_doGlobalFunction(const Function* func, ParseFunction* funct
 	{
 		if (!_runExpressionList(runExpr, true, nullptr, _isCondition(inlineState)))
 			return false;
+	}
+
+	// truetypes: "if ($obj->exists())" - inside the block $obj is one of the types the function lists (e.g. an object)
+	if (!_prePassMode && origCondition && !func->refTrueTypes.empty() && functionData->object() &&
+		functionData->object()->type() == ParseType::Variable && !_conditionStack.empty())
+	{
+		ConditionEntry& top = _conditionStack.back();
+		if (top.condPtr == origCondition && top.narrowName.empty() &&
+			(top.condPtr->condition() == Conditions::If || top.condPtr->condition() == Conditions::ElseIf))
+		{
+			const std::wstring name = dynamic_cast<const ParseVariable*>(functionData->object())->name();
+			auto it = _pVariables->find(name);
+			top.narrowHad = it != _pVariables->end();
+			if (top.narrowHad) top.narrowSaved = it->second;
+			// a variable that is already a specific object type (or null) stays that type, minus null
+			std::unordered_set<DataTypes> narrowed = func->refTrueTypes;
+			if (top.narrowHad)
+			{
+				std::unordered_set<DataTypes> prevObj = top.narrowSaved;
+				prevObj.erase(DataTypes::Null);
+				bool allObj = !prevObj.empty();
+				for (DataTypes pt : prevObj)
+					if (!(static_cast<int>(pt) & _SCRIPT_DATATYPE_FLAG_OBJ)) { allObj = false; break; }
+				if (allObj)
+					narrowed = prevObj;
+			}
+			top.narrowSet = narrowed;
+			top.narrowName = name;
+			(*_pVariables)[name] = narrowed;
+		}
 	}
 
 	return true;
@@ -7434,10 +7676,52 @@ bool CScriptParser::_addLabel(const ParseKeyword* keyword)
 	if (_currentScript->addLabel(keyword))
 	{
 		_createdData.push_back(keyword);
+		_applySubEntryTypes(keyword->keyword());
 		return true;
 	}
 
 	return false;
+}
+
+const CScriptData::ScriptDef* CScriptParser::_findScriptDef(const std::wstring& name)
+{
+	const CScriptData::ScriptDef* base = _data->findScript(name);
+	auto retItr = _scriptReturnOverrides.find(name);
+	auto argItr = _scriptArgOverrides.find(name);
+	if (retItr == _scriptReturnOverrides.end() && argItr == _scriptArgOverrides.end())
+		return base;
+
+	auto cached = _scriptDefCache.find(name);
+	if (cached != _scriptDefCache.end())
+		return &cached->second;
+
+	CScriptData::ScriptDef def;
+	if (base)
+		def = *base;
+	else
+		def.name = name;
+	if (retItr != _scriptReturnOverrides.end())
+		def.returnTypes = retItr->second;
+	if (argItr != _scriptArgOverrides.end())
+	{
+		const auto& groups = argItr->second;
+		if (def.args.size() < groups.size())
+			def.args.resize(groups.size());
+		for (size_t i = 0; i < groups.size(); i++)
+			def.args[i].overrideTypes = groups[i];
+	}
+	return &(_scriptDefCache[name] = def);
+}
+
+void CScriptParser::_applySubEntryTypes(const std::wstring& label)
+{
+	if (_prePassMode)
+		return;
+	auto itr = _subEntryTypes.find(label);
+	if (itr == _subEntryTypes.end())
+		return;
+	for (const auto& v : itr->second)
+		(*_pVariables)[v.first] = v.second;
 }
 
 bool CScriptParser::_runExpressionList(const ParseExpression* expression, bool topLevel, const ParseExpression* previousExpr, bool isInCondition)
@@ -7468,7 +7752,7 @@ bool CScriptParser::_runExpressionList(const ParseExpression* expression, bool t
 		_conditionStack.back().braceless &&
 		topLevel)
 	{
-		_conditionStack.pop_back(); // pop stale If NOW so continue/break can find the While
+		_popCondition(); // pop stale If NOW so continue/break can find the While
 		addEndBlock = true;
 		crossLineBracelessIf = true;
 	}
@@ -7736,7 +8020,7 @@ bool CScriptParser::_runExpressionList(const ParseExpression* expression, bool t
 				if (prevIsWhile)
 					_emitWhileReEval();
 
-				_conditionStack.pop_back();
+				_popCondition();
 				bool anyWhile = false;
 				for (auto& e : _conditionStack)
 					if (e.type == ConditionType::While) { anyWhile = true; break; }
@@ -7808,6 +8092,15 @@ bool CScriptParser::_runExpressionList(const ParseExpression* expression, bool t
 			// ignore any operators
 			if (dts.find(DataTypes::Operator) != dts.end())
 				continue;
+			// a value that may also be null or of unknown type (a script that returns null on one path and a value
+			// read from an array on another) says nothing against the expression being numeric: judge only the rest
+			if (dts.find(DataTypes::Null) != dts.end() || dts.find(DataTypes::Unknown) != dts.end())
+			{
+				dts.erase(DataTypes::Null);
+				dts.erase(DataTypes::Unknown);
+				if (dts.empty() || dts.find(DataTypes::Number) != dts.end())
+					continue;
+			}
 			// check for only a number
 			if (dts.size() == 1 && dts.find(DataTypes::Number) != dts.end())
 				continue;
@@ -7826,16 +8119,41 @@ bool CScriptParser::_runExpressionList(const ParseExpression* expression, bool t
 	const ParseVariable* retVar = expression->returnValue();
 	if (retVar)
 	{
+		// an assignment inside an if / loop (or anywhere in a sub, whose types are gathered in the pre-pass) may not be the last one: the variable can still hold what it held before, so the
+		// new types are added to the old ones; outside a block (or when nothing is known yet) they replace them
+		auto assignTypes = [&](const std::unordered_set<DataTypes>& nt) {
+			auto prev = _pVariables->find(retVar->name());
+			if ((!_conditionStack.empty() || (_prePassMode && _pVariables != &_variables)) && prev != _pVariables->end() && !prev->second.empty() && !nt.empty() &&
+				nt.find(DataTypes::Unknown) == nt.end())
+			{
+				std::unordered_set<DataTypes> merged = prev->second;
+				merged.insert(nt.begin(), nt.end());
+				(*_pVariables)[retVar->name()] = merged;
+			}
+			else
+				(*_pVariables)[retVar->name()] = nt;
+		};
 		// "$x = null": the variable is of datatype Null (not the String the expression
 		// resolves to). Null is accepted for any argument datatype.
 		if (expression->list().size() == 1 && expression->list().front()->type() == ParseType::Null)
 		{
 			std::unordered_set<DataTypes> nullType;
 			nullType.insert(DataTypes::Null);
-			(*_pVariables)[retVar->name()] = nullType;
+			// "$x = null" inside an if / loop may not run: the variable can still be what it was before, so the
+			// types are added to, not replaced (after the block the variable is an object or null)
+			auto prev = _pVariables->find(retVar->name());
+			if (!_conditionStack.empty() && prev != _pVariables->end() && !prev->second.empty() &&
+				prev->second.find(DataTypes::Unknown) == prev->second.end())
+			{
+				std::unordered_set<DataTypes> merged = prev->second;
+				merged.insert(DataTypes::Null);
+				(*_pVariables)[retVar->name()] = merged;
+			}
+			else
+				(*_pVariables)[retVar->name()] = nullType;
 		}
 		else if (expression->list().size() == 1 && (expression->list().front()->type() == ParseType::Variable || expression->list().front()->type() == ParseType::Constant) && expression->assignment())
-			(*_pVariables)[retVar->name()] = _getActualDataTypes(expression->list().front());
+			assignTypes(_getActualDataTypes(expression->list().front()));
 		else if (expression->list().size() == 1 &&
 			(expression->list().front()->type() == ParseType::Function ||
 				expression->list().front()->type() == ParseType::Property))
@@ -7845,19 +8163,19 @@ bool CScriptParser::_runExpressionList(const ParseExpression* expression, bool t
 			// expression->dataType() which resolves everything to Number or String.
 			auto dt = _getActualDataTypes(expression->list().front());
 			if (!dt.empty() && dt.find(DataTypes::Unknown) == dt.end())
-				(*_pVariables)[retVar->name()] = dt;
+				assignTypes(dt);
 			else
 			{
 				std::unordered_set<DataTypes> fallback;
 				fallback.insert(expression->dataType());
-				(*_pVariables)[retVar->name()] = fallback;
+				assignTypes(fallback);
 			}
 		}
 		else
 		{
 			std::unordered_set<DataTypes> dt;
 			dt.insert(expression->dataType());
-			(*_pVariables)[retVar->name()] = dt;
+			assignTypes(dt);
 		}
 	}
 
@@ -7927,7 +8245,7 @@ bool CScriptParser::_runExpressionList(const ParseExpression* expression, bool t
 			// Single-line condition — pop immediately, no StartBlock/EndBlock will fire
 			if (!_conditionStack.empty())
 			{
-				_conditionStack.pop_back();
+				_popCondition();
 				bool anyWhile = false;
 				for (auto& e : _conditionStack)
 					if (e.type == ConditionType::While) { anyWhile = true; break; }
@@ -7940,7 +8258,7 @@ bool CScriptParser::_runExpressionList(const ParseExpression* expression, bool t
 		{
 			if (!_conditionStack.empty())
 			{
-				_conditionStack.pop_back();
+				_popCondition();
 				bool anyWhile = false;
 				for (auto& e : _conditionStack)
 					if (e.type == ConditionType::While) { anyWhile = true; break; }
@@ -7989,7 +8307,7 @@ bool CScriptParser::_runExpressionList(const ParseExpression* expression, bool t
 			if (_conditionStack.back().type == ConditionType::While)
 				_emitWhileReEval();
 
-			_conditionStack.pop_back();
+			_popCondition();
 			bool anyWhile = false;
 			for (auto& e : _conditionStack)
 				if (e.type == ConditionType::While) { anyWhile = true; break; }
@@ -8164,7 +8482,7 @@ bool CScriptParser::_runParse(const BaseParse* parse, const BaseParse* previous,
 				// Pop the condition that this block closed
 				if (!_conditionStack.empty())
 				{
-					_conditionStack.pop_back();
+					_popCondition();
 					// Reset the while counter only when no while blocks remain on the stack
 					{
 						bool anyWhile = false;
@@ -8975,6 +9293,11 @@ bool CScriptParser::_parseFunctionDef(std::vector<const BaseParse*>& list)
 							_addError(ParseErrors::DuplicateLabel, action.label);
 							return false;
 						}
+						_applySubEntryTypes(action.label->keyword());
+					}
+					else if (!action.hintVar.empty())
+					{
+						(*_pVariables)[action.hintVar] = action.hintTypes;
 					}
 					else if (action.assignTarget)
 					{
@@ -9933,7 +10256,7 @@ bool CScriptParser::_expandUserFunctionCall(ParseFunction* function, const UserF
 
 		if (!_conditionStack.empty())
 		{
-			_conditionStack.pop_back();
+			_popCondition();
 			bool anyWhile = false;
 			for (auto& e : _conditionStack)
 				if (e.type == ConditionType::While) { anyWhile = true; break; }

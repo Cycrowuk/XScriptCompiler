@@ -152,6 +152,7 @@ namespace XScript
 			std::vector<ParDef> altPardefs; // extra accepted types from "Integer|String $x" (pardef is the first)
 			std::wstring name; // parameter name (from .xs); may be empty for .xml-sourced
 			std::wstring desc; // description (from .xml SetArgument); may be empty
+			std::unordered_set<DataTypes> overrideTypes; // from #scriptargs: when not empty these are the accepted types instead of pardef
 		};
 		struct ScriptDef
 		{
@@ -330,6 +331,8 @@ namespace XScript
 		std::map<const std::wstring, unsigned int> _globalFunctions;
 		std::map<const std::wstring, std::vector<unsigned int>> _functionAliases; // alias name → list of overload function IDs
 		std::map<const std::wstring, std::map<const std::wstring, unsigned int>> _namespaceFunctions; // namespace → (alias → functionId)
+		std::map<const std::wstring, std::map<const std::wstring, std::vector<unsigned int>>> _namespaceOverloads; // namespace → (alias → every function id using it; several when the alias is shared)
+		void _addNamespaceFunction(const std::wstring& ns, const std::wstring& alias, unsigned int id);
 		std::map<const std::wstring, MacroData> _macros; // function macros
 		std::map<DataTypes, std::map<const std::wstring, unsigned int>> _objectTypeFunctions;
 		std::map<const std::wstring, unsigned int> _objectFunctions;
@@ -384,7 +387,8 @@ namespace XScript
 		InternalFunctions findInternalFunction(const std::wstring& function) const;
 		const Function* findGlobalFunction(const std::wstring& function) const;
 		const Function* findBestGlobalFunction(const std::wstring& function, int argCount, const ParseArguments* args = nullptr) const;
-		const Function* findNamespaceFunction(const std::wstring& ns, const std::wstring& alias) const;
+		// argCount >= 0: when several functions share the alias (array::sort), the one taking that many arguments is returned
+		const Function* findNamespaceFunction(const std::wstring& ns, const std::wstring& alias, int argCount = -1) const;
 		/** Returns {namespace, alias} for a function ID if it belongs to a namespace, or {"",""} */
 		std::pair<std::wstring, std::wstring> findNamespaceForFunction(unsigned int funcId) const;
 		/** Returns the macro with the given name, or nullptr */

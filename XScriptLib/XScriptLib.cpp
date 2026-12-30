@@ -1217,9 +1217,18 @@ static bool _parseXsHeader(const std::wstring& path, CScriptData::ScriptDef& def
 				break;
 			}
 			// token is a return type — try to parse it
-			const ConstantData* dtConst = g_scriptData->findConstant(token);
-			if (dtConst && dtConst->type() == DataTypes::DataType)
-				def.returnTypes.insert(static_cast<DataTypes>(dtConst->id()));
+			// the types may be joined without spaces: DATATYPE_STATION|DATATYPE_SHIP
+			for (size_t tp = 0; tp <= token.size(); )
+			{
+				size_t bar = token.find(L'|', tp);
+				if (bar == std::wstring::npos) bar = token.size();
+				std::wstring one = token.substr(tp, bar - tp);
+				tp = bar + 1;
+				if (one.empty()) continue;
+				const ConstantData* dtConst = g_scriptData->findConstant(one);
+				if (dtConst && dtConst->type() == DataTypes::DataType)
+					def.returnTypes.insert(static_cast<DataTypes>(dtConst->id()));
+			}
 			// Advance past '|' separators and whitespace
 			line = line.substr(end);
 			start = line.find_first_not_of(L" \t|");

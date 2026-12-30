@@ -1,4 +1,5 @@
 #include "MainWindow.h"
+#include "SettingsDialog.h"
 #include "BuildPage.h"
 #include "DocsPage.h"
 #include "LibBridge.h"
@@ -386,7 +387,7 @@ void MainWindow::buildUi()
 		connect(_pkgDepends, &QPlainTextEdit::textChanged, this, &MainWindow::onSettingsEdited);
 	}
 	gf->addRow(tr("Project file"), _projFile);
-	tabs->addTab(gen, tr("General"));
+	tabs->addTab(scrollPage(gen), tr("General"));
 
 	// Data
 	auto* data = new QWidget;
@@ -476,7 +477,7 @@ void MainWindow::buildUi()
 	auto* vb = new QHBoxLayout; vb->addWidget(_btnViewData); vb->addStretch(1);
 	dl->addLayout(vb);
 	dl->addStretch(1);
-	tabs->addTab(data, tr("Data"));
+	tabs->addTab(scrollPage(data), tr("Data"));
 
 	// Scripts & libraries
 	auto* lib = new QWidget;
@@ -509,7 +510,7 @@ void MainWindow::buildUi()
 		[this] { for (const QString& f : QFileDialog::getOpenFileNames(this, tr("Add library files"), _project.folder(), tr("XScript files (*.xs);;All files (*)"))) addToList(_libFiles, f); },
 		[this] { removeFromList(_libFiles, _project.libraryFiles); });
 	ll->addStretch(1);
-	tabs->addTab(lib, tr("Scripts && libraries"));
+	tabs->addTab(scrollPage(lib), tr("Scripts && libraries"));
 
 	// Compile
 	auto* comp = new QWidget;
@@ -635,7 +636,43 @@ void MainWindow::buildUi()
 		});
 		connect(drem, &QPushButton::clicked, this, [this] { removeFromList(_includeDirs, _project.includeDirs); });
 	}
-	tabs->addTab(comp, tr("Compile"));
+	{
+		auto* wlab = new QLabel("<b>" + tr("Warnings") + "</b> <span style='color:#6b7280'>" + tr("- what the compiler does with each warning: Warning reports it (the default), Error makes it stop the compile (the --error option), Ignore does not report it at all, like #pragma warning disable for the whole compile (the --ignoreWarning option).") + "</span>");
+		wlab->setWordWrap(true);
+		_warnTable = new QTableWidget(compileWarnings().size(), 2);
+		_warnTable->setHorizontalHeaderLabels({ tr("Warning"), tr("Handling") });
+		_warnTable->verticalHeader()->hide();
+		_warnTable->setSelectionMode(QAbstractItemView::NoSelection);
+		_warnTable->setEditTriggers(QAbstractItemView::NoEditTriggers);
+		_warnTable->horizontalHeader()->setSectionResizeMode(0, QHeaderView::Stretch);
+		_warnTable->horizontalHeader()->setSectionResizeMode(1, QHeaderView::ResizeToContents);
+		_warnTable->setMinimumHeight(220);
+		int row = 0;
+		for (const CompileWarning& w : compileWarnings())
+		{
+			auto* name = new QTableWidgetItem(QString("#%1  %2 - %3").arg(w.id).arg(w.name, w.text));
+			name->setToolTip(QString("--error:%1  /  --ignoreWarning:%1").arg(w.name));
+			_warnTable->setItem(row, 0, name);
+			auto* mode = new QComboBox;   // what the compiler does with the warning
+			mode->addItem(tr("Warning"));   // 0: reported, the compile goes on (the default)
+			mode->addItem(tr("Error"));     // 1: reported as an error, the compile fails (--error)
+			mode->addItem(tr("Ignore"));    // 2: not reported (--ignoreWarning)
+			mode->setToolTip(tr("Warning: reported, the compile goes on. Error: the compile fails when it is given (--error). Ignore: not reported at all (--ignoreWarning)."));
+			_warnTable->setCellWidget(row, 1, mode);
+			connect(mode, qOverload<int>(&QComboBox::currentIndexChanged), this, [this] {
+				if (_loading) return;
+				storeWarnings();
+				onSettingsEdited();
+			});
+			++row;
+		}
+		auto* ww = new QWidget;
+		auto* wv = new QVBoxLayout(ww);
+		wv->setContentsMargins(0, 0, 0, 0);
+		wv->addWidget(wlab); wv->addWidget(_warnTable);
+		cl->addRow(ww);
+	}
+	tabs->addTab(scrollPage(comp), tr("Compile"));
 	{
 		auto* tw = new QWidget;
 		auto* tv = new QVBoxLayout(tw);
@@ -661,7 +698,7 @@ void MainWindow::buildUi()
 			tdel->setEnabled(any);
 		});
 		tv->addLayout(trow);
-		tabs->addTab(tw, tr("Texts"));
+		tabs->addTab(scrollPage(tw), tr("Texts"));
 		auto* pw = new QWidget;
 		auto* pf = new QFormLayout(pw);
 		auto* pnote = new QLabel(tr("Packages the compiled scripts (and the text file, when it is turned on) in the game's folder layout: scripts/ and t/. Extra files can be added below (readmes are in the script list, in the Readme folder of the project). Compile the project first. Choose the package type below; the package information for the SPK script is on the General tab."));
@@ -704,19 +741,15 @@ void MainWindow::buildUi()
 		auto* sbox = new QGroupBox(tr("spktool (builds the .spk from the packager script)"));
 		auto* sl = new QFormLayout(sbox);
 		_spkBuild = new QCheckBox(tr("Build the SPK with spktool after creating the script"));
-		_spkBuiltin = new QRadioButton(tr("Built-in"));
-		_spkBuiltinInfo = new QLabel;
+		_spkBuiltinInfo = new QLabel;   // the tool that will be used (chosen in Tools > Settings)
 		_spkBuiltinInfo->setStyleSheet("color:#666;");
 		_spkBuiltinInfo->setWordWrap(true);
 		_spkBuiltinInfo->setMinimumWidth(40);
-		_spkManual = new QRadioButton(tr("Manual"));
-		_spkPath = new QLineEdit; _spkPath->setPlaceholderText(tr("path to spktool"));
-		_spkBrowse = new QPushButton(tr("Browse..."));
-		_spkArgs = new QLineEdit; _spkArgs->setToolTip(tr("Command line arguments; {sps} is replaced by the packager script, {dir} by the package folder"));
-		auto* r1 = new QHBoxLayout; r1->addWidget(_spkBuiltin); r1->addWidget(_spkBuiltinInfo, 1);
-		auto* r2 = new QHBoxLayout; r2->addWidget(_spkManual); r2->addWidget(_spkPath, 1); r2->addWidget(_spkBrowse);
-		sl->addRow(_spkBuild); sl->addRow(r1); sl->addRow(r2);
-		sl->addRow(tr("Arguments"), _spkArgs);
+		auto* spkSettings = new QPushButton(tr("Settings..."));
+		spkSettings->setToolTip(tr("Choose the spktool and its arguments (application settings, the same for every project)"));
+		auto* r1 = new QHBoxLayout; r1->addWidget(new QLabel(tr("Tool"))); r1->addWidget(_spkBuiltinInfo, 1); r1->addWidget(spkSettings);
+		sl->addRow(_spkBuild); sl->addRow(r1);
+		connect(spkSettings, &QPushButton::clicked, this, [this] { showSettings("spktool"); });
 		_pkgExportZip = new QCheckBox(tr("Also create a zip with the SPK (ExportZip)"));
 		_pkgExportZip->setToolTip(tr("Adds \"ExportZip: $SAVEDIR/$AUTOSAVE\" to the packager script: spktool writes a zip next to the SPK"));
 		spkForm->addRow(_pkgExportZip);
@@ -749,34 +782,8 @@ void MainWindow::buildUi()
 		});
 		pf->addRow(_pkgSpkBox);
 		pf->addRow(_pkgSpktoolBox);
-		{
-			QSettings st;
-			const bool manual = st.value("spktool/mode", "builtin").toString() == "manual";
-			_spkManual->setChecked(manual); _spkBuiltin->setChecked(!manual);
-			_spkPath->setText(st.value("spktool/path").toString());
-			QString a = st.value("spktool/args").toString();
-			if (a.trimmed().isEmpty() || a == "\"{sps}\"") a = "-createscript \"{sps}\"";
-			_spkArgs->setText(a);
-		}
 		updateSpkControls();
-		auto spkChanged = [this] {
-			QSettings st;
-			st.setValue("spktool/mode", _spkManual->isChecked() ? "manual" : "builtin");
-			st.setValue("spktool/path", _spkPath->text().trimmed());
-			st.setValue("spktool/args", _spkArgs->text());
-			updateSpkControls();
-			onSettingsEdited();
-		};
-		connect(_spkBuiltin, &QRadioButton::toggled, this, spkChanged);
-		connect(_spkPath, &QLineEdit::textEdited, this, spkChanged);
-		connect(_spkArgs, &QLineEdit::textEdited, this, spkChanged);
-		connect(_spkBuild, &QCheckBox::toggled, this, spkChanged);
-		connect(_spkBrowse, &QPushButton::clicked, this, [this, spkChanged] {
-			const QString f = QFileDialog::getOpenFileName(this, tr("Select spktool"), _spkPath->text().isEmpty() ? QCoreApplication::applicationDirPath() : _spkPath->text());
-			if (f.isEmpty()) return;
-			_spkPath->setText(QDir::toNativeSeparators(f)); _spkManual->setChecked(true);
-			spkChanged();
-		});
+		connect(_spkBuild, &QCheckBox::toggled, this, &MainWindow::onSettingsEdited);
 		auto* prow = new QHBoxLayout;
 		auto* ppack = new QPushButton(tr("Package"));
 		ppack->setToolTip(tr("Creates the package of the selected type from the options above"));
@@ -903,7 +910,7 @@ void MainWindow::buildUi()
 	rv->addWidget(_count);
 	split->addWidget(right);
 	split->setStretchFactor(1, 1);
-	split->setSizes({ 430, 700 });
+	split->setSizes({ 700, 480 });
 	_stack->addWidget(page);
 
 	// wiring
@@ -955,7 +962,13 @@ void MainWindow::buildCompileBar()
 	_btnCompLog->setCheckable(true);
 	_btnCompLog->setFlat(true);
 	statusBar()->addPermanentWidget(_compStatus);
+	_btnCompCancel = new QToolButton;
+	_btnCompCancel->setText(tr("Cancel"));
+	_btnCompCancel->setToolTip(tr("Stop compiling after the script being compiled (Shift+F7)"));
+	_btnCompCancel->setVisible(false);
+	connect(_btnCompCancel, &QToolButton::clicked, this, &MainWindow::cancelCompile);
 	statusBar()->addPermanentWidget(_compProgress);
+	statusBar()->addPermanentWidget(_btnCompCancel);
 	statusBar()->addPermanentWidget(_btnCompLog);
 	_compLog = new QPlainTextEdit;
 	_compLog->setReadOnly(true);
@@ -963,12 +976,102 @@ void MainWindow::buildCompileBar()
 	_compLog->setFont(QFontDatabase::systemFont(QFontDatabase::FixedFont));
 	_compDock = new QDockWidget(tr("Compile output"), this);
 	_compDock->setObjectName("compileDock");
-	_compDock->setWidget(_compLog);
+	_compProblems = new QTableWidget(0, 5);
+	_compProblems->setHorizontalHeaderLabels({ tr("Type"), tr("Script"), tr("Location"), tr("Code"), tr("Message") });
+	_compProblems->setEditTriggers(QAbstractItemView::NoEditTriggers);
+	_compProblems->setSelectionBehavior(QAbstractItemView::SelectRows);
+	_compProblems->setAlternatingRowColors(true);
+	_compProblems->verticalHeader()->setVisible(false);
+	_compProblems->horizontalHeader()->setStretchLastSection(true);
+	_compProblems->setWordWrap(false);
+	_compProblems->setSortingEnabled(true);
+	_compProblems->horizontalHeader()->setSortIndicatorShown(true);
+	_compProblems->horizontalHeader()->setSortIndicator(-1, Qt::AscendingOrder);   // compile order until a column header is clicked
+	_compProblems->setColumnWidth(0, 70); _compProblems->setColumnWidth(1, 180); _compProblems->setColumnWidth(2, 220); _compProblems->setColumnWidth(3, 50);
+	connect(_compProblems, &QTableWidget::cellDoubleClicked, this, [this](int row, int) {
+		QTableWidgetItem* it = _compProblems->item(row, 0);
+		if (!it) return;
+		const QString file = it->data(Qt::UserRole).toString();
+		if (file.isEmpty()) return;
+		editInVsCode({}, file, it->data(Qt::UserRole + 1).toInt(), it->data(Qt::UserRole + 2).toInt());
+	});
+	_compTabs = new QTabWidget;
+	_compTabs->setDocumentMode(true);
+	_compTabs->tabBar()->setDrawBase(false);   // no line along the tab bar (it stopped at the filter buttons)
+	_compTabs->setStyleSheet("QTabWidget::pane { border: none; }");
+	_compTabs->addTab(_compLog, tr("Output"));
+	_compTabs->addTab(_compProblems, tr("Errors && warnings"));
+	{
+		auto* corner = new QWidget;
+		auto* cl = new QHBoxLayout(corner);
+		cl->setContentsMargins(0, 0, 4, 0);
+		cl->setSpacing(4);
+		auto mk = [&](const QString& text, const QString& tip) {
+			auto* b = new QToolButton;
+			b->setText(text); b->setToolTip(tip);
+			b->setCheckable(true); b->setChecked(true);
+			b->setToolButtonStyle(Qt::ToolButtonTextOnly);
+			connect(b, &QToolButton::toggled, this, [this] { applyProblemFilter(); });
+			cl->addWidget(b);
+			return b;
+		};
+		_filtErrors = mk(tr("Errors (0)"), tr("Show or hide the errors"));
+		_filtWarnings = mk(tr("Warnings (0)"), tr("Show or hide the warnings"));
+		_compTabs->setCornerWidget(corner, Qt::TopRightCorner);
+	}
+	_compDock->setWidget(_compTabs);
 	_compDock->setFeatures(QDockWidget::DockWidgetClosable);
 	addDockWidget(Qt::BottomDockWidgetArea, _compDock);
+	// a visible bar with grip dots between the window and the compile panel, so it is clear where to drag to resize it
+	setStyleSheet("QMainWindow::separator:horizontal { height: 8px; margin: 0; background: qlineargradient(x1:0,y1:0,x2:0,y2:1, stop:0 #e6e8ec, stop:1 #cfd3d9);"
+		" border-top: 1px solid #b8bdc5; border-bottom: 1px solid #b8bdc5; }"
+		"QMainWindow::separator:horizontal:hover { background: #b9c7e6; }");
 	_compDock->hide();
 	connect(_btnCompLog, &QPushButton::toggled, _compDock, &QWidget::setVisible);
 	connect(_compDock, &QDockWidget::visibilityChanged, _btnCompLog, &QPushButton::setChecked);
+}
+
+void MainWindow::addProblemRows(const QString& scriptPath, const QList<Diag>& msgs)
+{
+	_compProblems->setSortingEnabled(false);   // rows are inserted unsorted; sorting while inserting would move them
+	for (const Diag& d : msgs)
+	{
+		const int r = _compProblems->rowCount();
+		_compProblems->insertRow(r);
+		QString loc = QFileInfo(d.file.isEmpty() ? scriptPath : d.file).fileName();
+		if (d.line > 0) loc += QStringLiteral(":%1").arg(d.line) + (d.column > 0 ? QStringLiteral(":%1").arg(d.column) : QString());
+		QString msg = d.message.isEmpty() ? d.text : d.message;
+		const QStringList cells = { d.error ? tr("Error") : tr("Warning"), QFileInfo(scriptPath).fileName(), loc, QString(), msg.section('\n', 0, 0) };
+		for (int c = 0; c < cells.size(); ++c)
+		{
+			auto* it = new QTableWidgetItem(cells[c]);
+			it->setForeground(d.error ? QColor(179, 38, 30) : QColor(161, 92, 0));
+			if (c == 3 && d.code) it->setData(Qt::DisplayRole, d.code);   // a number, so the column sorts numerically
+			it->setData(Qt::UserRole, QFileInfo::exists(d.file) ? d.file : scriptPath);
+			it->setData(Qt::UserRole + 3, scriptPath);   // the script that was compiled (the message may be in an included file)
+			it->setData(Qt::UserRole + 1, d.line);
+			it->setData(Qt::UserRole + 2, d.column);
+			it->setToolTip(d.text + tr("\n\nDouble-click to open in Visual Studio Code"));
+			_compProblems->setItem(r, c, it);
+		}
+	}
+	int e = 0, w = 0;
+	for (int r = 0; r < _compProblems->rowCount(); ++r) (_compProblems->item(r, 0)->text() == tr("Error") ? e : w)++;
+	_compTabs->setTabText(1, e + w ? tr("Errors && warnings (%1 / %2)").arg(e).arg(w) : tr("Errors && warnings"));
+	_filtErrors->setText(tr("Errors (%1)").arg(e));
+	_filtWarnings->setText(tr("Warnings (%1)").arg(w));
+	_compProblems->setSortingEnabled(true);
+	applyProblemFilter();
+}
+
+void MainWindow::applyProblemFilter()
+{
+	const QString err = tr("Error");
+	for (int r = 0; r < _compProblems->rowCount(); ++r)
+	{
+		const bool isErr = _compProblems->item(r, 0)->text() == err;
+		_compProblems->setRowHidden(r, isErr ? !_filtErrors->isChecked() : !_filtWarnings->isChecked());
+	}
 }
 
 void MainWindow::refreshTexts()
@@ -1028,27 +1131,71 @@ void MainWindow::textCellChanged(int row, int col)
 	if (col < 2) QTimer::singleShot(0, this, [this] { refreshTexts(); });
 }
 
-QString MainWindow::builtinSpkTool() const
+const QList<MainWindow::CompileWarning>& MainWindow::compileWarnings()
 {
-	const QString app = QCoreApplication::applicationDirPath();
-	const QStringList names = { "spktool", "spktool.exe" };
-	for (const QString& n : names) { const QFileInfo f(app + "/tools/" + n); if (f.isFile()) return f.absoluteFilePath(); }
-	for (const QString& n : names) { const QFileInfo f(app + "/tools/spktool/" + n); if (f.isFile()) return f.absoluteFilePath(); }
-	return QString();
+	static const QList<CompileWarning> list = {
+		{ 0, "InvalidDataType", QObject::tr("an argument of another datatype than the command expects") },
+		{ 1, "InvalidReturnType", QObject::tr("the value a command returns does not fit where it is used") },
+		{ 2, "InvalidObjectDataType", QObject::tr("an object of a type the command does not take") },
+		{ 3, "InvalidArrayValue", QObject::tr("a value in an array that does not fit") },
+		{ 4, "InvalidConstantGroup", QObject::tr("a constant of another group than the argument expects") },
+		{ 5, "NullVariable", QObject::tr("a variable that can still be null where a value is needed") },
+		{ 6, "InvalidExpressionOperator", QObject::tr("an operator that is not for non-numeric values") },
+		{ 7, "RecursiveFunctionCall", QObject::tr("a function that calls itself") },
+		{ 8, "UnknownScript", QObject::tr("a called script that is not known") },
+		{ 9, "UnusedVariable", QObject::tr("a variable that is set but never used") },
+		{ 10, "DuplicateCase", QObject::tr("the same case value twice in a switch") },
+		{ 11, "TextConflict", QObject::tr("a text id used with different texts") },
+		{ 12, "TextNotConstant", QObject::tr("a text page or id that is not a constant") },
+		{ 13, "DataHintConflict", QObject::tr("data type hints that contradict each other") },
+		{ 14, "UnknownWare", QObject::tr("a _WARE_<id> ware that is not in the data file") },
+	};
+	return list;
 }
 
-QString MainWindow::spkToolPath() const
+void MainWindow::storeWarnings()
 {
-	if (_spkManual->isChecked()) { const QString p = _spkPath->text().trimmed(); return QFileInfo(p).isFile() ? p : QString(); }
-	return builtinSpkTool();
+	QStringList err, ign;
+	for (int r = 0; r < compileWarnings().size(); ++r)
+	{
+		const QString n = compileWarnings()[r].name;
+		const int mode = static_cast<QComboBox*>(_warnTable->cellWidget(r, 1))->currentIndex();
+		if (mode == 1) err << n;
+		else if (mode == 2) ign << n;
+	}
+	_project.errorWarnings = err;
+	_project.ignoreWarnings = ign;
 }
+
+QWidget* MainWindow::scrollPage(QWidget* page)
+{
+	// a settings page taller or wider than the window scrolls instead of squeezing its controls
+	auto* sa = new QScrollArea;
+	sa->setWidgetResizable(true);
+	sa->setFrameShape(QFrame::NoFrame);
+	sa->setHorizontalScrollBarPolicy(Qt::ScrollBarAsNeeded);
+	sa->setWidget(page);
+	return sa;
+}
+
+QString MainWindow::builtinSpkTool() const { return appsettings::builtinSpkTool(); }
+QString MainWindow::spkToolPath() const { return appsettings::spkToolPath(); }
 
 void MainWindow::updateSpkControls()
 {
-	const QString b = builtinSpkTool();
-	_spkBuiltinInfo->setText(b.isEmpty() ? tr("not found (looked in %1)").arg(QDir::toNativeSeparators(QCoreApplication::applicationDirPath() + "/tools/spktool")) : QDir::toNativeSeparators(b));
-	_spkPath->setEnabled(_spkManual->isChecked());
-	_spkBrowse->setEnabled(_spkManual->isChecked());
+	const appsettings::SpkTool t = appsettings::spkTool();
+	const QString p = appsettings::spkToolPath();
+	if (!p.isEmpty())
+		_spkBuiltinInfo->setText(QDir::toNativeSeparators(p) + (t.manual ? tr("  (manual)") : tr("  (built-in)")));
+	else if (t.manual)
+		_spkBuiltinInfo->setText(tr("not found: %1").arg(QDir::toNativeSeparators(t.path)));
+	else
+		_spkBuiltinInfo->setText(tr("not found (looked in %1)").arg(QDir::toNativeSeparators(QCoreApplication::applicationDirPath() + "/tools/spktool")));
+}
+
+void MainWindow::showSettings(const QString& page)
+{
+	if (appsettings::run(this, page)) updateSpkControls();
 }
 
 void MainWindow::runSpkTool(const QString& sps)
@@ -1056,12 +1203,12 @@ void MainWindow::runSpkTool(const QString& sps)
 	const QString tool = spkToolPath();
 	if (tool.isEmpty())
 	{
-		_compLog->appendPlainText(_spkManual->isChecked() ? tr("spktool: the selected file does not exist - set it on the Package tab") : tr("spktool: the built-in tool was not found in the tools folder - set it on the Package tab"));
+		_compLog->appendPlainText(appsettings::spkTool().manual ? tr("spktool: the selected file does not exist - set it in Tools > Settings") : tr("spktool: the built-in tool was not found in the tools folder - set it in Tools > Settings"));
 		setCompileStatus(tr("Packager script created, but spktool was not found"), "#a15c00");
 		_compDock->show();
 		return;
 	}
-	QString args = _spkArgs->text();
+	QString args = appsettings::spkTool().args;
 	args.replace("{sps}", QDir::toNativeSeparators(sps)).replace("{dir}", QDir::toNativeSeparators(QFileInfo(sps).absolutePath()));
 	auto* proc = new QProcess(this);
 	proc->setProcessChannelMode(QProcess::MergedChannels);
@@ -1336,7 +1483,7 @@ void MainWindow::makeAppend()
 	auto fail = [this](const QString& msg) { _compLog->appendPlainText(msg); setCompileStatus(msg, "#b3261e"); _compDock->show(); };
 	if (spk.isEmpty() || !QFileInfo(spk).isFile()) { fail(tr("The SPK to append to does not exist - select it on the Package tab")); return; }
 	const QString tool = spkToolPath();
-	if (tool.isEmpty()) { fail(tr("spktool was not found - set it on the Package tab")); return; }
+	if (tool.isEmpty()) { fail(tr("spktool was not found - set it in Tools > Settings")); return; }
 	const packager::Result r = packager::createAppend(_project, spk);
 	if (!r.ok) { fail(r.error); return; }
 	for (const QString& w : r.warnings) _compLog->appendPlainText(tr("Warning: %1").arg(w));
@@ -1452,6 +1599,15 @@ void MainWindow::ensureData(std::function<void(bool)> cont)
 	_build->startBuildNoPrompt();
 }
 
+void MainWindow::cancelCompile()
+{
+	if (!_compiling || !_compCancel || _compCancel->load()) return;
+	_compCancel->store(true);
+	_btnCompCancel->setEnabled(false);
+	_actCancelCompile->setEnabled(false);
+	setCompileStatus(tr("Cancelling - waiting for the current script to finish..."), "#a15c00");
+}
+
 void MainWindow::compileProject(const QStringList& filesIn)
 {
 	if (!_hasProject || _compiling) return;
@@ -1525,6 +1681,11 @@ void MainWindow::compileProject(const QStringList& filesIn)
 			}
 	}
 
+	_compCancel = std::make_shared<std::atomic<bool>>(false);
+	req.cancel = _compCancel;
+	for (const QString& w : _project.errorWarnings) req.errorWarnings.push_back(w.toStdWString());
+	for (const QString& w : _project.ignoreWarnings) req.ignoreWarnings.push_back(w.toStdWString());
+
 	// automatic version numbers: raise #VERSION of the scripts that changed since their last successful compile
 	struct AutoVer { QString crc; QByteArray original; bool bumped = false; };
 	QMap<QString, AutoVer> autoVer;
@@ -1561,7 +1722,24 @@ void MainWindow::compileProject(const QStringList& filesIn)
 	}
 
 	_compiling = true;
-	for (QAction* a : { _actCompile }) a->setEnabled(false);
+	_actCompile->setEnabled(false);
+	_actCancelCompile->setEnabled(true);
+	_btnCompCancel->setEnabled(true);
+	_btnCompCancel->setVisible(true);
+	if (filesIn.isEmpty())
+	{
+		_compProblems->setRowCount(0);
+		_compTabs->setTabText(1, tr("Errors && warnings"));
+		_filtErrors->setText(tr("Errors (0)")); _filtWarnings->setText(tr("Warnings (0)"));
+	}
+	else
+	{
+		// compiling only some scripts: drop just their old messages, the others stay
+		const QSet<QString> redo(files.begin(), files.end());
+		for (int r = _compProblems->rowCount() - 1; r >= 0; --r)
+			if (redo.contains(_compProblems->item(r, 0)->data(Qt::UserRole + 3).toString())) _compProblems->removeRow(r);
+		addProblemRows(QString(), QList<Diag>());   // only refreshes the counts
+	}
 	_compLog->clear();
 	_compLog->appendPlainText(tr("Compiling %n script(s) into %1", "", files.size()).arg(QDir::toNativeSeparators(outDir)));
 	for (const QString& l : autoVerLog) _compLog->appendPlainText(l);
@@ -1570,9 +1748,10 @@ void MainWindow::compileProject(const QStringList& filesIn)
 	_compProgress->setFormat("%v / %m");
 	_compProgress->setVisible(true);
 	setCompileStatus(tr("Compiling..."), "#1d4ed8");
+	auto doneSet = QSharedPointer<QSet<QString>>::create();
 	QPointer<MainWindow> self(this);
 	const QStringList compiledPaths = files;
-	QThread* th = QThread::create([self, req, compiledPaths, autoVer, verCrcs, verState]() {
+	QThread* th = QThread::create([self, req, compiledPaths, autoVer, verCrcs, verState, doneSet]() {
 		auto post = [self](std::function<void(MainWindow*)> fn) {
 			QMetaObject::invokeMethod(self.data(), [self, fn] { if (self) fn(self.data()); }, Qt::QueuedConnection);
 		};
@@ -1587,10 +1766,11 @@ void MainWindow::compileProject(const QStringList& filesIn)
 				if (done) warns += res.warnings;
 				const AutoVer ai = autoVer.value(path);
 				const bool tracked = autoVer.contains(path);
-				post([i, path, name, done, res, ai, tracked, verCrcs](MainWindow* w) {
+				post([i, path, name, done, res, ai, tracked, verCrcs, doneSet](MainWindow* w) {
 					w->_compProgress->setValue(done ? i + 1 : i);
 					w->setCompileStatus(w->tr("Compiling %1 ...").arg(name), "#1d4ed8");
 					if (!done) return;
+					doneSet->insert(path);
 					FileResult fr;
 					fr.ok = res.ok; fr.errors = res.errors; fr.warnings = res.warnings; fr.when = QDateTime::currentDateTime();
 					for (const auto& m : res.messages)
@@ -1601,6 +1781,7 @@ void MainWindow::compileProject(const QStringList& filesIn)
 						fr.messages.append(d);
 					}
 					w->_results.insert(path, fr);
+					w->addProblemRows(path, fr.messages);
 					if (tracked)
 					{
 						if (res.ok) verCrcs->insert(w->_project.rel(path), ai.crc);
@@ -1628,18 +1809,31 @@ void MainWindow::compileProject(const QStringList& filesIn)
 					if (QTreeWidgetItem* it = w->_itemByPath.value(path)) w->styleScriptItem(it);
 				});
 			});
-		post([failed, total, ok, warns, compiledPaths, verCrcs, verState](MainWindow* w) {
+		post([failed, total, ok, warns, compiledPaths, verCrcs, verState, autoVer, doneSet](MainWindow* w) {
+			const bool cancelled = w->_compCancel && w->_compCancel->load();
+			// scripts that were never compiled (cancelled): put back the version that was raised for them
+			for (auto it = autoVer.constBegin(); it != autoVer.constEnd(); ++it)
+				if (it.value().bumped && !doneSet->contains(it.key()))
+				{
+					QFile wf(it.key());
+					if (wf.open(QIODevice::WriteOnly | QIODevice::Truncate)) wf.write(it.value().original);
+				}
 			if (!verCrcs->isEmpty() && failed >= 0) autoversion::saveState(verState, *verCrcs);
 			w->_compiling = false;
 			w->_actCompile->setEnabled(true);
 			w->_compProgress->setVisible(false);
+			w->_btnCompCancel->setVisible(false);
+			w->_actCancelCompile->setEnabled(false);
 			w->updateFolderSummaries();
 			if (failed >= 0) w->writeVsCodeDiagnostics(compiledPaths);
-			if (failed < 0) { w->setCompileStatus(w->tr("Compile failed - could not load the data file."), "#b3261e"); w->_compDock->show(); }
+			if (w->_compProblems->rowCount() > 0) { w->_compTabs->setCurrentIndex(1); w->_compDock->show(); }
+			else w->_compTabs->setCurrentIndex(0);
+			if (cancelled && failed >= 0) { w->setCompileStatus(w->tr("Compile cancelled - %1 of %2 script(s) compiled, %3 failed").arg(doneSet->size()).arg(total).arg(failed), "#a15c00"); w->_compDock->show(); }
+			else if (failed < 0) { w->setCompileStatus(w->tr("Compile failed - could not load the data file."), "#b3261e"); w->_compDock->show(); }
 			else if (failed > 0) { w->setCompileStatus(w->tr("Compiled %1 of %2 script(s), %3 failed").arg(ok).arg(total).arg(failed), "#b3261e"); w->_compDock->show(); }
 			else if (warns > 0) w->setCompileStatus(w->tr("Compiled %1 script(s) with %2 warning(s) - %3").arg(total).arg(warns).arg(QTime::currentTime().toString("HH:mm:ss")), "#a15c00");
 			else w->setCompileStatus(w->tr("Compiled %1 script(s) OK - %2").arg(total).arg(QTime::currentTime().toString("HH:mm:ss")), "#15803d");
-			emit w->compileFinished(failed == 0);
+			emit w->compileFinished(failed == 0 && !cancelled);
 		});
 	});
 	connect(th, &QThread::finished, th, &QObject::deleteLater);
@@ -1667,6 +1861,8 @@ void MainWindow::buildMenus()
 	QMenu* project = menuBar()->addMenu(tr("&Project"));
 	_actCompile = project->addAction(tr("&Compile"), QKeySequence(Qt::Key_F7), this, [this] { compileProject(); });
 	_actCompile->setToolTip(tr("Compile every script of the project (F7)"));
+	_actCancelCompile = project->addAction(tr("Cancel Compi&le"), QKeySequence(Qt::SHIFT | Qt::Key_F7), this, &MainWindow::cancelCompile);
+	_actCancelCompile->setEnabled(false);
 	QAction* newScript = project->addAction(tr("New &Script..."), QKeySequence(Qt::CTRL | Qt::SHIFT | Qt::Key_N), this, &MainWindow::newScript);
 	_projectActions << newScript;
 
@@ -1707,6 +1903,8 @@ void MainWindow::buildMenus()
 	tools->addSeparator();
 	tools->addAction(tr("Open build profile (.xsbuild)..."), this, &MainWindow::openBuildProfile);
 	tools->addAction(tr("Save build profile as..."), this, &MainWindow::saveBuildProfile);
+	tools->addSeparator();
+	tools->addAction(tr("&Settings..."), QKeySequence(Qt::CTRL | Qt::Key_Comma), this, [this] { showSettings(QString()); })->setToolTip(tr("Application settings (the same for every project)"));
 	QMenu* help = menuBar()->addMenu(tr("&Help"));
 	help->addAction(tr("&About XScript Studio"), this, &MainWindow::about);
 
@@ -1866,6 +2064,12 @@ void MainWindow::closeProject()
 	_dirty = false;
 	_project = Project();
 	_results.clear();
+	_compLog->clear();
+	_compProblems->setRowCount(0);
+	_filtErrors->setText(tr("Errors (0)")); _filtWarnings->setText(tr("Warnings (0)"));
+	_compTabs->setTabText(1, tr("Errors && warnings"));
+	_compTabs->setCurrentIndex(0);
+	_compDock->hide();
 	QSettings().remove("project/last");   // the next start does not reopen it
 	for (QAction* a : _projectActions) a->setEnabled(false);
 	_stack->setCurrentIndex(0);
@@ -2137,6 +2341,12 @@ void MainWindow::applyProject()
 	_desc->setPlainText(_project.description);
 	_projFile->setText(QDir::toNativeSeparators(_project.file));
 	_results.clear();
+	_compLog->clear();
+	_compProblems->setRowCount(0);
+	_filtErrors->setText(tr("Errors (0)")); _filtWarnings->setText(tr("Warnings (0)"));
+	_compTabs->setTabText(1, tr("Errors && warnings"));
+	_compTabs->setCurrentIndex(0);
+	_compDock->hide();
 	_autoBuild->setChecked(_project.autoBuildData);
 	_patchFile->setText(_project.patchFile); _patchedXml->setText(_project.patchedXml); _patchStatus->clear();
 	_modeBuild->setChecked(_project.dataMode == Project::BuildFromXml);
@@ -2177,6 +2387,13 @@ void MainWindow::applyProject()
 	fillList(_libFiles, _project.libraryFiles);
 	fillList(_includes, _project.includeFiles);
 	fillList(_includeDirs, _project.includeDirs);
+	for (int r = 0; r < compileWarnings().size(); ++r)
+	{
+		const QString n = compileWarnings()[r].name;
+		// (a warning in both lists is ignored, as the compiler does)
+		const int mode = _project.ignoreWarnings.contains(n, Qt::CaseInsensitive) ? 2 : _project.errorWarnings.contains(n, Qt::CaseInsensitive) ? 1 : 0;
+		static_cast<QComboBox*>(_warnTable->cellWidget(r, 1))->setCurrentIndex(mode);
+	}
 	_loading = false;
 
 	pushBuildToPage();
@@ -2449,6 +2666,24 @@ bool MainWindow::writeVsCodeSettings(QString* error)
 	if (_project.textExport && !_project.textFilePath().isEmpty()) o["xscript.compiler.textFile"] = QDir::toNativeSeparators(_project.textFilePath());
 	o["xscript.compiler.defines"] = defs;
 	o["xscript.compiler.includes"] = incs;
+	{
+		// the include folders (then the library folders, as when Studio compiles), and the warning flags
+		QJsonArray dirs, errs, igns;
+		QStringList seen;
+		for (const QStringList* l : { &_project.includeDirs, &_project.libraryDirs })
+			for (const QString& d : *l)
+			{
+				const QString a = QDir::cleanPath(_project.abs(d));
+				if (!QDir(a).exists() || seen.contains(a, Qt::CaseInsensitive)) continue;
+				seen << a;
+				dirs.append(QDir::toNativeSeparators(a));
+			}
+		for (const QString& w : _project.errorWarnings) errs.append(w);
+		for (const QString& w : _project.ignoreWarnings) igns.append(w);
+		o["xscript.compiler.includeDirs"] = dirs;
+		o["xscript.compiler.errorWarnings"] = errs;
+		o["xscript.compiler.ignoreWarnings"] = igns;
+	}
 	// the compiler: only filled in when it is not set yet and a command-line compiler sits next to Studio
 	if (o.value("xscript.compiler.exePath").toString().isEmpty())
 	{
@@ -2588,12 +2823,12 @@ void MainWindow::writeVsCodeDiagnostics(const QStringList& compiled)
 	f.commit();
 }
 
-bool MainWindow::editInVsCode(const QStringList& files)
+bool MainWindow::editInVsCode(const QStringList& files, const QString& gotoFile, int line, int column)
 {
 	if (!_hasProject) return false;
 	if (!_autoBuilding && (_build->isBuilding() || (_project.autoBuildData && _project.dataStale())))
 	{
-		ensureData([this, files](bool ok) { if (ok) editInVsCode(files); });
+		ensureData([this, files, gotoFile, line, column](bool ok) { if (ok) editInVsCode(files, gotoFile, line, column); });
 		return true;
 	}
 	QString exe = findVsCode();
@@ -2615,13 +2850,15 @@ bool MainWindow::editInVsCode(const QStringList& files)
 	QStringList args;
 	args << _project.folder();
 	for (const QString& f : files) args << f;
+	if (!gotoFile.isEmpty())
+		args << QStringLiteral("--goto") << (line > 0 ? QStringLiteral("%1:%2:%3").arg(QDir::toNativeSeparators(gotoFile)).arg(line).arg(qMax(column, 1)) : QDir::toNativeSeparators(gotoFile));
 	if (!QProcess::startDetached(exe, args, _project.folder()))
 	{
 		QMessageBox::warning(this, tr("Visual Studio Code"), tr("Could not start %1").arg(QDir::toNativeSeparators(exe)));
 		QSettings().remove("editor/vscodePath");
 		return false;
 	}
-	statusBar()->showMessage(files.isEmpty() ? tr("Opened the project in Visual Studio Code") : tr("Opened %n file(s) in Visual Studio Code", "", files.size()), 6000);
+	statusBar()->showMessage(files.isEmpty() && gotoFile.isEmpty() ? tr("Opened the project in Visual Studio Code") : tr("Opened %n file(s) in Visual Studio Code", "", files.size() + (gotoFile.isEmpty() ? 0 : 1)), 6000);
 	return true;
 }
 

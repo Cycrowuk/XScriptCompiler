@@ -876,7 +876,17 @@ bool ScriptRead::_readCommand(rapidxml::xml_node<wchar_t>* node)
 					bool isBoolParDef = (pd == ParDef::Boolean || pd == ParDef::VarBoolean
 						|| static_cast<int>(pd) == 63 || static_cast<int>(pd) == 64);
 					if (isBoolParDef)
-						currentFunction->arguments[a] = (XScript::Utils::toInt(value) != 0) ? L"TRUE" : L"FALSE";
+					{
+						// [TRUE] / [FALSE] are stored as constants (10 / 9), a plain number is 0 / non zero
+						bool isConstant = static_cast<DataTypes>(argType) == DataTypes::Constant;
+						const int bv = XScript::Utils::toInt(value);
+						std::wstring code = isConstant ? _pData->getConstantCode(bv) : std::wstring();
+						if (isConstant && code != L"TRUE" && code != L"FALSE")
+							code = (bv == 10) ? L"TRUE" : (bv == 9 ? L"FALSE" : L"");
+						if (code.empty())
+							code = (bv != 0) ? L"TRUE" : L"FALSE";
+						currentFunction->arguments[a] = code;
+					}
 					else
 						currentFunction->arguments[a] = _parseArgument(static_cast<DataTypes>(argType), value);
 				}

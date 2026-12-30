@@ -3836,6 +3836,7 @@
 			<Arguments>
 				<RefObject>
 					<RefObjectType>DATATYPE_OBJECT</RefObjectType>
+					<RefObjectType>DATATYPE_OBJCLASS</RefObjectType>
 				</RefObject>
 				<ReturnValue type="if">
 					<ReturnValue>DATATYPE_INT</ReturnValue>
@@ -3844,9 +3845,10 @@
 			</Arguments>
 		</Function>
 		<Function id="706" name="exists" description="Object exists" categories="700">
-			<Arguments>
+			<Arguments truetypes="DATATYPE_OBJECT">
 				<RefObject>
 					<RefObjectType>DATATYPE_OBJECT</RefObjectType>
+					<RefObjectType>DATATYPE_NULL</RefObjectType>
 				</RefObject>
 				<ReturnValue type="if">
 					<ReturnValue>DATATYPE_INT</ReturnValue>
@@ -5269,6 +5271,7 @@
 					<RefObjectType>DATATYPE_SHIP</RefObjectType>
 					<RefObjectType>DATATYPE_STATION</RefObjectType>
 					<RefObjectType>DATATYPE_OBJECT</RefObjectType>
+					<RefObjectType>DATATYPE_SECTOR</RefObjectType>
 				</RefObject>
 				<ReturnValue type="return">
 					<ReturnValue>DATATYPE_STRING</ReturnValue>
@@ -5628,6 +5631,7 @@
 					<RefObjectType>DATATYPE_OBJECT</RefObjectType>
 					<RefObjectType>DATATYPE_SHIP</RefObjectType>
 					<RefObjectType>DATATYPE_STATION</RefObjectType>
+					<RefObjectType>DATATYPE_RACE</RefObjectType>
 				</RefObject>
 				<Argument pardef="VARBOOLEAN" description="True to mark as known, false to mark as unknown"/>
 			</Arguments>
@@ -7213,11 +7217,13 @@
 			</Arguments>
 			<Example>$enemy = $ship->findNearestEnemy(null)</Example>
 		</Function>
-		<Function id="1329" name="getUserInput" description="Prompts the player for text input via an on-screen dialog with the specified input type and prompt text. Returns the entered value." categories="905">
+		<Function id="1329" name="getUserInput" namespace="input" namespaceAlias="get" description="Prompts the player for text input via an on-screen dialog with the specified input type and prompt text. Returns the entered value." categories="905">
 			<Arguments>
 				<RefObject>
 					<RefObjectType>DATATYPE_SHIP</RefObjectType>
 					<RefObjectType>DATATYPE_STATION</RefObjectType>
+					<RefObjectType>DATATYPE_NULL</RefObjectType>
+					<RefObjectType>DATATYPE_SECTOR</RefObjectType>
 				</RefObject>
 				<ReturnValue type="if">
 				</ReturnValue>
@@ -7680,7 +7686,7 @@
 			</Arguments>
 			<Example>$ship->setMissileResupply(WARE.Wasp, 10)</Example>
 		</Function>
-		<Function id="1375" name="sortArray" description="Sorts an array in ascending order and returns the sorted array." categories="103">
+		<Function id="1375" name="sortArray" namespace="array" namespaceAlias="sort" description="Sorts an array in ascending order and returns the sorted array." categories="103">
 			<Arguments>
 				<ReturnValue type="return">
 					<ReturnValue>DATATYPE_ARRAY</ReturnValue>
@@ -7731,7 +7737,7 @@
 			</Arguments>
 			<Example>$ship->setAmmoResupply(WARE.MassDriverAmmo, 200)</Example>
 		</Function>
-		<Function id="1380" name="wingSetCommandUpgrade" description="Sets the command upgrade ware for a wing command slot." categories="190,501">
+		<Function id="1380" name="wingSetCommandUpgrade" namespace="wing" namespaceAlias="setCommandUpgrade" description="Sets the command upgrade ware for a wing command slot." categories="190,501">
 			<Arguments>
 				<Argument pardef="65" description="Wing command slot"/>
 				<Argument pardef="WARE" description="Upgrade ware to assign"/>
@@ -7758,7 +7764,7 @@
 		<Function id="1383" name="wingSetCommand" description="Sets the active command slot for a ship in a wing." categories="501">
 			<Arguments>
 				<RefObject>
-					<RefObjectType>DATATYPE_SHIP</RefObjectType>
+					<RefObjectType>DATATYPE_WING</RefObjectType>
 				</RefObject>
 				<Argument pardef="65" description="Wing command slot to activate"/>
 			</Arguments>
@@ -7767,7 +7773,7 @@
 		<Function id="1384" name="wingSetCommandParameters" description="Sets the parameters for a ship's wing command, with up to 4 value arguments." categories="501">
 			<Arguments allownull="true">
 				<RefObject>
-					<RefObjectType>DATATYPE_SHIP</RefObjectType>
+					<RefObjectType>DATATYPE_WING</RefObjectType>
 				</RefObject>
 				<Argument pardef="65" description="Wing command slot"/>
 				<Argument pardef="VALUE" description="Parameter 1"/>
@@ -7791,7 +7797,7 @@
 		<Function id="1386" name="wingGetFormation" description="Gets the formation type currently set for this wing." categories="501">
 			<Arguments>
 				<RefObject>
-					<RefObjectType>DATATYPE_SHIP</RefObjectType>
+					<RefObjectType>DATATYPE_WING</RefObjectType>
 				</RefObject>
 				<ReturnValue type="if">
 					<ReturnValue>DATATYPE_INT</ReturnValue>
@@ -8105,17 +8111,17 @@
 				<ReturnValue type="return">
 					<ReturnValue>DATATYPE_ARRAY</ReturnValue>
 				</ReturnValue>
-				<Argument pardef="11" description="Heading text"/>
+				<Argument pardef="VARMENUSTRING" description="Heading text"/>
 			</Arguments>
 			<Example>$heading = menuCreateHeading("My Section")</Example>
 		</Function>
-		<Function id="1417" name="arraySortPaired" description="Sorts two paired arrays together, ordering them based on the values in the first array." categories="103">
+		<Function id="1417" name="arraySortPaired" namespace="array" namespaceAlias="sort" description="Sorts two paired arrays together, ordering them based on the values in the first array." categories="103">
 			<Arguments>
 				<ReturnValue type="return">
-					<ReturnValue>DATATYPE_OBJECT</ReturnValue>
+					<ReturnValue>DATATYPE_ARRAY</ReturnValue>
 				</ReturnValue>
-				<Argument pardef="VALUE" description="Primary array to sort by"/>
-				<Argument pardef="VALUE" description="Secondary array to reorder in the same order as the primary"/>
+				<Argument pardef="ARRAY" description="Primary array to sort by"/>
+				<Argument pardef="ARRAY" description="Secondary array to reorder in the same order as the primary"/>
 			</Arguments>
 			<Example>arraySortPaired($keys, $values)</Example>
 		</Function>
@@ -8187,6 +8193,7 @@
 				<RefObject>
 					<RefObjectType>DATATYPE_SHIP</RefObjectType>
 					<RefObjectType>DATATYPE_STATION</RefObjectType>
+					<RefObjectType>DATATYPE_NULL</RefObjectType>
 				</RefObject>
 				<ReturnValue type="start">
 				</ReturnValue>
@@ -8904,11 +8911,13 @@
 			</Arguments>
 			<Example>$ship->stopIncomingMarines()</Example>
 		</Function>
-		<Function id="1496" name="getAudioObjectName" description="Gets the audio name identifiers for this object, used by the voice/audio system." categories="200">
+		<Function id="1496" name="getAudioObjectName" namespace="audio" namespaceAlias="objName" description="Gets the audio name identifiers for this object, used by the voice/audio system." categories="200">
 			<Arguments>
 				<RefObject>
 					<RefObjectType>DATATYPE_SHIP</RefObjectType>
 					<RefObjectType>DATATYPE_STATION</RefObjectType>
+					<RefObjectType>DATATYPE_SECTOR</RefObjectType>
+					<RefObjectType>DATATYPE_WING</RefObjectType>
 				</RefObject>
 				<ReturnValue type="if">
 					<ReturnValue>DATATYPE_ARRAY</ReturnValue>
@@ -9198,8 +9207,8 @@
 				<ReturnValue type="return">
 					<ReturnValue>DATATYPE_ARRAY</ReturnValue>
 				</ReturnValue>
-				<Argument pardef="11" description="Left label text"/>
-				<Argument pardef="11" description="Right-aligned value text"/>
+				<Argument pardef="VALUE" description="Left label text"/>
+				<Argument pardef="VALUE" description="Right-aligned value text"/>
 			</Arguments>
 			<Example>$entry = menuCreateRightText("Speed:", "200 m/s")</Example>
 		</Function>
@@ -9262,7 +9271,6 @@
 					<RefObjectType>DATATYPE_STATION</RefObjectType>
 				</RefObject>
 				<ReturnValue type="if">
-					<ReturnValue>DATATYPE_SECTOR</ReturnValue>
 				</ReturnValue>
 				<Argument pardef="62" description="Input type"/>
 				<Argument pardef="11" description="Prompt text"/>
@@ -9442,12 +9450,12 @@
 		<Function id="1549" name="menuAddTradeBar" namespace="menu" namespaceAlias="addTradeBar" description="Adds a trade bar widget to a custom menu array, showing buy/sell price bars for a ware." categories="904">
 			<Arguments>
 				<Argument pardef="ARRAY" description="Menu array to add to"/>
-				<Argument pardef="11" description="Label text"/>
+				<Argument pardef="VARMENUSTRING" description="Label text"/>
 				<Argument pardef="NUMBER" description="Current value"/>
 				<Argument pardef="NUMBER" description="Minimum value"/>
 				<Argument pardef="NUMBER" description="Maximum value"/>
-				<Argument pardef="11" description="Left label"/>
-				<Argument pardef="11" description="Right label"/>
+				<Argument pardef="VARMENUSTRING" description="Left label"/>
+				<Argument pardef="VARMENUSTRING" description="Right label"/>
 				<Argument pardef="11" description="Value key identifier"/>
 			</Arguments>
 			<Example>menuAddTradeBar($menuArray, "Price", 100, 0, 200, "Min", "Max", "priceKey")</Example>
@@ -9455,9 +9463,9 @@
 		<Function id="1550" name="menuStartGrouping" namespace="menu" namespaceAlias="startGrouping" description="Begins a collapsible group in a custom menu, with a label and optional expanded state." categories="904">
 			<Arguments>
 				<Argument pardef="ARRAY" description="Menu array to add to"/>
-				<Argument pardef="11" description="Group label text"/>
+				<Argument pardef="VALUE" description="Group label text"/>
 				<Argument pardef="VARBOOLEAN" description="True to start expanded, false to start collapsed"/>
-				<Argument pardef="11" description="Group identifier key"/>
+				<Argument pardef="VALUE" description="Group identifier key"/>
 				<Argument pardef="NUMBER" description="Grouping flags"/>
 			</Arguments>
 			<Example>menuStartGrouping($menuArray, "Advanced", true, "advanced", 0)</Example>
@@ -9498,10 +9506,10 @@
 			</Arguments>
 			<Example>$cmd = menuCmdCloseAll()</Example>
 		</Function>
-		<Function id="1556" name="menuAddNonSelectableLine" namespace="menu" namespaceAlias="addNonSelectableLine" description="Adds a non-selectable text line to a custom menu array." categories="904">
+		<Function id="1556" name="menuAddNonSelectableLine" namespace="menu" namespaceAlias="addLine" description="Adds a non-selectable text line to a custom menu array." categories="904">
 			<Arguments>
 				<Argument pardef="ARRAY" description="Menu array to add to"/>
-				<Argument pardef="11" description="Text to display"/>
+				<Argument pardef="VARMENUSTRING" description="Text to display"/>
 			</Arguments>
 			<Example>menuAddNonSelectableLine($menuArray, "-- Separator --")</Example>
 		</Function>
@@ -9716,6 +9724,8 @@
 				<RefObject>
 					<RefObjectType>DATATYPE_SHIP</RefObjectType>
 					<RefObjectType>DATATYPE_STATION</RefObjectType>
+					<RefObjectType>DATATYPE_OBJECT</RefObjectType>
+					<RefObjectType>DATATYPE_SECTOR</RefObjectType>
 				</RefObject>
 				<ReturnValue type="if">
 					<ReturnValue>DATATYPE_INT</ReturnValue>
@@ -10414,15 +10424,15 @@
 			</Arguments>
 			<Example>$input = createUserInputSector("Sector:", 0, null, "", $sector, null, null, 0, null)</Example>
 		</Function>
-		<Function id="1649" name="createCustomMenuInput" description="Creates a user input configuration array for a custom option menu selection." categories="905">
+		<Function id="1649" name="createCustomMenuInput" namespace="input" namespaceAlias="customMenu" description="Creates a user input configuration array for a custom option menu selection." categories="905">
 			<Arguments>
 				<ReturnValue type="return">
 					<ReturnValue>DATATYPE_ARRAY</ReturnValue>
 				</ReturnValue>
 				<Argument pardef="11" description="Label text"/>
 				<Argument pardef="ARRAY" description="Options array"/>
-				<Argument pardef="11" description="Title text"/>
-				<Argument pardef="11" description="Message text"/>
+				<Argument pardef="11|VALUE" description="Title text"/>
+				<Argument pardef="11|VALUE" description="Message text"/>
 				<Argument pardef="NUMBER" description="Flags"/>
 			</Arguments>
 			<Example>$input = createCustomMenuInput("Choose:", $options, "Title", "Select an option", 0)</Example>
@@ -10543,8 +10553,8 @@
 				</ReturnValue>
 				<Argument pardef="11" description="Label text"/>
 				<Argument pardef="ARRAY" description="Options array"/>
-				<Argument pardef="11" description="Title text"/>
-				<Argument pardef="11" description="Message text"/>
+				<Argument pardef="VALUE" description="Title text"/>
+				<Argument pardef="VALUE" description="Description text"/>
 				<Argument pardef="NUMBER" description="Flags"/>
 				<Argument pardef="NUMBER" description="Refresh interval in ms"/>
 			</Arguments>
@@ -10953,6 +10963,9 @@
 				<RefObject>
 					<RefObjectType>DATATYPE_SHIP</RefObjectType>
 					<RefObjectType>DATATYPE_STATION</RefObjectType>
+					<RefObjectType>DATATYPE_SECTOR</RefObjectType>
+					<RefObjectType>DATATYPE_OBJECT</RefObjectType>
+					<RefObjectType>DATATYPE_NULL</RefObjectType>
 				</RefObject>
 				<ReturnValue type="start">
 				</ReturnValue>
@@ -12051,7 +12064,7 @@
 				<ReturnValue type="return">
 					<ReturnValue>DATATYPE_ARRAY</ReturnValue>
 				</ReturnValue>
-				<Argument pardef="11" description="Answer display text"/>
+				<Argument pardef="VALUE" description="Answer display text"/>
 				<Argument pardef="11" description="Answer value/identifier"/>
 			</Arguments>
 			<Example>$answer = commAnswer("Yes", "yes")</Example>
@@ -12567,6 +12580,7 @@
 				<RefObject>
 					<RefObjectType>DATATYPE_SHIP</RefObjectType>
 					<RefObjectType>DATATYPE_STATION</RefObjectType>
+					<RefObjectType>DATATYPE_SECTOR</RefObjectType>
 				</RefObject>
 				<ReturnValue type="if">
 					<ReturnValue>DATATYPE_INT</ReturnValue>
@@ -12767,10 +12781,11 @@
 			</Arguments>
 			<Example>$carrier->carrierSetIdling(true)</Example>
 		</Function>
-		<Function id="1873" name="stringToObject" description="Converts a serialised object string back into an object array reference." categories="104">
+		<Function id="1873" name="stringToObject" namespace="convert" namespaceAlias="toObj" description="Converts a serialised object string back into an object array reference." categories="104">
 			<Arguments>
 				<ReturnValue type="return">
 					<ReturnValue>DATATYPE_ARRAY</ReturnValue>
+					<ReturnValue>DATATYPE_OBJECT</ReturnValue>
 				</ReturnValue>
 				<Argument pardef="11" description="Serialised object string"/>
 			</Arguments>
@@ -13252,7 +13267,7 @@
 		<Function id="1919" name="menuItemNextInput" namespace="menu" namespaceAlias="itemNextInput" description="Adds a next-input navigation item to a custom menu array, allowing the user to tab to the next input field." categories="904">
 			<Arguments>
 				<Argument pardef="ARRAY" description="Menu array to add to"/>
-				<Argument pardef="11" description="Label text"/>
+				<Argument pardef="VARMENUSTRING" description="Label text"/>
 				<Argument pardef="11" description="Next input field key"/>
 				<Argument pardef="VALUE" description="Default value"/>
 			</Arguments>
@@ -13261,10 +13276,10 @@
 		<Function id="1920" name="menuAddValueSelectWidth" namespace="menu" namespaceAlias="addValueSelectWidth" description="Adds a value selection control with a specified column width to a custom menu array." categories="904">
 			<Arguments>
 				<Argument pardef="ARRAY" description="Menu array to add to"/>
-				<Argument pardef="11" description="Label text"/>
+				<Argument pardef="VARMENUSTRING" description="Label text"/>
 				<Argument pardef="ARRAY" description="Array of selectable values"/>
 				<Argument pardef="NUMBER" description="Currently selected index"/>
-				<Argument pardef="11" description="Value key identifier"/>
+				<Argument pardef="VARMENUSTRING" description="Value key identifier"/>
 				<Argument pardef="NUMBER" description="Column width"/>
 				<Argument pardef="VARBOOLEAN" description="True to wrap selection, false to clamp"/>
 			</Arguments>
@@ -13277,13 +13292,13 @@
 			</Arguments>
 			<Example>menuOptDefaultSelect($menuArray, "myKey")</Example>
 		</Function>
-		<Function id="1922" name="stringCaseInsensitiveMatch" description="Returns true if the two strings match, ignoring upper/lower case differences." categories="104">
+		<Function id="1922" name="stringCaseInsensitiveMatch" namespace="string" namespaceAlias="noCaseMatch" description="Returns true if the two strings match, ignoring upper/lower case differences." categories="104">
 			<Arguments>
 				<ReturnValue type="if">
 					<ReturnValue>DATATYPE_INT</ReturnValue>
 				</ReturnValue>
-				<Argument pardef="11" description="First string"/>
-				<Argument pardef="11" description="Second string to compare with"/>
+				<Argument pardef="VALUE" description="First string"/>
+				<Argument pardef="VALUE" description="Second string to compare with"/>
 			</Arguments>
 			<Example>if stringCaseInsensitiveMatch("Hello", "hello") { ... }</Example>
 		</Function>
@@ -13956,10 +13971,10 @@
 			</Arguments>
 			<Example>menuOptNoSelect($menuArray, true)</Example>
 		</Function>
-		<Function id="1991" name="menuOptGlobalHotkey" namespace="menu" namespaceAlias="optGlobalHotkey" description="Registers a global hotkey for a custom menu, triggering an action regardless of which item is selected." categories="904">
+		<Function id="1991" name="menuOptGlobalHotkey" namespace="menu" namespaceAlias="addGlobalHotkey" description="Registers a global hotkey for a custom menu, triggering an action regardless of which item is selected." categories="904">
 			<Arguments>
 				<Argument pardef="ARRAY" description="Menu array to configure"/>
-				<Argument pardef="11" description="Hotkey display text"/>
+				<Argument pardef="VARSTRING|NUMBER" description="Hotkey display text"/>
 				<Argument pardef="11" description="Hotkey action identifier"/>
 			</Arguments>
 			<Example>menuOptGlobalHotkey($menuArray, "F5", "refresh")</Example>
@@ -14551,14 +14566,14 @@
 		<Function id="2048" name="menuAddTradeBarExt" namespace="menu" namespaceAlias="addTradeBarExt" description="Adds an extended trade bar widget to a custom menu with additional secondary value and range parameters." categories="904">
 			<Arguments>
 				<Argument pardef="ARRAY" description="Menu array to add to"/>
-				<Argument pardef="11" description="Label text"/>
+				<Argument pardef="VARMENUSTRING" description="Label text"/>
 				<Argument pardef="NUMBER" description="Current value"/>
 				<Argument pardef="NUMBER" description="Minimum value"/>
 				<Argument pardef="NUMBER" description="Maximum value"/>
 				<Argument pardef="NUMBER" description="Secondary value"/>
 				<Argument pardef="NUMBER" description="Secondary maximum"/>
-				<Argument pardef="11" description="Left label"/>
-				<Argument pardef="11" description="Right label"/>
+				<Argument pardef="VARMENUSTRING" description="Left label"/>
+				<Argument pardef="VARMENUSTRING" description="Right label"/>
 				<Argument pardef="11" description="Value key identifier"/>
 			</Arguments>
 			<Example>menuAddTradeBarExt($menuArray, "Price", 100, 0, 200, 50, 200, "Min", "Max", "priceKey")</Example>
@@ -15321,7 +15336,7 @@
 		<Function id="2128" name="menuAddExtraSelect" namespace="menu" namespaceAlias="addExtraSelect" description="Adds an extra selectable option to a custom menu (shown outside the main scroll list)." categories="904">
 			<Arguments>
 				<Argument pardef="ARRAY" description="Menu array to add to"/>
-				<Argument pardef="11" description="Extra option display text"/>
+				<Argument pardef="VARMENUSTRING" description="Extra option display text"/>
 			</Arguments>
 			<Example>menuAddExtraSelect($menuArray, "Advanced Options")</Example>
 		</Function>
@@ -15660,19 +15675,19 @@
 			</Arguments>
 			<Example>$dist = $ship->getRouteDist($target)</Example>
 		</Function>
-		<Function id="2165" name="tableSortByKey" description="Sorts a table in-place by its keys in ascending order." categories="103">
+		<Function id="2165" name="tableSortByKey" namespace="table" namespaceAlias="sort" description="Sorts a table in-place by its keys in ascending order." categories="103">
 			<Arguments>
 				<ReturnValue type="return">
-					<ReturnValue>29</ReturnValue>
+					<ReturnValue>DATATYPE_ARRAY</ReturnValue>
 				</ReturnValue>
 				<Argument pardef="74" description="Table to sort"/>
 			</Arguments>
 			<Example>tableSortByKey($myTable)</Example>
 		</Function>
-		<Function id="2166" name="tableSortByValue" description="Sorts a table in-place by its values in ascending order." categories="103">
+		<Function id="2166" name="tableSortByValue" namespace="table" namespaceAlias="sortValue" description="Sorts a table in-place by its values in ascending order." categories="103">
 			<Arguments>
 				<ReturnValue type="return">
-					<ReturnValue>29</ReturnValue>
+					<ReturnValue>DATATYPE_ARRAY</ReturnValue>
 				</ReturnValue>
 				<Argument pardef="74" description="Table to sort"/>
 			</Arguments>
@@ -15829,25 +15844,25 @@
 			</Arguments>
 			<Example>$severity = raceGetThreatSeverity(RACE.Argon, $threatID)</Example>
 		</Function>
-		<Function id="2183" name="setCommandOverride0" description="Sets the first command override script name for the ship. Overrides the default command selection when the player right-clicks." categories="503">
+		<Function id="2183" name="setCommandOverride" description="Sets the first command override script name for the ship. Overrides the default command selection when the player right-clicks." categories="503">
 			<Arguments>
 				<RefObject>
 					<RefObjectType>DATATYPE_SHIP</RefObjectType>
 				</RefObject>
-				<Argument pardef="11" description="Script name for command override slot 0"/>
+				<Argument pardef="VALUE" description="Script name for command override slot 0"/>
 			</Arguments>
-			<Example>$ship->setCommandOverride0("my.command.script")</Example>
+			<Example>$ship->setCommandOverride("my.command.script")</Example>
 		</Function>
-		<Function id="2184" name="setCommandOverride1" description="Sets the second command override script name for the ship." categories="503">
+		<Function id="2184" name="setCommandOverrideExtra" description="Sets the second command override script name for the ship." categories="503">
 			<Arguments>
 				<RefObject>
 					<RefObjectType>DATATYPE_SHIP</RefObjectType>
 				</RefObject>
-				<Argument pardef="11" description="Script name for command override slot 1"/>
+				<Argument pardef="VALUE" description="Script name for command override slot 1"/>
 			</Arguments>
-			<Example>$ship->setCommandOverride1("my.command2.script")</Example>
+			<Example>$ship->setCommandOverrideExtra("my.command2.script")</Example>
 		</Function>
-		<Function id="2185" name="getCommandOverride0" description="Gets the first command override script name for the ship, if set." categories="503">
+		<Function id="2185" name="getCommandOverride" description="Gets the first command override script name for the ship, if set." categories="503">
 			<Arguments>
 				<RefObject>
 					<RefObjectType>DATATYPE_SHIP</RefObjectType>
@@ -15856,9 +15871,9 @@
 					<ReturnValue>DATATYPE_STRING</ReturnValue>
 				</ReturnValue>
 			</Arguments>
-			<Example>$script = $ship->getCommandOverride0()</Example>
+			<Example>$script = $ship->getCommandOverride()</Example>
 		</Function>
-		<Function id="2186" name="getCommandOverride1" description="Gets the second command override script name for the ship, if set." categories="503">
+		<Function id="2186" name="getCommandOverrideExtra" description="Gets the second command override script name for the ship, if set." categories="503">
 			<Arguments>
 				<RefObject>
 					<RefObjectType>DATATYPE_SHIP</RefObjectType>
@@ -15867,7 +15882,7 @@
 					<ReturnValue>DATATYPE_STRING</ReturnValue>
 				</ReturnValue>
 			</Arguments>
-			<Example>$script = $ship->getCommandOverride1()</Example>
+			<Example>$script = $ship->getCommandOverrideExtra()</Example>
 		</Function>
 		<Function id="2187" name="clearCommandOverride" description="Clears all command override scripts from the ship." categories="503">
 			<Arguments>
@@ -18569,11 +18584,11 @@
 			</Arguments>
 			<Example>$dockType = raceGetCorpDockType(RACE.Argon)</Example>
 		</Function>
-		<Function id="2450" name="contextAddGlobalInfo" description="Adds a global info/label pair to a context menu (always visible, outside the item list)." categories="905">
+		<Function id="2450" name="contextAddGlobalInfo" namespace="context" namespaceAlias="globalInfo" description="Adds a global info/label pair to a context menu (always visible, outside the item list)." categories="905">
 			<Arguments>
 				<Argument pardef="ARRAY" description="Context menu array to add to"/>
-				<Argument pardef="11" description="Info label text"/>
-				<Argument pardef="11" description="Info value text"/>
+				<Argument pardef="VALUE" description="Info label text"/>
+				<Argument pardef="VALUE" description="Info value text"/>
 			</Arguments>
 			<Example>contextAddGlobalInfo($ctx, "Credits:", "1000 Cr")</Example>
 		</Function>
@@ -19423,6 +19438,8 @@
 				<RefObject>
 					<RefObjectType>DATATYPE_SHIP</RefObjectType>
 					<RefObjectType>DATATYPE_STATION</RefObjectType>
+					<RefObjectType>DATATYPE_OBJECT</RefObjectType>
+					<RefObjectType>DATATYPE_SECTOR</RefObjectType>
 				</RefObject>
 				
 				<Argument pardef="NUMBER" description="Event type ID to listen for"/>
@@ -19434,6 +19451,8 @@
 				<RefObject>
 					<RefObjectType>DATATYPE_SHIP</RefObjectType>
 					<RefObjectType>DATATYPE_STATION</RefObjectType>
+					<RefObjectType>DATATYPE_OBJECT</RefObjectType>
+					<RefObjectType>DATATYPE_SECTOR</RefObjectType>
 				</RefObject>
 				<Argument pardef="NUMBER" description="Event type ID to listen for"/>
 				<Argument pardef="11" description="Script display name to invoke when the event fires"/>
@@ -19444,6 +19463,8 @@
 				<RefObject>
 					<RefObjectType>DATATYPE_SHIP</RefObjectType>
 					<RefObjectType>DATATYPE_STATION</RefObjectType>
+					<RefObjectType>DATATYPE_OBJECT</RefObjectType>
+					<RefObjectType>DATATYPE_SECTOR</RefObjectType>
 				</RefObject>
 				<Argument pardef="7" description="Script name of the event listener to remove"/>
 			</Arguments>
@@ -19453,6 +19474,8 @@
 				<RefObject>
 					<RefObjectType>DATATYPE_SHIP</RefObjectType>
 					<RefObjectType>DATATYPE_STATION</RefObjectType>
+					<RefObjectType>DATATYPE_OBJECT</RefObjectType>
+					<RefObjectType>DATATYPE_SECTOR</RefObjectType>
 				</RefObject>
 				<Argument pardef="11" description="Script display name of the event listener to remove"/>
 			</Arguments>
@@ -19882,11 +19905,11 @@
 		<Function id="2592" name="menuAddTradeBarPrice" namespace="menu" namespaceAlias="addTradeBarPrice" description="Adds a price trade bar widget to a custom menu." categories="904">
 			<Arguments>
 				<Argument pardef="ARRAY" description="Menu array to add to"/>
-				<Argument pardef="11" description="Label text"/>
+				<Argument pardef="VARMENUSTRING" description="Label text"/>
 				<Argument pardef="NUMBER" description="Current price value"/>
 				<Argument pardef="NUMBER" description="Minimum price"/>
 				<Argument pardef="NUMBER" description="Maximum price"/>
-				<Argument pardef="11" description="Value key identifier string"/>
+				<Argument pardef="VARSTRING|ARRAY" description="Value key identifier string"/>
 			</Arguments>
 		</Function>
 		<Function id="2593" name="convertGate" description="Converts the specified gate to a different type. Returns the new gate object on success." categories="802">
@@ -20086,6 +20109,7 @@
 				<RefObject>
 					<RefObjectType>DATATYPE_SHIP</RefObjectType>
 					<RefObjectType>DATATYPE_STATION</RefObjectType>
+					<RefObjectType>DATATYPE_SECTOR</RefObjectType>
 				</RefObject>
 				<ReturnValue type="return">
 					<ReturnValue>29</ReturnValue>
@@ -20521,7 +20545,7 @@
 		<Function id="2667" name="menuAddTradeBarMove" namespace="menu" namespaceAlias="addTradeBarMove" description="Adds a move/transfer trade bar widget to a custom menu." categories="904">
 			<Arguments>
 				<Argument pardef="ARRAY" description="Menu array to add to"/>
-				<Argument pardef="11" description="Label text"/>
+				<Argument pardef="VARMENUSTRING" description="Label text"/>
 				<Argument pardef="NUMBER" description="Current value"/>
 				<Argument pardef="NUMBER" description="Minimum value"/>
 				<Argument pardef="NUMBER" description="Maximum value"/>
@@ -21012,8 +21036,8 @@
 		<Function id="2720" name="menuHeadingClick" namespace="menu" namespaceAlias="headingClick" description="Adds a clickable column heading to a custom menu list with a sort key." categories="904">
 			<Arguments>
 				<Argument pardef="ARRAY" description="Menu array to add the heading to"/>
-				<Argument pardef="11" description="Sort key identifier string"/>
-				<Argument pardef="11" description="Heading label text"/>
+				<Argument pardef="VARMENUSTRING" description="Heading label text"/>
+				<Argument pardef="VARSTRING" description="Heading key id"/>
 				<Argument pardef="VARBOOLEAN" description="True to sort ascending initially, false for descending"/>
 			</Arguments>
 		</Function>
@@ -21408,14 +21432,14 @@
 		<Function id="2766" name="menuAddTradeBarSell" namespace="menu" namespaceAlias="addTradeBarSell" description="Adds a sell trade bar widget to a custom menu." categories="904">
 			<Arguments>
 				<Argument pardef="ARRAY" description="Menu array to add to"/>
-				<Argument pardef="11" description="Label text"/>
+				<Argument pardef="VARMENUSTRING" description="Label text"/>
 				<Argument pardef="NUMBER" description="Current sell price"/>
 				<Argument pardef="NUMBER" description="Average price"/>
 				<Argument pardef="NUMBER" description="Min price"/>
 				<Argument pardef="NUMBER" description="Max price"/>
 				<Argument pardef="NUMBER" description="Available stock"/>
-				<Argument pardef="11" description="Left label text"/>
-				<Argument pardef="11" description="Right label text"/>
+				<Argument pardef="VARMENUSTRING" description="Left label text"/>
+				<Argument pardef="VARMENUSTRING" description="Right label text"/>
 				<Argument pardef="11" description="Value key identifier string"/>
 			</Arguments>
 		</Function>
@@ -21443,7 +21467,7 @@
 		<Function id="2769" name="menuAddTradeBarCustom" namespace="menu" namespaceAlias="addTradeBarCustom" description="Adds a fully custom trade bar widget to a custom menu." categories="904">
 			<Arguments>
 				<Argument pardef="ARRAY" description="Menu array to add to"/>
-				<Argument pardef="11" description="Label text"/>
+				<Argument pardef="VARMENUSTRING" description="Label text"/>
 				<Argument pardef="NUMBER" description="Current value"/>
 				<Argument pardef="NUMBER" description="Minimum value"/>
 				<Argument pardef="NUMBER" description="Maximum value"/>
@@ -24054,7 +24078,7 @@
 					<RefObjectType>DATATYPE_STATION</RefObjectType>
 				</RefObject>
 				<ReturnValue type="if">
-					<ReturnValue>DATATYPE_SECTOR</ReturnValue>
+					<ReturnValue>DATATYPE_TABLE</ReturnValue>
 				</ReturnValue>
 			</Arguments>
 		</Function>
@@ -25587,7 +25611,7 @@
 		<Function id="3265" name="laserGetRestrictions" namespace="laser" namespaceAlias="getRestrictions" description="Gets an array of races that have restrictions on the specified laser type." categories="701">
 			<Arguments>
 				<ReturnValue type="return">
-					<ReturnValue>DATATYPE_ARRAY</ReturnValue>
+					<ReturnValue>DATATYPE_TABLE</ReturnValue>
 				</ReturnValue>
 				<Argument pardef="LASER" description="Laser type to query restrictions for"/>
 			</Arguments>

@@ -135,6 +135,7 @@
     <ClCompile Include="src\DecompilePage.cpp" />
     <ClCompile Include="src\GameTextsPage.cpp" />
     <ClCompile Include="src\NewScriptDialog.cpp" />
+    <ClCompile Include="src\SettingsDialog.cpp" />
     <ClCompile Include="$(GenDir)moc_MainWindow.cpp" />
     <ClCompile Include="$(GenDir)moc_BuildPage.cpp" />
     <ClCompile Include="$(GenDir)moc_BuildWorker.cpp" />
@@ -151,6 +152,7 @@
     <ClInclude Include="src\LibBridge.h" />
     <ClInclude Include="src\Packager.h" />
     <ClInclude Include="src\NewScriptDialog.h" />
+    <ClInclude Include="src\SettingsDialog.h" />
     <ClInclude Include="src\StepPanel.h" />
     <ClInclude Include="src\XmlModel.h" />
     <ClInclude Include="src\Project.h" />

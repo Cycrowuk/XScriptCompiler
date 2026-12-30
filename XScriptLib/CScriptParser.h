@@ -174,6 +174,8 @@ namespace XScript {
 			ParseVariable* assignTarget = nullptr;         // non-null = "run this direct assignment"
 			const BaseParse* assignValue = nullptr;
 			std::wstring userFunction;                     // the user function this statement belongs to (so "return" inside it can be resolved on replay)
+			std::wstring hintVar;                          // non-empty = "apply this #datatype hint" (hintTypes) in order with the statements
+			std::unordered_set<DataTypes> hintTypes;
 		};
 		std::vector<PendingSubAction> _pendingSubActions;
 		std::unordered_set<std::wstring> _deferredLabelNames; // tracks label names that have been deferred but not yet written to _currentScript
@@ -227,6 +229,17 @@ namespace XScript {
 		// Key: label name. Value: map of variable name → DataTypes set.
 		// Merged into _variables during pass 2 when gosub is encountered.
 		std::map<std::wstring, std::map<const std::wstring, std::unordered_set<DataTypes>>> _subVariables;
+		// the subs each sub gosubs (collected in the pre-pass), so a gosub also merges the variables of the subs it calls
+		std::map<std::wstring, std::vector<std::wstring>> _subCalls;
+		// what every variable held at the gosubs of a sub (union over the call sites seen so far); applied when the sub body starts
+		std::map<std::wstring, std::map<std::wstring, std::unordered_set<DataTypes>>> _subEntryTypes;
+		void _applySubEntryTypes(const std::wstring& label);
+
+		// #scriptreturn / #scriptargs: script definitions overridden by the script being compiled
+		std::map<std::wstring, std::unordered_set<DataTypes>> _scriptReturnOverrides;
+		std::map<std::wstring, std::vector<std::unordered_set<DataTypes>>> _scriptArgOverrides;
+		std::map<std::wstring, CScriptData::ScriptDef> _scriptDefCache;
+		const CScriptData::ScriptDef* _findScriptDef(const std::wstring& name);
 		std::wstring _currentSubLabel; // which sub we are currently collecting for in pass 1
 
 		mutable std::vector<void*> _syntheticConstants;
@@ -259,6 +272,8 @@ namespace XScript {
 			size_t whilePostRunCount; // number of post-run functions to duplicate
 			std::vector<const BaseParse*> whilePostRunNodes; // ParseFunction* nodes for inc/dec
 			bool braceless; // true when this If/While entry has no opening brace (single-statement body)
+			// truetypes: inside the block of 'if ($obj->func())' the variable has these types; saved here and restored at the end
+			std::wstring narrowName; bool narrowHad = false; std::unordered_set<DataTypes> narrowSaved, narrowSet;
 			const ParseCondition* condPtr; // condition pointer used when this entry was pushed (for stale-prevCond detection)
 			ConditionEntry(ConditionType t, const ParseExpression* expr = nullptr)
 				: type(t), whileExpression(expr), whilePostRunStart(0), whilePostRunCount(0), braceless(false), condPtr(nullptr) {}
@@ -413,6 +428,9 @@ namespace XScript {
 		bool _runArrayFunction(ParseArray* function, InlineState inlineState, bool doAssignment);
 		bool _runFunction(ParseFunction* function, InlineState inlineState);
 		bool _doInternalFunction(InternalFunctions func, const ParseArguments* arguments);
+		// sets the datatypes of a variable; inside an if / loop (or a sub, in the pre-pass) the new types are added to the old ones
+		void _setVarTypes(const std::wstring& name, const std::unordered_set<DataTypes>& types);
+		void _popCondition();   // pops the top condition entry and restores the variable types its condition narrowed
 		bool _doGlobalFunction(const Function* func, ParseFunction* functionData, InlineState inlineState);
 		bool _runDataList(const std::vector<const BaseParse*>& list, bool topLevel);
 		void _checkWarnings(const std::vector<const BaseParse*>& list);
