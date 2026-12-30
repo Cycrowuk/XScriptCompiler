@@ -814,7 +814,8 @@ bool CScript::finalise()
                     const ParseCondition* cond = dynamic_cast<const ParseCondition*>(arg);
                     if (cond->condition() == Conditions::ElseIf || cond->condition() == Conditions::ElseIfNot)
                     {
-                        itr = _functions.insert(itr, { _pScriptData->hiddenGotoCommand(), nullptr, -1, -1, itr->endLine });
+                        // the end of the if chain isnt known yet, -1 so its filled in with the end line positions below
+                        itr = _functions.insert(itr, { _pScriptData->hiddenGotoCommand(), nullptr, -1, -1, static_cast<size_t>(-1) });
                         start++;
                         ++itr;
                     }
