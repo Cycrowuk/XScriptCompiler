@@ -2104,16 +2104,38 @@ void CScript::_parseExpressionList(const std::vector<const BaseParse*>& list, st
 
 int CScript::_operatorPriority(const ParseOperator* oper) const
 {
+    // C style order, matches the scripts compiled by the game (higher is evaluated first)
     switch (oper->operType())
     {
+    case Operators::BoolOr:
+        return 1;
+    case Operators::BoolAnd:
+        return 2;
+    case Operators::Or:
+        return 3;
+    case Operators::Xor:
+        return 4;
+    case Operators::And:
+        return 5;
+    case Operators::Equals:
+    case Operators::NotEquals:
+        return 6;
+    case Operators::Greater:
+    case Operators::Lesser:
+    case Operators::GreaterEquals:
+    case Operators::LesserEquals:
+        return 7;
     case Operators::Add:
     case Operators::Subtract:
-        return 1;
+        return 8;
     case Operators::Multiple:
     case Operators::Divide:
-        return 2;
-    case Operators::Xor:
-        return 3;
+    case Operators::Modulus:
+        return 9;
+    case Operators::Not:
+    case Operators::Negate:
+    case Operators::BoolNot:
+        return 10;
     case Operators::OpenBracket:
     case Operators::CloseBracket:
         return -1;
@@ -2136,7 +2158,9 @@ std::vector<const BaseParse*> CScript::_convertToPostfixExpression(const std::ve
         {
             const ParseOperator* oper = dynamic_cast<const ParseOperator*>(parse);
             // add open bracket to stack
-            if (oper->operType() == Operators::OpenBracket)
+            // (same for the single operators, they have nothing on the left so must not push the previous operators)
+            if (oper->operType() == Operators::OpenBracket || oper->operType() == Operators::Not ||
+                oper->operType() == Operators::Negate || oper->operType() == Operators::BoolNot)
                 s.push(oper);
             // push stack to the list until next open bracket
             else if (oper->operType() == Operators::CloseBracket)
