@@ -10,9 +10,21 @@
 #include <QLabel>
 #include <QLineEdit>
 #include <QListWidget>
+#include <QComboBox>
+#include <QCheckBox>
+#include <QInputDialog>
+#include <QMessageBox>
+#include <QColorDialog>
+#include <QHeaderView>
+#include <QTableWidget>
+#include "Theme.h"
+#include "Messages.h"
+#include <QPlainTextEdit>
 #include <QPushButton>
 #include <QRadioButton>
 #include <QSettings>
+#include <QSignalBlocker>
+#include <memory>
 #include <QStackedWidget>
 #include <QVBoxLayout>
 
@@ -47,11 +59,28 @@ namespace appsettings
 		return builtinSpkTool();
 	}
 
+	QString languageFile() { return QSettings().value("compiler/languageFile").toString(); }
+
+	QString applyLanguage()
+	{
+		XScript::messages::clearLanguageFile();
+		const QString f = languageFile();
+		if (!f.isEmpty())
+		{
+			std::string err;
+			if (XScript::messages::loadLanguageFile(QDir::toNativeSeparators(f).toStdString(), &err)) return QString();
+			XScript::messages::loadDefaultLanguageFile(QCoreApplication::applicationDirPath().toStdString());
+			return QString::fromStdString(err);
+		}
+		XScript::messages::loadDefaultLanguageFile(QCoreApplication::applicationDirPath().toStdString());
+		return QString();
+	}
+
 	bool run(QWidget* parent, const QString& page)
 	{
 		QDialog dlg(parent);
 		dlg.setWindowTitle(QObject::tr("Settings"));
-		dlg.resize(640, 360);
+		dlg.resize(680, 620);
 		auto* top = new QVBoxLayout(&dlg);
 		auto* body = new QHBoxLayout;
 		auto* pages = new QListWidget;
@@ -61,7 +90,7 @@ namespace appsettings
 		body->addWidget(stack, 1);
 		top->addLayout(body, 1);
 		auto* note = new QLabel(QObject::tr("These settings are for the application: they are the same for every project."));
-		note->setStyleSheet("color:#666;");
+		note->setObjectName("muted");
 		top->addWidget(note);
 		auto* buttons = new QDialogButtonBox(QDialogButtonBox::Ok | QDialogButtonBox::Cancel);
 		top->addWidget(buttons);
@@ -115,9 +144,225 @@ namespace appsettings
 		stack->addWidget(spkPage);
 		pages->addItem(QObject::tr("spktool"));
 
-		pages->setCurrentRow(0);   // (more pages are added above: the list and the stack grow together)
-		Q_UNUSED(page);
-		if (dlg.exec() != QDialog::Accepted) return false;
+		// ---- page: appearance ----
+		// Two sets of colours can be edited: the application's own (Light/Dark/... plus changes) and, with a project open, the project's
+		// (its own base theme plus changes, saved in the project file). "Use the project's colours" decides which one is in use.
+		const QString originalTheme = theme::current();
+		const bool originalUseProject = theme::useProject();
+		const theme::ProjectTheme originalProject = theme::project();
+		const auto savedColors = theme::snapshotOverrides();
+		auto pt = std::make_shared<theme::ProjectTheme>(originalProject);
+		auto appTheme = std::make_shared<QString>(originalTheme);   // the application theme being edited (themeBox shows the project's base theme instead while editing the project)
+		auto* appPage = new QWidget;
+		auto* appForm = new QFormLayout(appPage);
+		auto* useProjBox = new QCheckBox(QObject::tr("Use the project's colours when the project has its own"));
+		useProjBox->setChecked(originalUseProject);
+		appForm->addRow(useProjBox);
+		auto* targetBox = new QComboBox;
+		targetBox->addItem(QObject::tr("Application"));
+		if (pt->open) targetBox->addItem(QObject::tr("This project"));
+		auto* targetLabel = new QLabel(QObject::tr("Edit colours for"));
+		appForm->addRow(targetLabel, targetBox);
+		auto* projOwn = new QCheckBox(QObject::tr("This project has its own colours (saved in the project file)"));
+		appForm->addRow(projOwn);
+		auto* themeBox = new QComboBox;
+		themeBox->addItems(theme::names());
+		themeBox->setCurrentText(originalTheme);
+		auto* copyBtn = new QPushButton(QObject::tr("Copy to custom theme..."));
+		auto* delBtn = new QPushButton(QObject::tr("Delete theme"));
+		auto* themeRow = new QHBoxLayout;
+		themeRow->addWidget(themeBox, 1); themeRow->addWidget(copyBtn); themeRow->addWidget(delBtn);
+		auto* themeLabel = new QLabel(QObject::tr("Colour theme"));
+		appForm->addRow(themeLabel, themeRow);
+		auto* themeNote = new QLabel(QObject::tr("Changes show as you make them; Cancel puts everything back."));
+		themeNote->setObjectName("muted");
+		appForm->addRow(themeNote);
+		targetLabel->setVisible(pt->open); targetBox->setVisible(pt->open); projOwn->setVisible(false);
+
+		auto* changeBtn = new QPushButton(QObject::tr("Change..."));
+		auto* resetOne = new QPushButton(QObject::tr("Reset selected"));
+		auto* resetAll = new QPushButton(QObject::tr("Reset all"));
+		auto* colorTable = new QTableWidget(0, 2);
+		colorTable->setHorizontalHeaderLabels({ QObject::tr("Colour"), QObject::tr("Value") });
+		colorTable->horizontalHeader()->setSectionResizeMode(0, QHeaderView::Stretch);
+		colorTable->horizontalHeader()->setSectionResizeMode(1, QHeaderView::ResizeToContents);
+		colorTable->verticalHeader()->setVisible(false);
+		colorTable->setSelectionBehavior(QAbstractItemView::SelectRows);
+		colorTable->setSelectionMode(QAbstractItemView::SingleSelection);
+		colorTable->setEditTriggers(QAbstractItemView::NoEditTriggers);
+		QDialog* dlgp = &dlg;
+		const QList<theme::Role> roleList = theme::roles();
+		auto isProj = [=] { return targetBox->currentIndex() == 1; };
+		auto fillThemes = [=](const QString& sel) {   // the project's base theme is one of the built-in ones (so the project file stands alone)
+			const QSignalBlocker b(themeBox);
+			themeBox->clear();
+			themeBox->addItems(isProj() ? theme::builtinNames() : theme::names());
+			themeBox->setCurrentText(sel);
+		};
+		auto colorOf = [=](const QString& key) { return isProj() ? theme::color(pt->name, pt->colors, key) : theme::color(*appTheme, key); };
+		auto hasOv = [=](const QString& key) { return isProj() ? pt->colors.contains(key) : (theme::color(*appTheme, key) != theme::defaultColor(*appTheme, key)); };
+		auto fillColors = [=] {
+			colorTable->setRowCount(roleList.size());
+			for (int i = 0; i < roleList.size(); ++i)
+			{
+				const QColor c = colorOf(roleList[i].key);
+				auto* n = new QTableWidgetItem(roleList[i].label + (hasOv(roleList[i].key) ? QObject::tr("  (changed)") : QString()));
+				auto* v = new QTableWidgetItem(c.name());
+				v->setBackground(c);
+				v->setForeground(c.lightness() < 128 ? Qt::white : Qt::black);
+				colorTable->setItem(i, 0, n);
+				colorTable->setItem(i, 1, v);
+			}
+		};
+		auto reapply = [=] {
+			if (isProj() && pt->enabled) theme::setProject(*pt);
+			else { theme::ProjectTheme off = *pt; off.enabled = false; theme::setProject(off); theme::apply(*appTheme); }
+			fillColors();
+		};
+		auto updateEnabled = [=] {
+			const bool p = isProj();
+			projOwn->setVisible(p);
+			themeLabel->setText(p ? QObject::tr("Base theme") : QObject::tr("Colour theme"));
+			const bool on = p ? pt->enabled : theme::isCustom(*appTheme);   // the built-in themes are fixed
+			themeBox->setEnabled(!p || pt->enabled); colorTable->setEnabled(on);
+			changeBtn->setEnabled(on); resetOne->setEnabled(on); resetAll->setEnabled(on);
+			copyBtn->setText(p ? QObject::tr("Copy colours from...") : QObject::tr("Copy to custom theme..."));
+			copyBtn->setEnabled(!p || pt->enabled);
+			delBtn->setVisible(!p); delBtn->setEnabled(!p && theme::isCustom(*appTheme));
+			themeNote->setText(p || theme::isCustom(*appTheme) ? QObject::tr("Changes show as you make them; Cancel puts everything back.") : QObject::tr("Built-in themes are fixed: copy one to a custom theme to change its colours."));
+		};
+		auto edit = [=](int row) {
+			if (row < 0 || row >= roleList.size() || !colorTable->isEnabled()) return;
+			const QColor c = QColorDialog::getColor(colorOf(roleList[row].key), dlgp, roleList[row].label);
+			if (!c.isValid()) return;
+			if (isProj()) pt->colors.insert(roleList[row].key, c.name());
+			else theme::setOverride(*appTheme, roleList[row].key, c);
+			reapply();
+			colorTable->selectRow(row);
+		};
+		QObject::connect(colorTable, &QTableWidget::cellDoubleClicked, &dlg, [=](int row, int) { edit(row); });
+		auto* colorButtons = new QHBoxLayout;
+		colorButtons->addWidget(changeBtn); colorButtons->addWidget(resetOne); colorButtons->addWidget(resetAll); colorButtons->addStretch(1);
+		QObject::connect(changeBtn, &QPushButton::clicked, &dlg, [=] { edit(colorTable->currentRow()); });
+		QObject::connect(resetOne, &QPushButton::clicked, &dlg, [=] {
+			const int row = colorTable->currentRow();
+			if (row < 0 || row >= roleList.size()) return;
+			if (isProj()) pt->colors.remove(roleList[row].key); else theme::clearOverride(*appTheme, roleList[row].key);
+			reapply();
+			colorTable->selectRow(row);
+		});
+		QObject::connect(resetAll, &QPushButton::clicked, &dlg, [=] {
+			if (isProj()) pt->colors.clear(); else theme::clearOverrides(*appTheme);
+			reapply();
+		});
+		appForm->addRow(new QLabel(QObject::tr("Custom colours:")));
+		appForm->addRow(colorTable);
+		appForm->addRow(colorButtons);
+		fillColors();
+		QObject::connect(themeBox, &QComboBox::currentTextChanged, &dlg, [=](const QString& n) {
+			if (n.isEmpty()) return;
+			if (isProj()) pt->name = n; else *appTheme = n;
+			updateEnabled();
+			reapply();
+		});
+		QObject::connect(targetBox, &QComboBox::currentIndexChanged, &dlg, [=](int) {
+			fillThemes(isProj() ? pt->name : *appTheme);
+			const QSignalBlocker b2(projOwn);
+			projOwn->setChecked(pt->enabled);
+			updateEnabled();
+			reapply();
+		});
+		QObject::connect(copyBtn, &QPushButton::clicked, &dlg, [=] {
+			if (isProj())   // take over the colours of any theme as this project's colours
+			{
+				bool ok = false;
+				const QString from = QInputDialog::getItem(dlgp, QObject::tr("Copy colours from"), QObject::tr("Theme:"), theme::names(), 0, false, &ok);
+				if (!ok) return;
+				pt->name = theme::rootTheme(from);
+				pt->colors.clear();
+				for (const theme::Role& r : roleList)
+				{
+					const QColor c = theme::color(from, r.key);
+					if (c != theme::defaultColor(pt->name, r.key)) pt->colors.insert(r.key, c.name());
+				}
+				fillThemes(pt->name);
+				reapply();
+				return;
+			}
+			bool ok = false;
+			QString nm = QInputDialog::getText(dlgp, QObject::tr("New custom theme"), QObject::tr("Name (a copy of %1):").arg(*appTheme), QLineEdit::Normal, *appTheme + QObject::tr(" copy"), &ok).trimmed();
+			if (!ok || nm.isEmpty()) return;
+			if (!theme::createCustom(nm, *appTheme)) { QMessageBox::warning(dlgp, QObject::tr("New custom theme"), QObject::tr("That name is already used or not allowed.")); return; }
+			*appTheme = nm;
+			fillThemes(nm);
+			updateEnabled();
+			reapply();
+		});
+		QObject::connect(delBtn, &QPushButton::clicked, &dlg, [=] {
+			if (!theme::isCustom(*appTheme)) return;
+			if (QMessageBox::question(dlgp, QObject::tr("Delete theme"), QObject::tr("Delete the custom theme \"%1\"?").arg(*appTheme)) != QMessageBox::Yes) return;
+			const QString root = theme::rootTheme(*appTheme);
+			theme::removeCustom(*appTheme);
+			*appTheme = root;
+			fillThemes(root);
+			updateEnabled();
+			reapply();
+		});
+		QObject::connect(projOwn, &QCheckBox::toggled, &dlg, [=](bool on) {
+			pt->enabled = on;
+			if (on && pt->colors.isEmpty()) { pt->name = theme::rootTheme(*appTheme); fillThemes(pt->name); }   // starts from the application's theme (as its built-in root)
+			updateEnabled();
+			reapply();
+		});
+		QObject::connect(useProjBox, &QCheckBox::toggled, &dlg, [=](bool on) { theme::setUseProject(on); reapply(); });
+		updateEnabled();
+		stack->addWidget(appPage);
+		pages->addItem(QObject::tr("Appearance"));
+
+		// ---- page: language (the compiler's texts) ----
+		auto* langPage = new QWidget;
+		auto* langForm = new QFormLayout(langPage);
+		auto* langIntro = new QLabel(QObject::tr("The compiler's error and warning texts come from the data file (the <Messages> section of its xml) and from a language file (json). "
+			"In a language file a text with \"override\": true is used instead of the data file's. Without a file chosen here, a language.json next to XScript Studio is used."));
+		langIntro->setWordWrap(true);
+		langForm->addRow(langIntro);
+		auto* langPath = new QLineEdit(languageFile());
+		auto* langBrowse = new QPushButton(QObject::tr("Browse..."));
+		auto* langRow = new QHBoxLayout; langRow->addWidget(langPath, 1); langRow->addWidget(langBrowse);
+		langForm->addRow(QObject::tr("Language file"), langRow);
+		auto* langInfo = new QLabel(XScript::messages::languageName().empty() ? QObject::tr("none loaded") : QString::fromStdString(XScript::messages::languageName()));
+		langInfo->setObjectName("muted");
+		langForm->addRow(QObject::tr("Loaded now"), langInfo);
+		auto* langExport = new QPushButton(QObject::tr("Save a file to translate..."));
+		langForm->addRow(langExport);
+		QObject::connect(langBrowse, &QPushButton::clicked, &dlg, [=, &dlg] {
+			const QString f = QFileDialog::getOpenFileName(&dlg, QObject::tr("Language file"), langPath->text(), QObject::tr("Language files (*.json);;All files (*)"));
+			if (!f.isEmpty()) langPath->setText(QDir::toNativeSeparators(f));
+		});
+		QObject::connect(langExport, &QPushButton::clicked, &dlg, [=, &dlg] {
+			const QString f = QFileDialog::getSaveFileName(&dlg, QObject::tr("Save language file"), QStringLiteral("language.json"), QObject::tr("Language files (*.json)"));
+			if (f.isEmpty()) return;
+			std::string err;
+			if (!XScript::messages::exportLanguageFile(QDir::toNativeSeparators(f).toStdString(), &err)) QMessageBox::warning(&dlg, QObject::tr("Save language file"), QString::fromStdString(err));
+			else langPath->setText(QDir::toNativeSeparators(f));
+		});
+		stack->addWidget(langPage);
+		pages->addItem(QObject::tr("Language"));
+
+		pages->setCurrentRow(page == "appearance" ? 1 : page == "language" ? 2 : 0);   // (more pages are added above: the list and the stack grow together)
+		if (dlg.exec() != QDialog::Accepted)
+		{
+			theme::restoreOverrides(savedColors); theme::setUseProject(originalUseProject);
+			theme::setProject(originalProject); theme::apply(theme::projectActive() ? originalProject.name : originalTheme);
+			return false;
+		}
+		theme::store(*appTheme);
+		theme::setProject(*pt);
+		QSettings().setValue("compiler/languageFile", langPath->text().trimmed());
+		{
+			const QString e = applyLanguage();
+			if (!e.isEmpty()) QMessageBox::warning(parent, QObject::tr("Language file"), e);
+		}
 
 		QSettings st;
 		st.setValue("spktool/mode", manual->isChecked() ? "manual" : "builtin");

@@ -239,6 +239,8 @@ private:
 	QLabel* _spkBuiltinInfo = nullptr;
 	QCheckBox* _spkBuild = nullptr;
 	QString builtinSpkTool() const;          // <application folder>/tools/spktool(.exe), "" when it is not there
+	void syncProjectTheme();
+	void restyleForTheme();
 	void showSettings(const QString& page);   // Tools > Settings: the application settings dialog
 	QString spkToolPath() const;             // the tool selected in the Package tab ("" when none)
 	void updateSpkControls();

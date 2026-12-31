@@ -18,6 +18,10 @@ namespace appsettings
 	QString builtinSpkTool();          // <application folder>/tools/spktool(.exe) or tools/spktool/spktool(.exe), "" when it is not there
 	QString spkToolPath();             // the tool to run: the built-in one, or the manual file when it exists ("" when there is none)
 
+	// ---- compiler language: a json file with the compiler's error / warning texts (see --exportlanguage); without one a language.json next to the program is used ----
+	QString languageFile();            // the stored file ("" = none)
+	QString applyLanguage();           // loads it (or language.json) into the compiler library; returns an error text, "" when fine
+
 	// Shows the settings dialog; page = the page to open first ("spktool"). Returns true when OK was pressed (the settings are stored).
 	bool run(QWidget* parent, const QString& page = QString());
 }

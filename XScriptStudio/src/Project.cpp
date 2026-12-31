@@ -436,6 +436,17 @@ bool Project::load(const QString& path, QString* error)
 		const QJsonObject av = o.value("scriptAutoVersion").toObject();
 		for (auto it = av.begin(); it != av.end(); ++it) if (it.value().toString() == "on" || it.value().toString() == "off") scriptAutoVersion.insert(it.key(), it.value().toString());
 	}
+	themeOn = false; themeName = "Light"; themeColors.clear();
+	{
+		const QJsonObject th = o.value("theme").toObject();
+		if (!th.isEmpty())
+		{
+			themeOn = true;
+			themeName = th.value("name").toString("Light");
+			const QJsonObject tc = th.value("colors").toObject();
+			for (auto it = tc.begin(); it != tc.end(); ++it) themeColors.insert(it.key(), it.value().toString());
+		}
+	}
 	scriptFormats.clear();
 	{
 		const QJsonObject sf = o.value("scriptFormats").toObject();
@@ -548,6 +559,14 @@ bool Project::save(QString* error)
 
 		k["spkLines"] = arr(pkgSpkLines);
 		o["package"] = k;
+		if (themeOn)
+		{
+			QJsonObject th, tc;
+			th["name"] = themeName;
+			for (auto it = themeColors.begin(); it != themeColors.end(); ++it) tc[it.key()] = it.value();
+			th["colors"] = tc;
+			o["theme"] = th;
+		}
 	}
 	o["defines"] = arr(defines);
 	o["vscodeDiagnostics"] = vscodeDiagnostics;

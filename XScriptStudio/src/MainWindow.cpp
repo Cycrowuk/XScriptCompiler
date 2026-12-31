@@ -3,6 +3,7 @@
 #include "BuildPage.h"
 #include "DocsPage.h"
 #include "LibBridge.h"
+#include "Messages.h"
 #include "Packager.h"
 #include <QToolButton>
 #include <QProgressDialog>
@@ -12,6 +13,7 @@
 #include "PatchPage.h"
 #include "DecompilePage.h"
 #include "ScriptViewer.h"
+#include "Theme.h"
 #include "GameTextsPage.h"
 #include <QShortcut>
 #include <QInputDialog>
@@ -1141,10 +1143,7 @@ void MainWindow::buildCompileBar()
 	_compDock->setWidget(_compTabs);
 	_compDock->setFeatures(QDockWidget::DockWidgetClosable);
 	addDockWidget(Qt::BottomDockWidgetArea, _compDock);
-	// a visible bar with grip dots between the window and the compile panel, so it is clear where to drag to resize it
-	setStyleSheet("QMainWindow::separator:horizontal { height: 8px; margin: 0; background: qlineargradient(x1:0,y1:0,x2:0,y2:1, stop:0 #e6e8ec, stop:1 #cfd3d9);"
-		" border-top: 1px solid #b8bdc5; border-bottom: 1px solid #b8bdc5; }"
-		"QMainWindow::separator:horizontal:hover { background: #b9c7e6; }");
+	// (the bar with grip dots between the window and the compile panel is styled by the theme)
 	_compDock->hide();
 	connect(_btnCompLog, &QPushButton::toggled, _compDock, &QWidget::setVisible);
 	connect(_compDock, &QDockWidget::visibilityChanged, _btnCompLog, &QPushButton::setChecked);
@@ -1203,7 +1202,8 @@ void MainWindow::refreshTexts()
 	QSet<QPair<int, int>> genKeys, seen;
 	for (const TextEntry& t : gen) genKeys.insert({ t.page, t.id });
 	_textTable->setRowCount(gen.size() + _project.extraTexts.size());
-	const QColor grey(120, 120, 120), lockBg(236, 236, 236), bad(255, 220, 215);
+	const bool dkTheme = theme::isDark();
+	const QColor grey(120, 120, 120), lockBg = dkTheme ? QColor(48, 50, 58) : QColor(236, 236, 236), bad = dkTheme ? QColor(74, 38, 38) : QColor(255, 220, 215);
 	int conflicts = 0;
 	auto setRow = [&](int row, const TextEntry& t, bool locked, bool conflict) {
 		const QString cells[4] = { QString::number(t.page), QString::number(t.id), t.text, locked ? (t.source.isEmpty() ? t.script : t.source) : tr("added by hand") };
@@ -1314,7 +1314,34 @@ void MainWindow::updateSpkControls()
 
 void MainWindow::showSettings(const QString& page)
 {
+	syncProjectTheme();   // (the settings dialog edits the project's theme too)
 	if (appsettings::run(this, page)) updateSpkControls();
+	if (_hasProject)   // the project's own theme may have been changed in the dialog
+	{
+		const theme::ProjectTheme pt = theme::project();
+		if (pt.enabled != _project.themeOn || (pt.enabled && (pt.name != _project.themeName || pt.colors != _project.themeColors)))
+		{
+			_project.themeOn = pt.enabled; _project.themeName = pt.name; _project.themeColors = pt.colors;
+			markDirty();
+		}
+	}
+	restyleForTheme();
+}
+
+void MainWindow::syncProjectTheme()
+{
+	theme::ProjectTheme pt;
+	pt.open = _hasProject;
+	pt.enabled = _hasProject && _project.themeOn;
+	pt.name = _project.themeName;
+	pt.colors = _project.themeColors;
+	theme::setProject(pt);
+}
+
+void MainWindow::restyleForTheme()   // the row colours are set per item, so they are applied again
+{
+	for (auto it = _itemByPath.constBegin(); it != _itemByPath.constEnd(); ++it) if (it.value()) styleScriptItem(it.value());
+	if (_hasProject) refreshTexts();
 }
 
 void MainWindow::beginBusy(const QString& label)
@@ -2116,6 +2143,10 @@ void MainWindow::compileProject(const QStringList& filesIn, bool force)
 		for (const QString& s : _project.scanFolders()) add("S" + s);
 		for (const QString& s : globalIncs) add("G" + s);
 		add(QString("T%1").arg(QString::fromStdWString(req.textFile)));
+		{   // the texts of the messages are kept in the cache: another language file means compiling again
+			const QString lf = QString::fromStdString(XScript::messages::languageFilePath());
+			if (!lf.isEmpty() && QFileInfo::exists(lf)) add(QString("L|%1|%2").arg(QFileInfo(lf).size()).arg(fileCrcHex(lf)));
+		}
 		const QString base = QString::fromLatin1(h.result().toHex());
 		for (const QString& f : files) { outMap->insert(f, outPathCalc(f)); ctxOf->insert(f, base + "|" + outMap->value(f)); }
 	}
@@ -2663,6 +2694,7 @@ void MainWindow::closeProject()
 	_compTabs->setCurrentIndex(0);
 	_compDock->hide();
 	QSettings().remove("project/last");   // the next start does not reopen it
+	syncProjectTheme();
 	for (QAction* a : _projectActions) a->setEnabled(false);
 	_stack->setCurrentIndex(0);
 	updateTitle();
@@ -2965,6 +2997,7 @@ void MainWindow::newScript()
 
 void MainWindow::applyProject()
 {
+	syncProjectTheme();
 	_loading = true;
 	_stack->setCurrentIndex(1);
 	for (QAction* a : _projectActions) a->setEnabled(true);
@@ -3182,10 +3215,11 @@ void MainWindow::styleScriptItem(QTreeWidgetItem* it)
 	if (r != _results.constEnd())
 	{
 		const bool stale = QFileInfo(path).lastModified() > r->when;
-		if (stale) { status = tr("Changed since compile"); fg = QColor("#6b7280"); }
-		else if (r->errors > 0) { status = countText(r->errors, r->warnings); bg = QColor("#fde8e8"); fg = QColor("#b3261e"); }
-		else if (r->warnings > 0) { status = countText(0, r->warnings); bg = QColor("#fff1d6"); fg = QColor("#a15c00"); }
-		else { status = tr("OK"); bg = QColor("#e3f4e6"); fg = QColor("#15803d"); }
+		// colours come from the theme (Settings > Appearance)
+		if (stale) { status = tr("Changed since compile"); fg = theme::color("rowStaleFg"); }
+		else if (r->errors > 0) { status = countText(r->errors, r->warnings); bg = theme::color("rowErrBg"); fg = theme::color("rowErrFg"); }
+		else if (r->warnings > 0) { status = countText(0, r->warnings); bg = theme::color("rowWarnBg"); fg = theme::color("rowWarnFg"); }
+		else { status = tr("OK"); bg = theme::color("rowOkBg"); fg = theme::color("rowOkFg"); }
 		if (!r->messages.isEmpty())
 		{
 			tip = "<b>" + QFileInfo(path).fileName().toHtmlEscaped() + "</b> - " + (stale ? tr("compiled earlier, changed since") : r->when.toString("HH:mm:ss"));
@@ -3216,7 +3250,7 @@ void MainWindow::styleScriptItem(QTreeWidgetItem* it)
 		const bool now = pend.value();
 		status = now ? tr("Compiling...") : tr("Waiting...");
 		fg = QColor(now ? "#1d4ed8" : "#6b7280");
-		bg = now ? QBrush(QColor("#e0ecff")) : QBrush(Qt::NoBrush);
+		bg = now ? QBrush(theme::color("rowNowBg")) : QBrush(Qt::NoBrush);
 		tip.clear();
 	}
 	for (int c = 0; c < 4; ++c)

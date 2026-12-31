@@ -1,4 +1,6 @@
 #include "MainWindow.h"
+#include "Theme.h"
+#include "SettingsDialog.h"
 #include "ScriptViewer.h"
 #include <QDialog>
 
@@ -29,35 +31,7 @@
 #include <QFile>
 #include <cstdio>
 
-static const char* kStyle = R"(
-#headerBar { background: qlineargradient(x1:0,y1:0,x2:1,y2:0, stop:0 #1a1a2e, stop:0.38 #0f3460, stop:0.78 #0152d7, stop:1 #009aea); }
-#headerTitle { color:white; font-size:18px; font-weight:700; padding-left:6px; }
-#headerVersion { color:rgba(255,255,255,0.75); padding-left:8px; }
-#sideNav { background:#f4f6fb; border-right:1px solid #dde3f0; padding-top:8px; outline:0; }
-#sideNav::item { padding:10px 16px; color:#1f2430; }
-#sideNav::item:selected { background:#0f3460; color:white; border-left:3px solid #e8b84b; }
-#sideNav::item:disabled { color:#9aa3b5; }
-#pageTitle { font-size:20px; font-weight:700; color:#0f3460; }
-#muted { color:#6b7280; }
-QGroupBox { font-weight:600; border:1px solid #dde3f0; border-radius:6px; margin-top:12px; padding:10px 8px 8px 8px; }
-QGroupBox::title { subcontrol-origin:margin; left:10px; padding:0 4px; color:#0f3460; }
-QPushButton { padding:5px 12px; border:1px solid #c5cde0; border-radius:5px; background:#ffffff; }
-QPushButton:hover:enabled { border-color:#0152d7; }
-QPushButton:disabled { color:#9aa3b5; }
-QPushButton#primary { background:#0152d7; color:white; border:1px solid #0152d7; font-weight:600; }
-QPushButton#primary:hover:enabled { background:#0f3460; }
-QPushButton#primary:disabled { background:#aab6d3; border-color:#aab6d3; color:white; }
-QLineEdit, QListWidget, QPlainTextEdit { border:1px solid #c5cde0; border-radius:4px; padding:3px; background:white; }
-QLineEdit:focus, QPlainTextEdit:focus { border-color:#0152d7; }
-QTabWidget::pane { border:1px solid #dde3f0; border-radius:4px; }
-QTabBar::tab { padding:6px 14px; background:#eef1f8; border:1px solid #dde3f0; border-bottom:none; border-top-left-radius:4px; border-top-right-radius:4px; }
-QTabBar::tab:selected { background:white; color:#0f3460; font-weight:600; }
-#resultBar { padding:6px 10px; border-radius:4px; background:#eef1f8; color:#1f2430; font-weight:600; }
-#resultBar[state="busy"] { background:#e8f4fd; color:#0f3460; }
-#resultBar[state="ok"] { background:#e3f4ea; color:#2d6a4f; }
-#resultBar[state="warn"] { background:#fff8e1; color:#8a5a00; }
-#resultBar[state="error"] { background:#fdeaea; color:#b3261e; }
-)";
+
 
 int main(int argc, char* argv[])
 {
@@ -66,7 +40,8 @@ int main(int argc, char* argv[])
 	QCoreApplication::setApplicationName("XScriptStudio");
 	QCoreApplication::setApplicationVersion("0.1.0");
 	app.setStyle(QStyleFactory::create("Fusion"));
-	app.setStyleSheet(kStyle);
+	theme::applyStored();
+	appsettings::applyLanguage();
 	app.setWindowIcon(QIcon(":/xs-64.png"));
 
 	QCommandLineParser cli;

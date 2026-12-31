@@ -79,6 +79,9 @@ public:
 	QString pkgAppendTo;          // package type "append": the existing SPK the files are added to (relative to the project folder or absolute)
 	bool pkgExportZip = false;    // SPK package: also write a zip (ExportZip: line in the packager script)
 	bool pkgBuildSpk = false;     // run spktool on the packager script after creating it
+	bool themeOn = false;         // the project has its own colour theme (Settings > Appearance)
+	QString themeName = "Light";  // its base theme
+	QMap<QString, QString> themeColors;   // changes to single colours
 	QStringList pkgDepends;       // SPK "Depend:" lines, e.g. Unofficial Patch|1.3.20|Cycrow
 	QStringList defines;          // --define symbols used when compiling
 	BuildSettings build;          // used when dataMode == BuildFromXml (scanDirs here = extra --working folders)

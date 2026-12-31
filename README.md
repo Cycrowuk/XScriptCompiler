@@ -237,6 +237,35 @@ Compile Warning [#N]: [filename:line:col]  - message text
 
 Errors prevent the output file from being written. Warnings are informational — the script is still compiled.
 
+### Localised messages
+
+The message text of every error and warning can be translated. Each text has an id (`error.MissingQuote`, `warning.UnusedVariable`, ...) and uses `{0}`, `{1}` ... for its values. The text is taken from, in this order:
+
+1. a **language file** text flagged `"override": true`
+2. the **data file**: a `<Messages>` section in the game xml (stored in the `.dat`):
+   ```xml
+   <Messages>
+     <Message id="error.MissingQuote">Das Ende der Zeichenkette fehlt</Message>
+     <Message id="warning.UnusedVariable" text="Variable '{0}' wird nie benutzt"/>
+   </Messages>
+   ```
+3. the **language file** (json), given with `--language:file.json`, or `language.json` next to the program or in the current folder
+4. the built-in English text
+
+```json
+{
+  "language": "Deutsch",
+  "overrideData": false,
+  "messages": {
+    "error.MissingQuote": "Das Ende der Zeichenkette fehlt",
+    "warning.UnusedVariable": { "text": "Variable '{0}' wird nie benutzt", "override": true }
+  }
+}
+```
+
+`--exportlanguage file.json` writes every text with its English text, ready to translate. `"overrideData": true` at the top makes all texts without their own flag override the data file. The files are UTF-8. In XScript Studio the language file is chosen in Settings > Language.
+
+
 ---
 
 ## Language Reference
