@@ -76,7 +76,7 @@ CLI: `XScriptStudio --docs xs:cmd/1028 [--search text] [--grab shot.png]` (also 
 - **Scripts & libraries**: script folders (default: the project folder, searched recursively), library folders and individual library files. Library files are only `#include`d by other scripts: they are ignored when the data file scans scripts (`--exclude` on the command line). In the script list you can right-click scripts to mark or unmark them as libraries.
 - Paths inside the project folder are stored relative, so the folder can be moved or shared.
 
-Build Data, View Data and the XML Editor share one "Data Tools" window with a side bar (a single Tools menu / toolbar entry, Ctrl+1); the Documentation has its own window (F1). They follow the project: its game XML in the editor, its data file in the viewer and documentation. Without a project they work as before.
+Build Data, View Data and the XML Editor share one "Tools" window with a side bar (a single Tools menu / toolbar entry, Ctrl+1); the Documentation has its own window (F1). They follow the project: its game XML in the editor, its data file in the viewer and documentation. Without a project they work as before.
 CLI: `XScriptStudio project.xsproj [--grab shot.png] [--tab 0|1|2]`.
 
 ### Compiling a project
@@ -217,7 +217,7 @@ Operations are applied in order. One that finds nothing is reported as a warning
 
 ### Building a patch from a modified XML
 
-If you already have a complete, modified game XML, let Studio work the patch out: **Data Tools > Build Patch**. Choose the base XML (the project's game XML by default) and the modified XML and press *Compare*.
+If you already have a complete, modified game XML, let Studio work the patch out: **Tools > Build Patch**. Choose the base XML (the project's game XML by default) and the modified XML and press *Compare*.
 Every difference is listed (changed attributes or text, added entries, removed entries) with a check box; untick what you do not want, and the patch on the right follows. **Save patch...** writes it, and
 **Save and use in project...** also sets it as the project's patch file.
 

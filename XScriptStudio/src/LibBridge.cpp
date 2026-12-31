@@ -1,6 +1,7 @@
 #include "LibBridge.h"
 #include "XScriptLib.h"
 #include "CScriptData.h"
+#include "VFSHelper.h"
 #include <algorithm>
 #include <set>
 
@@ -794,4 +795,17 @@ int runDecompile(const DecompileRequest& req, const LineSink& sinkOut, const Dec
 	}
 	return failed;
 }
+}
+
+namespace bridge
+{
+	bool readCompiledScript(const std::wstring& file, std::wstring& text)
+	{
+		std::vector<wchar_t> buf;
+		if (!VFSHelper_ReadFile(file.c_str(), buf)) return false;
+		size_t n = buf.size();
+		while (n > 0 && buf[n - 1] == 0) --n;
+		text.assign(buf.data(), n);
+		return true;
+	}
 }

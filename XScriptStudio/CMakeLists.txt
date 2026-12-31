@@ -40,6 +40,7 @@ set(STUDIO_SOURCES
   src/Packager.cpp
   src/PatchPage.cpp
   src/DecompilePage.cpp
+  src/ScriptViewer.cpp
   src/GameTextsPage.cpp
   src/NewScriptDialog.cpp
   src/SettingsDialog.cpp

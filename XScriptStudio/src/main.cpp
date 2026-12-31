@@ -1,4 +1,6 @@
 #include "MainWindow.h"
+#include "ScriptViewer.h"
+#include <QDialog>
 
 #include <QApplication>
 #include <QRadioButton>
@@ -114,6 +116,8 @@ int main(int argc, char* argv[])
 	cli.addOption(optNewProj);
 	QCommandLineOption optNewScript("newscript", "Show the New script dialog for the loaded project (with --grab: fill in an example, screenshot the dialog and create the file)");
 	cli.addOption(optNewScript);
+	QCommandLineOption optViewScript("viewscript", "Show a compiled script (.xml / .pck) in the script viewer (with --grab: screenshot it and quit)", "file");
+	cli.addOption(optViewScript);
 	QCommandLineOption optEditScript("editscript", "Show the Edit details dialog for this script (with --grab: screenshot it, change the description and version, add an argument and save)", "file");
 	cli.addOption(optEditScript);
 	QCommandLineOption optDecompile("decompile", "Decompile compiled scripts (separate several with ;) using the project's data file or --data, then quit; the exit code is the number of failures", "files");
@@ -160,7 +164,7 @@ int main(int argc, char* argv[])
 
 	MainWindow w;
 	w.show();
-	const bool anyOption = cli.isSet(optBuild) || cli.isSet(optCompile) || cli.isSet(optVsCode) || cli.isSet(optView) || cli.isSet(optXml) || cli.isSet(optDocs) || cli.isSet(optPatchView) || cli.isSet(optNewProj) || cli.isSet(optNewScript) || cli.isSet(optDecompile) || cli.isSet(optEditScript) || cli.isSet(optGameTexts);
+	const bool anyOption = cli.isSet(optBuild) || cli.isSet(optCompile) || cli.isSet(optVsCode) || cli.isSet(optView) || cli.isSet(optXml) || cli.isSet(optDocs) || cli.isSet(optPatchView) || cli.isSet(optNewProj) || cli.isSet(optNewScript) || cli.isSet(optDecompile) || cli.isSet(optEditScript) || cli.isSet(optGameTexts) || cli.isSet(optViewScript);
 	if (!cli.positionalArguments().isEmpty())
 	{
 		const QString arg = cli.positionalArguments().first();
@@ -180,6 +184,16 @@ int main(int argc, char* argv[])
 		return app.exec();
 	}
 
+	if (cli.isSet(optViewScript))
+	{
+		QString err;
+		if (!scriptviewer::show(&w, cli.value(optViewScript), &err)) { qWarning("%s", qPrintable(err)); return 1; }
+		if (cli.isSet(optGrab))
+		{
+			QTimer::singleShot(400, &app, [&] { for (QWidget* tw : QApplication::topLevelWidgets()) if (tw->isVisible() && tw != &w && qobject_cast<QDialog*>(tw)) tw->grab().save(cli.value(optGrab)); app.exit(0); });
+			return app.exec();
+		}
+	}
 	if (cli.isSet(optDocs))
 	{
 		w.showTool(MainWindow::DocsTool);

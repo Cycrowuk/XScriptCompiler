@@ -11,6 +11,7 @@
 #include "XmlEditorPage.h"
 #include "PatchPage.h"
 #include "DecompilePage.h"
+#include "ScriptViewer.h"
 #include "GameTextsPage.h"
 #include <QShortcut>
 #include <QInputDialog>
@@ -178,6 +179,7 @@ MainWindow::MainWindow()
 	_patchPage = new PatchPage;
 	_decompPage = new DecompilePage;
 	_textsPage = new GameTextsPage;
+	_scriptViewPage = new ScriptViewPage;
 	_xml->setSettingsProvider([this] { return _build->settings(); });
 
 	// Build Data, View Data and XML Editor share one window with a side bar; the documentation has its own window
@@ -189,7 +191,7 @@ MainWindow::MainWindow()
 	_dataNav->setObjectName("sideNav");
 	_dataNav->setFixedWidth(170);
 	_dataNav->setFrameShape(QFrame::NoFrame);
-	for (const QString& n : { tr("Build Data"), tr("View Data"), tr("XML Editor"), tr("Build Patch"), tr("Decompile"), tr("Game Texts") })
+	for (const QString& n : { tr("Build Data"), tr("View Data"), tr("XML Editor"), tr("Build Patch"), tr("Decompile"), tr("Game Texts"), tr("Script Viewer") })
 	{
 		auto* it = new QListWidgetItem(n);
 		it->setSizeHint(QSize(150, 40));
@@ -202,6 +204,7 @@ MainWindow::MainWindow()
 	_dataPages->addWidget(_patchPage);
 	_dataPages->addWidget(_decompPage);
 	_dataPages->addWidget(_textsPage);
+	_dataPages->addWidget(_scriptViewPage);
 	dh->addWidget(_dataNav);
 	dh->addWidget(_dataPages, 1);
 	connect(_dataNav, &QListWidget::currentRowChanged, _dataPages, &QStackedWidget::setCurrentIndex);
@@ -234,7 +237,7 @@ MainWindow::MainWindow()
 	connect(_textsPage, &GameTextsPage::statusMessage, this, [this](const QString& t) { statusBar()->showMessage(t, 6000); });
 	_patchPage->setBaseProvider([this] { return _hasProject && !_project.build.gameXml.isEmpty() ? _project.abs(_project.build.gameXml) : _build->settings().gameXml; });
 	_dataNav->setCurrentRow(0);
-	ToolWindow* dataWin = makeTool(BuildTool, tr("Data Tools"), dataRoot, "dataWindow");
+	ToolWindow* dataWin = makeTool(BuildTool, tr("Tools"), dataRoot, "dataWindow");
 	_tools[ViewTool] = _tools[XmlTool] = dataWin;
 	makeTool(DocsTool, tr("Documentation"), _docs, "docsWindow");
 	dataWin->canClose = [this] {
@@ -293,6 +296,13 @@ void MainWindow::showDecompileTool()
 {
 	_dataNav->setCurrentRow(4);
 	_decompPage->refreshDefaults();
+	_tools[BuildTool]->bringToFront();
+}
+
+void MainWindow::showScriptViewTool(const QString& file)
+{
+	_dataNav->setCurrentRow(6);
+	if (!file.isEmpty()) _scriptViewPage->open(file);
 	_tools[BuildTool]->bringToFront();
 }
 
@@ -2457,10 +2467,10 @@ void MainWindow::buildMenus()
 	_toolbar->addAction(tr("Open"), this, &MainWindow::openProject);
 	_projectActions << _toolbar->addAction(tr("Save"), this, &MainWindow::saveProject);
 	_toolbar->addSeparator();
-	// Data Tools opens the shared window on whichever page was used last
+	// Tools opens the shared window on whichever page was used last
 	auto showData = [this] { _tools[BuildTool]->bringToFront(); };
-	tools->addAction(tr("&Data Tools"), QKeySequence(Qt::CTRL | Qt::Key_1), this, showData);
-	_toolbar->addAction(tr("Data Tools"), this, showData)->setToolTip(tr("Data Tools (%1)").arg(QKeySequence(Qt::CTRL | Qt::Key_1).toString(QKeySequence::NativeText)));
+	tools->addAction(tr("&Tools"), QKeySequence(Qt::CTRL | Qt::Key_1), this, showData);
+	_toolbar->addAction(tr("Tools"), this, showData)->setToolTip(tr("Tools (%1)").arg(QKeySequence(Qt::CTRL | Qt::Key_1).toString(QKeySequence::NativeText)));
 	tools->addSeparator();
 	tools->addAction(tr("&Build Data File"), this, [this] { showTool(BuildTool); });
 	tools->addAction(tr("&View Data"), this, [this] { showTool(ViewTool); });
@@ -2468,6 +2478,7 @@ void MainWindow::buildMenus()
 	tools->addAction(tr("&Patch"), this, [this] { showPatchTool(); });
 	tools->addAction(tr("D&ecompiler"), this, [this] { showDecompileTool(); });
 	tools->addAction(tr("&Game Texts"), this, [this] { showTextsTool(); });
+	tools->addAction(tr("Script &Viewer"), this, [this] { showScriptViewTool(); });
 	_toolbar->addAction(tr("Documentation"), this, [this] { showTool(DocsTool); })->setToolTip(tr("Documentation (F1)"));
 	_toolbar->addSeparator();
 	QAction* vsc = project->addAction(tr("Open in &Visual Studio Code"), QKeySequence(Qt::CTRL | Qt::Key_E), this, [this] { editInVsCode(); });
@@ -3844,6 +3855,18 @@ void MainWindow::showScriptMenu(const QPoint& pos)
 		ed->setEnabled(fileOnly && one.size() == 1);
 		ed->setToolTip(tr("Change the description, version, and the main function's return types and arguments"));
 	}
+	{
+		// View compiled script: one script file whose compiled output exists
+		const QStringList one = selectedScriptPaths();
+		const bool single = _scripts->selectedItems().size() == 1 && !_scripts->selectedItems().first()->data(0, Qt::UserRole).toString().isEmpty() && one.size() == 1;
+		const QString compiled = single ? compiledFileOf(one.first()) : QString();
+		QAction* vc = m.addAction(tr("View compiled script"), this, [this, compiled] {
+			QString err;
+			if (!scriptviewer::show(this, compiled, &err)) QMessageBox::warning(this, tr("View compiled script"), err);
+		});
+		vc->setEnabled(!compiled.isEmpty());
+		if (single && compiled.isEmpty()) vc->setToolTip(tr("Compile the script first"));
+	}
 	m.addAction(tr("Edit in Visual Studio Code"), this, [this] { editInVsCode(selectedScriptPaths()); });
 	{
 		// not for folders: that would open every file in them one by one
@@ -3881,6 +3904,18 @@ void MainWindow::saveBuildProfile()
 	if (_build->saveProfile(f)) _profileFile = f;
 }
 
+QString MainWindow::compiledFileOf(const QString& script) const
+{
+	QString name = QFileInfo(script).fileName();
+	const int dot = name.lastIndexOf('.');
+	if (dot > 0) name = name.left(dot);
+	const QString base = _project.compileDirPath() + "/" + name + ".";
+	const QString first = _project.outputFormat(script) == "pck" ? "pck" : "xml";
+	for (const QString& ext : { first, QString(first == "xml" ? "pck" : "xml") })
+		if (QFileInfo::exists(base + ext)) return base + ext;
+	return QString();
+}
+
 // files dropped on the script list: .xml / .pck go to the decompiler, .xs files are copied into the folder under the cursor, readmes into the Readme folder
 void MainWindow::dropOnScripts(const QStringList& files, QTreeWidgetItem* target)
 {
@@ -3904,6 +3939,7 @@ void MainWindow::dropOnScripts(const QStringList& files, QTreeWidgetItem* target
 	if (!compiled.isEmpty())
 	{
 		_decompPage->addFiles(compiled);
+		_decompPage->setOutputDir(dir.isEmpty() || inReadme ? scriptDir : dir);   // decompile into the folder they were dropped on
 		showDecompileTool();
 	}
 	if (!scripts.isEmpty()) addExistingFiles(dir.isEmpty() || inReadme ? scriptDir : dir, scripts);

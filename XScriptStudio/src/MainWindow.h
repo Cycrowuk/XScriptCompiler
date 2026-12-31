@@ -39,6 +39,7 @@ class ViewPage;
 class XmlEditorPage;
 class PatchPage;
 class DecompilePage;
+class ScriptViewPage;
 class GameTextsPage;
 class DocsPage;
 
@@ -74,6 +75,7 @@ public:
 	GameTextsPage* textsPage() { return _textsPage; }
 	void showTextsTool();
 	void showDecompileTool();
+	void showScriptViewTool(const QString& file = QString());
 	void showPatchTool();
 	DocsPage* docsPage() const { return _docs; }
 	ToolWindow* toolWindow(Tool t) const { return _tools[t]; }
@@ -106,6 +108,7 @@ private slots:
 	void editScriptDetails();
 	void deleteSelectedScripts();
 	void addExistingFiles(const QString& dir, QStringList files = QStringList());   // no files given: asks with a file dialog
+	QString compiledFileOf(const QString& script) const;   // the compiled .xml / .pck of a script, "" when it has not been compiled
 	void dropOnScripts(const QStringList& files, QTreeWidgetItem* target);   // copies chosen files into a script folder
 	void newScriptFolder(const QString& parentDir, bool library);
 	void openProject();
@@ -153,6 +156,7 @@ private:
 	XmlEditorPage* _xml;
 	PatchPage* _patchPage = nullptr;
 	DecompilePage* _decompPage = nullptr;
+	ScriptViewPage* _scriptViewPage = nullptr;
 	GameTextsPage* _textsPage = nullptr;
 	DocsPage* _docs;
 	ToolWindow* _tools[4] = {};
@@ -276,7 +280,7 @@ private:
 	void cancelCompile();
 	QPushButton *_btnBuildNow, *_btnOpenBuild, *_btnBrowseData, *_btnViewData;
 	QListWidget *_scriptDirs, *_libDirs, *_libFiles;
-	QTreeWidget* _scripts;
+	QTreeWidget* _scripts = nullptr;
 	QLineEdit* _filter;
 	QCheckBox* _showLibs;
 	QList<ScriptEntry> _entries;

@@ -87,6 +87,9 @@ namespace bridge
 	using DecompileProgress = std::function<void(int index, int total, const std::wstring& file, bool done, const DecompileFileResult& result)>;
 	int runDecompile(const DecompileRequest& req, const LineSink& sink, const DecompileProgress& progress);   // number of failures, -1 = could not start
 
+	// Reads a compiled script (.xml, or a gzip-packed .pck) as text; false when it cannot be read
+	bool readCompiledScript(const std::wstring& file, std::wstring& text);
+
 	// The library's --viewdata summary of a .dat file (sections and counts)
 	bool viewData(const std::wstring& datFile, const LineSink& sink);
 

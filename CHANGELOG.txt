@@ -1,4 +1,8 @@
 V0.2
+- Studio: new Script Viewer page in the Tools window (Tools > Script Viewer): open a compiled .xml / .pck, or drop one on the page. "Data Tools" is now just "Tools".
+- Studio: the compiled script viewer uses the colours and layout of the game's x2script.xsl (black page, grey source block, blue line numbers, green values, black comments).
+- Studio: right-click a script > View compiled script shows the compiled .xml / .pck (its source text with colours, and the raw XML). Also --viewscript <file>. Fixed a possible crash at start-up (an uninitialised pointer touched by the drag and drop code).
+- Studio: dropping .xml / .pck files on a script folder sets the decompiler's output folder to that folder.
 - Studio: files can be dropped on the script list: .xml / .pck open in the decompiler, .xs files are copied into the folder under the cursor, readmes into the Readme folder.
 - Studio: the script / library / include folder lists and the library file / global include lists show a folder or file icon per entry.
 - Studio: the start page's recent projects show the Xs icon, the project name on the left and its folder on the right (shortened when long, full path in the tooltip).
