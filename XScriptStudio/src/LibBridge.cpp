@@ -703,6 +703,7 @@ int runCompile(const CompileRequest& req, const LineSink& sinkOut, const Compile
 					CompileText ct; ct.page = t.page; ct.id = t.id; ct.text = t.text; ct.file = t.file; ct.line = t.line;
 					res.texts.push_back(ct);
 				}
+			for (const std::wstring& f : includedFiles()) res.includedFiles.push_back(f);
 			if (!ok && res.errors == 0) { CompileMessage m; m.error = true; m.text = L"The script could not be compiled."; res.messages.push_back(m); res.errors = 1; }
 			progress(i, total, in, true, res);
 		}

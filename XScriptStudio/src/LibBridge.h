@@ -68,7 +68,7 @@ namespace bridge
 		std::wstring file, message;      // where (as the compiler printed it) and the message alone
 		int line = 0, column = 0;        // 1-based; 0 = not given
 	};
-	struct CompileFileResult { bool ok = false; int errors = 0, warnings = 0; std::vector<CompileMessage> messages; std::vector<CompileText> texts; };
+	struct CompileFileResult { bool ok = false; int errors = 0, warnings = 0; std::vector<CompileMessage> messages; std::vector<CompileText> texts; std::vector<std::wstring> includedFiles; };
 	// progress: (index starting at 0, total, file, false before the file / true afterwards, the result - only meaningful when done). Called from the calling thread.
 	using CompileProgress = std::function<void(int index, int total, const std::wstring& file, bool done, const CompileFileResult& result)>;
 	// Compiles the files in-process like `--load_data <dat> --compile <files> --outdir <dir>`. Returns the number of failed files, or -1 when

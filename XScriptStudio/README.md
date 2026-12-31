@@ -296,6 +296,8 @@ Only those lines are rewritten; the function body, other directives, comments, l
 
 Tick **Raise #VERSION automatically...** on the Compile tab to have Studio raise a script's `#VERSION` by one whenever the script has changed since it was last compiled (a script with no `#VERSION` gets `#VERSION 1`).
 After each successful compile the script's CRC is kept in `<project>.xsver` (next to the `.xsproj`, so it can be committed or ignored); the CRC ignores the `#VERSION` line and line ends, so changing the version by hand or converting CRLF/LF does not count as a change.
+
+Compile (F7) skips scripts that did not change: `<project>.xscache` stores the CRC, size and date of each script and of all files it included, plus a signature of the data file and compile settings. Use Project > Rebuild all (Ctrl+F7) to compile everything. Changes to other scripts' definitions (used by `call` type checks) are not tracked, so use Rebuild all after changing those.
 The first compile of a script only starts tracking (its version is kept). If a compile fails, the old version is put back and the CRC is not updated. Scripts only; a changed library or include does not raise the version of the scripts that use it.
 Per script: right-click > **Auto version** > Project setting / Always / Never (stored in the `.xsproj` as `scriptAutoVersion`). It also applies to `--compile`.
 

@@ -99,7 +99,10 @@ namespace XScript {
 		std::vector<std::wstring> data;
 	};
 
-	class CScriptParser
+	// every file #included while compiling (resolved paths), cleared by compileScriptFile
+std::vector<std::wstring>& usedIncludeFiles();
+
+class CScriptParser
 	{
 	private:
 		CScript*				_currentScript;

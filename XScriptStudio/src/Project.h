@@ -104,6 +104,7 @@ public:
 	QString autoVersionSetting(const QString& absPath) const;     // "", "on" or "off" (the script's own setting; "" = follow the project)
 	bool autoVersionFor(const QString& absPath) const;
 	void setScriptAutoVersion(const QString& absPath, const QString& setting);
+	QString cacheStatePath() const;                                // <project>.xscache: what each script was compiled from (to skip unchanged scripts)
 	QString versionStatePath() const;                              // <project>.xsver: the CRC of each script at its last compile
 	void setScriptFormat(const QString& absPath, const QString& format);   // "" = back to the default
 	QString compiledFile(const QString& absPath) const;       // <compile folder>/<script name>.xml|.pck

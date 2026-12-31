@@ -245,6 +245,12 @@ std::wstring CScriptParser::resolveInclude(const std::wstring& name, const std::
 	return std::wstring();
 }
 
+std::vector<std::wstring>& XScript::usedIncludeFiles()
+{
+	static std::vector<std::wstring> files;
+	return files;
+}
+
 bool CScriptParser::includeFile(const std::wstring& filename)
 {
 	// A file given with --include is only included once, even when the script also has an #include for it
@@ -301,6 +307,12 @@ bool CScriptParser::includeFile(const std::wstring& filename)
 	}
 
 	addCurrentFile(filename);
+	{
+		// remember the file for includedFiles() (the compile cache of XScript Studio)
+		auto& used = usedIncludeFiles();
+		if (std::find(used.begin(), used.end(), filename) == used.end())
+			used.push_back(filename);
+	}
 
 	infile.close();
 

@@ -660,6 +660,11 @@ void clearGlobalIncludes()
 	g_globalIncludes.clear();
 }
 
+const std::vector<std::wstring>& includedFiles()
+{
+	return XScript::usedIncludeFiles();
+}
+
 void addIncludeDir(const std::wstring& dir)
 {
 	std::wstring w = dir;
@@ -1013,6 +1018,7 @@ bool compileScriptFile(const std::wstring& filename, const std::wstring& out, co
 	if (!g_scriptData)
 		throw std::runtime_error("Unable to Compile script, No game data loaded");
 
+	XScript::usedIncludeFiles().clear();
 	XScript::CScriptParser parser(g_scriptData);
 	parser.setTextExport(!g_textExportFile.empty());
 	parser.setGlobalIncludes(g_globalIncludes);

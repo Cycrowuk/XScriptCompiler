@@ -34,6 +34,11 @@
 #include <QLabel>
 #include <QLineEdit>
 #include <QListWidget>
+#include <QMimeData>
+#include <QDropEvent>
+#include <QStyledItemDelegate>
+#include <QPainter>
+#include <QStyleOptionViewItem>
 #include <QMenu>
 #include <QScrollArea>
 #include <QActionGroup>
@@ -41,12 +46,16 @@
 #include <QSet>
 #include <QGuiApplication>
 #include <QTimer>
+#include <QElapsedTimer>
 #include <algorithm>
 #include <QComboBox>
 #include <QDirIterator>
 #include <QSpinBox>
 #include <QCoreApplication>
 #include <QSaveFile>
+#include <fstream>
+#include <cerrno>
+#include <QCryptographicHash>
 #include <QJsonArray>
 #include <QJsonObject>
 #include <QJsonDocument>
@@ -121,6 +130,44 @@ void ToolWindow::closeEvent(QCloseEvent* e)
 }
 
 // ── MainWindow ──────────────────────────────────────────────────────────────────────────────────
+namespace {
+// one row of the start page's recent list: Xs icon, project name on the left, its folder on the right (elided with ... when too long)
+class RecentDelegate : public QStyledItemDelegate
+{
+public:
+	using QStyledItemDelegate::QStyledItemDelegate;
+	QSize sizeHint(const QStyleOptionViewItem&, const QModelIndex&) const override { return QSize(100, 40); }
+	void paint(QPainter* p, const QStyleOptionViewItem& opt, const QModelIndex& idx) const override
+	{
+		QStyleOptionViewItem o = opt;
+		o.text.clear();
+		o.icon = QIcon();
+		const QWidget* w = opt.widget;
+		(w ? w->style() : QApplication::style())->drawControl(QStyle::CE_ItemViewItem, &o, p, w);
+		p->save();
+		const QRect r = opt.rect.adjusted(10, 0, -10, 0);
+		static const QIcon ico(QStringLiteral(":/xs-64.png"));
+		const int is = 28;
+		ico.paint(p, QRect(r.left(), r.top() + (r.height() - is) / 2, is, is));
+		const bool sel = opt.state & QStyle::State_Selected;
+		const QColor fg = sel ? opt.palette.color(QPalette::HighlightedText) : opt.palette.color(QPalette::Text);
+		QFont bold = opt.font; bold.setBold(true);
+		const int textLeft = r.left() + is + 10;
+		const int nameW = qMin(QFontMetrics(bold).horizontalAdvance(idx.data(Qt::DisplayRole).toString()) + 4, (r.right() - textLeft) / 2);
+		p->setFont(bold);
+		p->setPen(fg);
+		const QRect nameR(textLeft, r.top(), nameW, r.height());
+		p->drawText(nameR, Qt::AlignVCenter | Qt::AlignLeft, QFontMetrics(bold).elidedText(idx.data(Qt::DisplayRole).toString(), Qt::ElideRight, nameW));
+		const QRect pathR(textLeft + nameW + 16, r.top(), r.right() - (textLeft + nameW + 16), r.height());
+		QColor mut = fg; mut.setAlpha(sel ? 220 : 150);
+		p->setFont(opt.font);
+		p->setPen(mut);
+		p->drawText(pathR, Qt::AlignVCenter | Qt::AlignRight, QFontMetrics(opt.font).elidedText(idx.data(Qt::UserRole + 1).toString(), Qt::ElideMiddle, pathR.width()));
+		p->restore();
+	}
+};
+}   // namespace
+
 MainWindow::MainWindow()
 {
 	_build = new BuildPage;
@@ -298,6 +345,17 @@ void MainWindow::buildUi()
 	// ── welcome page (no project open)
 	auto* welcome = new QWidget;
 	auto* wl = new QVBoxLayout(welcome);
+	wl->setContentsMargins(0, 0, 0, 12);
+	{
+		// the banner across the top; scaled down when the window is narrower than the image
+		auto* banner = new QLabel;
+		banner->setObjectName("welcomeBanner");
+		banner->setMinimumSize(1, 1);
+		banner->setAlignment(Qt::AlignCenter);
+		banner->setPixmap(QPixmap(":/banner.png"));
+		banner->installEventFilter(this);
+		wl->addWidget(banner);
+	}
 	wl->addStretch(1);
 	auto* wt = new QLabel(tr("No project open"));
 	wt->setObjectName("pageTitle");
@@ -311,6 +369,23 @@ void MainWindow::buildUi()
 	auto* wopen = new QPushButton(tr("Open project..."));
 	wb->addStretch(1); wb->addWidget(wnew); wb->addWidget(wopen); wb->addStretch(1);
 	wl->addWidget(wt); wl->addWidget(wd); wl->addSpacing(12); wl->addLayout(wb);
+	{
+		auto* rl = new QLabel(tr("Recent projects"));
+		rl->setObjectName("pageTitle");
+		rl->setAlignment(Qt::AlignCenter);
+		_welcomeRecent = new QListWidget;
+		_welcomeRecent->setMaximumWidth(640);
+		_welcomeRecent->setMaximumHeight(190);
+		_welcomeRecent->setItemDelegate(new RecentDelegate(_welcomeRecent));
+		_welcomeRecent->setMouseTracking(true);
+		auto* rr = new QHBoxLayout;
+		rr->addStretch(1); rr->addWidget(_welcomeRecent, 4); rr->addStretch(1);
+		wl->addSpacing(16); wl->addWidget(rl); wl->addLayout(rr);
+		connect(_welcomeRecent, &QListWidget::itemActivated, this, [this](QListWidgetItem* it) {
+			const QString f = it->data(Qt::UserRole).toString();
+			if (!f.isEmpty() && maybeSaveProject()) openProjectFile(f);
+		});
+	}
 	wl->addStretch(2);
 	connect(wnew, &QPushButton::clicked, this, &MainWindow::newProject);
 	connect(wopen, &QPushButton::clicked, this, &MainWindow::openProject);
@@ -347,8 +422,12 @@ void MainWindow::buildUi()
 	_pkgPluginType = new QComboBox; _pkgPluginType->setEditable(true);
 	_pkgScriptType = new QComboBox; _pkgScriptType->setEditable(true);
 	_pkgForum = new QLineEdit; _pkgWeb = new QLineEdit; _pkgEmail = new QLineEdit;
-	_pkgDepends = new QPlainTextEdit; _pkgDepends->setMaximumHeight(60);
-	_pkgDepends->setPlaceholderText(tr("one per line, e.g. Unofficial Patch|1.3.20|Cycrow"));
+	_pkgDepends = new QTableWidget(0, 3);
+	_pkgDepends->setHorizontalHeaderLabels({ tr("Package"), tr("Author"), tr("Minimum version") });
+	_pkgDepends->horizontalHeader()->setSectionResizeMode(QHeaderView::Stretch);
+	_pkgDepends->verticalHeader()->setVisible(false);
+	_pkgDepends->setMinimumHeight(110);
+	_pkgDepends->setToolTip(tr("Packages this one needs. Written to the SPK script as \"Depend: package|version|author\""));
 	auto* grow = new QHBoxLayout; grow->addWidget(_pkgGame, 1); grow->addWidget(new QLabel(tr("version"))); grow->addWidget(_pkgGameVer);
 	gf->addRow(tr("Game"), grow);
 	gf->addRow(tr("Plugin type"), _pkgPluginType);
@@ -356,7 +435,34 @@ void MainWindow::buildUi()
 	gf->addRow(tr("Forum link"), _pkgForum);
 	gf->addRow(tr("Update address"), _pkgWeb);
 	gf->addRow(tr("Email"), _pkgEmail);
-	gf->addRow(tr("Depends on"), _pkgDepends);
+	{
+		auto* dbox = new QVBoxLayout;
+		dbox->setContentsMargins(0, 0, 0, 0);
+		dbox->addWidget(_pkgDepends);
+		auto* drow = new QHBoxLayout;
+		auto* dadd = new QPushButton(tr("Add"));
+		auto* ddel = new QPushButton(tr("Remove"));
+		drow->addWidget(dadd); drow->addWidget(ddel); drow->addStretch(1);
+		dbox->addLayout(drow);
+		auto* dw = new QWidget; dw->setLayout(dbox);
+		gf->addRow(tr("Depends on"), dw);
+		connect(dadd, &QPushButton::clicked, this, [this] {
+			const int r = _pkgDepends->rowCount();
+			_pkgDepends->insertRow(r);
+			for (int c = 0; c < 3; ++c) _pkgDepends->setItem(r, c, new QTableWidgetItem);
+			_pkgDepends->setCurrentCell(r, 0);
+			_pkgDepends->editItem(_pkgDepends->item(r, 0));
+		});
+		connect(ddel, &QPushButton::clicked, this, [this] {
+			QSet<int> rows;
+			for (const QModelIndex& i : _pkgDepends->selectionModel()->selectedIndexes()) rows << i.row();
+			if (rows.isEmpty() && _pkgDepends->currentRow() >= 0) rows << _pkgDepends->currentRow();
+			QList<int> sorted = rows.values();
+			std::sort(sorted.begin(), sorted.end(), std::greater<int>());
+			for (int r : sorted) _pkgDepends->removeRow(r);
+			onSettingsEdited();
+		});
+	}
 	{
 		auto* lrow = new QHBoxLayout;
 		auto* lreload = new QPushButton(tr("Reload lists"));
@@ -384,7 +490,7 @@ void MainWindow::buildUi()
 		for (QLineEdit* e : { _pkgForum, _pkgEmail, _pkgWeb }) connect(e, &QLineEdit::textEdited, this, &MainWindow::onSettingsEdited);
 		connect(_pkgPluginType, &QComboBox::editTextChanged, this, &MainWindow::onSettingsEdited);
 		connect(_pkgScriptType, &QComboBox::editTextChanged, this, &MainWindow::onSettingsEdited);
-		connect(_pkgDepends, &QPlainTextEdit::textChanged, this, &MainWindow::onSettingsEdited);
+		connect(_pkgDepends, &QTableWidget::itemChanged, this, &MainWindow::onSettingsEdited);
 	}
 	gf->addRow(tr("Project file"), _projFile);
 	tabs->addTab(scrollPage(gen), tr("General"));
@@ -751,7 +857,7 @@ void MainWindow::buildUi()
 		sl->addRow(_spkBuild); sl->addRow(r1);
 		connect(spkSettings, &QPushButton::clicked, this, [this] { showSettings("spktool"); });
 		_pkgExportZip = new QCheckBox(tr("Also create a zip with the SPK (ExportZip)"));
-		_pkgExportZip->setToolTip(tr("Adds \"ExportZip: $SAVEDIR/$AUTOSAVE\" to the packager script: spktool writes a zip next to the SPK"));
+		_pkgExportZip->setToolTip(tr("Adds \"ExportZip: <game id> $SAVEDIR/$AUTOSAVE\" (e.g. X3FL) to the packager script: spktool writes a zip next to the SPK"));
 		spkForm->addRow(_pkgExportZip);
 		connect(_pkgExportZip, &QCheckBox::toggled, this, &MainWindow::onSettingsEdited);
 		_pkgSpktoolBox = sbox;
@@ -904,6 +1010,9 @@ void MainWindow::buildUi()
 	_scripts->setAlternatingRowColors(true);
 	_scripts->setUniformRowHeights(true);
 	_scripts->setContextMenuPolicy(Qt::CustomContextMenu);
+	_scripts->setAcceptDrops(true);
+	_scripts->viewport()->setAcceptDrops(true);
+	_scripts->viewport()->installEventFilter(this);
 	_count = new QLabel;
 	_count->setObjectName("muted");
 	rv->addWidget(_scripts, 1);
@@ -1198,6 +1307,41 @@ void MainWindow::showSettings(const QString& page)
 	if (appsettings::run(this, page)) updateSpkControls();
 }
 
+void MainWindow::beginBusy(const QString& label)
+{
+	if (!_busyTimer) _busyTimer = new QTimer(this);
+	_busyTimer->disconnect();
+	_busyClock.start();
+	_compProgress->setRange(0, 0);   // busy indicator
+	_compProgress->setFormat(QString());
+	_compProgress->setVisible(true);
+	auto tick = [this, label] {
+		const int s = int(_busyClock.elapsed() / 1000);
+		setCompileStatus(tr("%1 ... %2:%3").arg(label).arg(s / 60).arg(s % 60, 2, 10, QChar('0')), "#1d4ed8");
+	};
+	connect(_busyTimer, &QTimer::timeout, this, tick);
+	tick();
+	_busyTimer->start(1000);
+}
+
+void MainWindow::endBusy()
+{
+	if (_busyTimer) _busyTimer->stop();
+	_compProgress->setRange(0, 1);
+	_compProgress->setVisible(false);
+}
+
+void MainWindow::showPackageDone(const QString& message, const QString& folder)
+{
+	if (QGuiApplication::platformName() == "offscreen") return;
+	QMessageBox box(QMessageBox::Information, tr("Package complete"), message, QMessageBox::NoButton, this);
+	QPushButton* view = box.addButton(tr("View Folder"), QMessageBox::ActionRole);
+	QPushButton* close = box.addButton(tr("Close"), QMessageBox::RejectRole);
+	box.setDefaultButton(close);
+	box.exec();
+	if (box.clickedButton() == view) QDesktopServices::openUrl(QUrl::fromLocalFile(folder));
+}
+
 void MainWindow::runSpkTool(const QString& sps)
 {
 	const QString tool = spkToolPath();
@@ -1214,21 +1358,59 @@ void MainWindow::runSpkTool(const QString& sps)
 	proc->setProcessChannelMode(QProcess::MergedChannels);
 	proc->setWorkingDirectory(QFileInfo(sps).absolutePath());
 	_compLog->appendPlainText(tr("Running %1 %2").arg(QDir::toNativeSeparators(tool), args));
-	setCompileStatus(tr("Running spktool..."), "#1d4ed8");
+	beginBusy(tr("Building the package with spktool"));
 	connect(proc, &QProcess::readyRead, this, [this, proc] { _compLog->appendPlainText(QString::fromLocal8Bit(proc->readAll()).trimmed()); });
 	connect(proc, &QProcess::errorOccurred, this, [this, proc](QProcess::ProcessError e) {
 		if (e != QProcess::FailedToStart) return;
 		_compLog->appendPlainText(tr("spktool could not be started: %1").arg(proc->errorString()));
-		setCompileStatus(tr("spktool could not be started"), "#b3261e"); _compDock->show();
+		endBusy(); setCompileStatus(tr("spktool could not be started"), "#b3261e"); _compDock->show();
 		proc->deleteLater();
 	});
-	connect(proc, &QProcess::finished, this, [this, proc](int code, QProcess::ExitStatus st) {
+	connect(proc, &QProcess::finished, this, [this, proc, sps](int code, QProcess::ExitStatus st) {
 		_compLog->appendPlainText(QString::fromLocal8Bit(proc->readAll()).trimmed());
-		if (st == QProcess::NormalExit && code == 0) setCompileStatus(tr("spktool finished OK - %1").arg(QTime::currentTime().toString("HH:mm:ss")), "#15803d");
+		endBusy();
+		const int secs = int(_busyClock.elapsed() / 1000);
+		if (st == QProcess::NormalExit && code == 0)
+		{
+			setCompileStatus(tr("spktool finished OK - %1").arg(QTime::currentTime().toString("HH:mm:ss")), "#15803d");
+			showPackageDone(tr("The package was built in %1:%2.\n\n%3").arg(secs / 60).arg(secs % 60, 2, 10, QChar('0')).arg(QDir::toNativeSeparators(QFileInfo(sps).absolutePath())), QFileInfo(sps).absolutePath());
+		}
 		else { setCompileStatus(tr("spktool failed (exit code %1) - see the compile output").arg(code), "#b3261e"); _compDock->show(); }
 		proc->deleteLater();
 	});
 	proc->start(tool, QProcess::splitCommand(args));
+}
+
+void MainWindow::setDependsRows(const QStringList& deps)
+{
+	QSignalBlocker sb(_pkgDepends);
+	_pkgDepends->setRowCount(0);
+	for (const QString& d : deps)
+	{
+		if (d.trimmed().isEmpty()) continue;
+		const QStringList p = d.split('|');   // name | minimum version | author
+		const int r = _pkgDepends->rowCount();
+		_pkgDepends->insertRow(r);
+		_pkgDepends->setItem(r, 0, new QTableWidgetItem(p.value(0).trimmed()));
+		_pkgDepends->setItem(r, 1, new QTableWidgetItem(p.value(2).trimmed()));
+		_pkgDepends->setItem(r, 2, new QTableWidgetItem(p.value(1).trimmed()));
+	}
+}
+
+QStringList MainWindow::dependsRows() const
+{
+	QStringList out;
+	for (int r = 0; r < _pkgDepends->rowCount(); ++r)
+	{
+		auto cell = [&](int c) { const auto* it = _pkgDepends->item(r, c); return it ? it->text().trimmed().remove('|') : QString(); };
+		const QString name = cell(0), author = cell(1), ver = cell(2);
+		if (name.isEmpty()) continue;
+		QString line = name;
+		if (!ver.isEmpty() || !author.isEmpty()) line += "|" + ver;
+		if (!author.isEmpty()) line += "|" + author;
+		out << line;
+	}
+	return out;
 }
 
 void MainWindow::fillPackagerLists()
@@ -1488,8 +1670,7 @@ void MainWindow::makeAppend()
 	if (!r.ok) { fail(r.error); return; }
 	for (const QString& w : r.warnings) _compLog->appendPlainText(tr("Warning: %1").arg(w));
 	for (const QString& s : r.skipped) _compLog->appendPlainText(tr("Skipped extra file %1: the package already has a file of that name").arg(s));
-	setCompileStatus(tr("Running spktool..."), "#1d4ed8");
-	QApplication::setOverrideCursor(Qt::WaitCursor);
+	beginBusy(tr("Adding files to the SPK with spktool"));
 	int failed = 0;
 	for (const QStringList& args : r.commands)
 	{
@@ -1501,15 +1682,22 @@ void MainWindow::makeAppend()
 		_compLog->appendPlainText(tr("spktool %1").arg(shown.join(' ')));
 		proc.start(tool, args);
 		if (!proc.waitForStarted(10000)) { _compLog->appendPlainText(tr("spktool could not be started: %1").arg(proc.errorString())); ++failed; break; }
-		if (!proc.waitForFinished(300000)) { proc.kill(); _compLog->appendPlainText(tr("spktool did not finish")); ++failed; break; }
+		QElapsedTimer cmdClock; cmdClock.start();
+		bool done = false;
+		while (!(done = proc.waitForFinished(100)) && cmdClock.elapsed() < 3600000) QApplication::processEvents();   // keeps the window (and the elapsed time) alive
+		if (!done) { proc.kill(); _compLog->appendPlainText(tr("spktool did not finish")); ++failed; break; }
 		const QString out = QString::fromLocal8Bit(proc.readAll()).trimmed();
 		if (!out.isEmpty()) _compLog->appendPlainText(out);
 		if (proc.exitStatus() != QProcess::NormalExit || proc.exitCode() != 0) { ++failed; _compLog->appendPlainText(tr("spktool failed (exit code %1)").arg(proc.exitCode())); }
 		QApplication::processEvents();
 	}
-	QApplication::restoreOverrideCursor();
+	endBusy();
 	if (failed) { setCompileStatus(tr("Append finished with %n error(s) - see the compile output", "", failed), "#b3261e"); _compDock->show(); }
-	else setCompileStatus(tr("Appended %1 command(s) to %2").arg(r.commands.size()).arg(QFileInfo(spk).fileName()), "#15803d");
+	else
+	{
+		setCompileStatus(tr("Appended %1 command(s) to %2").arg(r.commands.size()).arg(QFileInfo(spk).fileName()), "#15803d");
+		showPackageDone(tr("Added the files to %1.").arg(QDir::toNativeSeparators(spk)), QFileInfo(spk).absolutePath());
+	}
 }
 
 void MainWindow::makePackage(bool zip)
@@ -1532,6 +1720,7 @@ void MainWindow::makePackage(bool zip)
 	setCompileStatus(tr("Created %1").arg(QFileInfo(r.output).fileName()) + (r.warnings.isEmpty() ? QString() : tr(" - %1 warning(s)").arg(r.warnings.size())), r.warnings.isEmpty() ? "#15803d" : "#a15c00");
 	if (!r.warnings.isEmpty()) _compDock->show();
 	if (!zip && _project.pkgBuildSpk) runSpkTool(r.output);
+	else showPackageDone(tr("Created %1").arg(QDir::toNativeSeparators(r.output)), QFileInfo(r.output).absolutePath());
 	// skipped extra files: offer to take them out of the list (not in unattended runs)
 	if (!r.skipped.isEmpty() && QGuiApplication::platformName() != "offscreen")
 	{
@@ -1599,6 +1788,22 @@ void MainWindow::ensureData(std::function<void(bool)> cont)
 	_build->startBuildNoPrompt();
 }
 
+void MainWindow::cleanProject()
+{
+	if (!_hasProject || _compiling) return;
+	const QString p = _project.cacheStatePath();
+	if (!p.isEmpty() && QFileInfo::exists(p) && !QFile::remove(p))
+	{
+		setCompileStatus(tr("Could not delete %1").arg(QDir::toNativeSeparators(p)), "#b3261e");
+		return;
+	}
+	_libInfo.clear();
+	for (auto it = _itemByPath.constBegin(); it != _itemByPath.constEnd(); ++it)
+		if (it.value()) styleScriptItem(it.value());
+	updateFolderSummaries();
+	setCompileStatus(tr("Project cleaned - the next Compile will compile every script"), "#1d4ed8");
+}
+
 void MainWindow::cancelCompile()
 {
 	if (!_compiling || !_compCancel || _compCancel->load()) return;
@@ -1608,12 +1813,197 @@ void MainWindow::cancelCompile()
 	setCompileStatus(tr("Cancelling - waiting for the current script to finish..."), "#a15c00");
 }
 
-void MainWindow::compileProject(const QStringList& filesIn)
+
+// ---- compile cache: what every script was compiled from, so Compile all can skip the scripts that did not change ----
+namespace {
+struct CacheDep { QString path; qint64 size = 0, mtime = 0; QString crc; };
+struct CacheEntry
+{
+	qint64 size = 0, mtime = 0, outSize = 0, outMtime = 0, when = 0;
+	QString crc, ctx, out;
+	int errors = 0, warnings = 0;
+	QList<CacheDep> deps;
+	QJsonArray messages;
+};
+using CacheMap = QMap<QString, CacheEntry>;   // by project-relative script path
+
+QString fileCrcHex(const QString& path)
+{
+	QFile f(path);
+	if (!f.open(QIODevice::ReadOnly)) return QString();
+	QCryptographicHash h(QCryptographicHash::Md5);
+	h.addData(&f);
+	return QString::fromLatin1(h.result().toHex());
+}
+QString normPath(const QString& p)
+{
+	const QFileInfo fi(p);
+	const QString c = fi.canonicalFilePath();
+	return c.isEmpty() ? QDir::cleanPath(fi.absoluteFilePath()) : c;
+}
+CacheDep statDep(const QString& path)
+{
+	CacheDep d; d.path = path;
+	const QFileInfo fi(path);
+	d.size = fi.size(); d.mtime = fi.lastModified().toMSecsSinceEpoch();
+	d.crc = fileCrcHex(path);
+	return d;
+}
+// size and date equal: unchanged; date different but size equal: compare the CRC; anything else: changed
+bool depUnchanged(const CacheDep& d, const QString& absPath)
+{
+	const QFileInfo fi(absPath);
+	if (!fi.exists() || fi.size() != d.size) return false;
+	if (fi.lastModified().toMSecsSinceEpoch() == d.mtime) return true;
+	return !d.crc.isEmpty() && fileCrcHex(absPath) == d.crc;
+}
+CacheMap loadCache(const Project& p, QHash<QString, qint64>* libs = nullptr, QHash<QString, QPair<qint64, qint64>>* libStat = nullptr, QString* status = nullptr)
+{
+	CacheMap m;
+	QFile f(p.cacheStatePath());
+	if (p.cacheStatePath().isEmpty() || !f.open(QIODevice::ReadOnly)) { if (status) *status = QStringLiteral("no cache file yet (%1)").arg(QDir::toNativeSeparators(p.cacheStatePath())); return m; }
+	QJsonParseError pe;
+	const QJsonDocument doc = QJsonDocument::fromJson(f.readAll(), &pe);
+	if (pe.error != QJsonParseError::NoError) { if (status) *status = QStringLiteral("the cache file could not be read (%1 at offset %2)").arg(pe.errorString()).arg(pe.offset); return m; }
+	const QJsonObject root = doc.object();
+	if (root.value("version").toInt() != 1) { if (status) *status = QStringLiteral("the cache file has another format"); return m; }
+	const QJsonObject sc = root.value("scripts").toObject();
+	for (auto it = sc.begin(); it != sc.end(); ++it)
+	{
+		const QJsonObject o = it.value().toObject();
+		CacheEntry e;
+		e.size = (qint64)o.value("size").toDouble(); e.mtime = (qint64)o.value("mtime").toDouble();
+		e.outSize = (qint64)o.value("outSize").toDouble(); e.outMtime = (qint64)o.value("outMtime").toDouble();
+		e.when = (qint64)o.value("when").toDouble();
+		e.crc = o.value("crc").toString(); e.ctx = o.value("ctx").toString(); e.out = o.value("out").toString();
+		e.errors = o.value("errors").toInt(); e.warnings = o.value("warnings").toInt();
+		for (const QJsonValue& v : o.value("deps").toArray())
+		{
+			const QJsonObject d = v.toObject();
+			CacheDep cd; cd.path = d.value("p").toString(); cd.size = (qint64)d.value("size").toDouble(); cd.mtime = (qint64)d.value("mtime").toDouble(); cd.crc = d.value("crc").toString();
+			e.deps << cd;
+		}
+		e.messages = o.value("messages").toArray();
+		m.insert(it.key(), e);
+	}
+	if (status) *status = QStringLiteral("%1 script(s) in the cache").arg(m.size());
+	if (libs)
+	{
+		const QJsonObject lb = root.value("libraries").toObject();
+		for (auto it = lb.begin(); it != lb.end(); ++it)
+		{
+			const QJsonObject o = it.value().toObject();
+			libs->insert(it.key(), o.value("used").toInt());
+			if (libStat) libStat->insert(it.key(), qMakePair((qint64)o.value("size").toDouble(), (qint64)o.value("mtime").toDouble()));
+		}
+	}
+	return m;
+}
+QString& cacheWriteError() { static QString e; return e; }
+bool saveCache(const Project& p, const CacheMap& m, const QHash<QString, QPair<int, QPair<qint64, qint64>>>& libs)
+{
+	if (p.cacheStatePath().isEmpty()) return true;
+	QJsonObject sc;
+	for (auto it = m.begin(); it != m.end(); ++it)
+	{
+		const CacheEntry& e = it.value();
+		QJsonObject o;
+		o["size"] = (double)e.size; o["mtime"] = (double)e.mtime; o["crc"] = e.crc; o["ctx"] = e.ctx;
+		o["out"] = e.out; o["outSize"] = (double)e.outSize; o["outMtime"] = (double)e.outMtime; o["when"] = (double)e.when;
+		o["errors"] = e.errors; o["warnings"] = e.warnings;
+		QJsonArray deps;
+		for (const CacheDep& d : e.deps) { QJsonObject x; x["p"] = d.path; x["size"] = (double)d.size; x["mtime"] = (double)d.mtime; x["crc"] = d.crc; deps.append(x); }
+		o["deps"] = deps;
+		o["messages"] = e.messages;
+		sc[it.key()] = o;
+	}
+	QJsonObject lb;
+	for (auto it = libs.begin(); it != libs.end(); ++it)
+	{
+		QJsonObject o; o["used"] = it.value().first; o["size"] = (double)it.value().second.first; o["mtime"] = (double)it.value().second.second;
+		lb[it.key()] = o;
+	}
+	QJsonObject root; root["version"] = 1; root["scripts"] = sc; root["libraries"] = lb;
+	const QByteArray data = QJsonDocument(root).toJson(QJsonDocument::Compact);
+	// Qt's own file writes were refused on one machine ("Unknown error", -1), so several ways are tried: Qt in small pieces, then the C++ runtime
+	QString& err = cacheWriteError();
+	err.clear();
+	const QString target = p.cacheStatePath();
+	auto writeQt = [&](const QString& path) {
+		QFile f(path);
+		if (!f.open(QIODevice::WriteOnly | QIODevice::Truncate)) { err += QStringLiteral("[open %1: %2] ").arg(path, f.errorString()); return false; }
+		qint64 done = 0;
+		while (done < data.size())
+		{
+			const qint64 n = f.write(data.constData() + done, qMin<qint64>(4096, data.size() - done));
+			if (n <= 0) { err += QStringLiteral("[Qt write at %1 of %2: %3] ").arg(done).arg(data.size()).arg(f.errorString()); f.close(); return false; }
+			done += n;
+		}
+		if (!f.flush()) { err += QStringLiteral("[flush: %1] ").arg(f.errorString()); f.close(); return false; }
+		f.close();
+		return true;
+	};
+	auto writeStd = [&](const QString& path) {
+#ifdef Q_OS_WIN
+		std::ofstream o(reinterpret_cast<const wchar_t*>(path.utf16()), std::ios::binary | std::ios::trunc);
+#else
+		std::ofstream o(path.toStdString(), std::ios::binary | std::ios::trunc);
+#endif
+		if (!o) { err += QStringLiteral("[std open failed, errno %1] ").arg(errno); return false; }
+		o.write(data.constData(), data.size());
+		o.flush();
+		if (!o) { err += QStringLiteral("[std write failed, errno %1] ").arg(errno); return false; }
+		return true;
+	};
+	for (int attempt = 0; attempt < 2; ++attempt)
+	{
+		if (writeQt(target) || writeStd(target)) { err.clear(); return true; }
+		QThread::msleep(100);
+	}
+	return false;
+}
+}   // namespace
+
+void MainWindow::loadLibInfo()
+{
+	_libInfo.clear();
+	if (!_hasProject) return;
+	const CacheMap cm = loadCache(_project);
+	refreshLibInfo(&cm);
+}
+
+// the library marks come from the CRCs recorded per script, so they are right after every script and survive a cancelled compile
+void MainWindow::refreshLibInfo(const void* cacheMap)
+{
+	const CacheMap& cm = *static_cast<const CacheMap*>(cacheMap);
+	QHash<QString, QList<const CacheDep*>> uses;
+	for (auto it = cm.constBegin(); it != cm.constEnd(); ++it)
+		for (const CacheDep& d : it->deps) uses[normPath(_project.abs(d.path))].append(&d);
+	_libInfo.clear();
+	if (cm.isEmpty()) return;
+	for (const ScriptEntry& e : _project.scripts())
+	{
+		if (!e.library) continue;
+		LibInfo li;
+		const auto u = uses.constFind(normPath(e.path));
+		const QFileInfo fi(e.path);
+		li.size = fi.size(); li.mtime = fi.lastModified().toMSecsSinceEpoch();
+		if (u != uses.constEnd())
+		{
+			li.usedBy = u->size();
+			for (const CacheDep* d : *u)
+				if (!depUnchanged(*d, e.path)) { li.size = -1; break; }   // some script was compiled from another version
+		}
+		_libInfo.insert(e.path, li);
+	}
+}
+
+void MainWindow::compileProject(const QStringList& filesIn, bool force)
 {
 	if (!_hasProject || _compiling) return;
 	if (!_autoBuilding && (_build->isBuilding() || (_project.autoBuildData && _project.dataStale())))
 	{
-		ensureData([this, filesIn](bool ok) { if (ok) compileProject(filesIn); else emit compileFinished(false); });
+		ensureData([this, filesIn, force](bool ok) { if (ok) compileProject(filesIn, force); else emit compileFinished(false); });
 		return;
 	}
 	if (_build->isBuilding()) { setCompileStatus(tr("A data file is being built - try again when it finishes."), "#b3261e"); return; }
@@ -1686,6 +2076,78 @@ void MainWindow::compileProject(const QStringList& filesIn)
 	for (const QString& w : _project.errorWarnings) req.errorWarnings.push_back(w.toStdWString());
 	for (const QString& w : _project.ignoreWarnings) req.ignoreWarnings.push_back(w.toStdWString());
 
+	// incremental compile: Compile all skips the scripts whose file, includes and settings are the same as at their last good compile
+	QStringList toCompile = files, skipped;
+	auto cache = QSharedPointer<CacheMap>::create(loadCache(_project));
+	auto ctxOf = QSharedPointer<QHash<QString, QString>>::create();
+	auto outMap = QSharedPointer<QHash<QString, QString>>::create();
+	auto outPathOf = [outMap](const QString& f) { return outMap->value(f); };
+	QStringList globalIncs;
+	for (const std::wstring& g : req.includes) globalIncs << QString::fromStdWString(g);
+	auto outPathCalc = [&](const QString& f) {
+		QString name = QFileInfo(f).fileName();
+		const int dot = name.lastIndexOf('.');
+		if (dot > 0) name = name.left(dot);
+		return outDir + "/" + name + "." + (_project.outputFormat(f) == "pck" ? "pck" : "xml");
+	};
+	{
+		QCryptographicHash h(QCryptographicHash::Sha1);
+		auto add = [&h](const QString& s) { h.addData(s.toUtf8()); h.addData(QByteArrayView("\n", 1)); };
+		add(QString("XScript library %1").arg(QString::fromStdString(bridge::libraryVersion())));
+		const QFileInfo di(dat);
+		// a rebuilt data file is never byte-identical, so when it is built from XML the XML's content stands for it
+		const QString srcXml = _project.dataMode == Project::BuildFromXml ? _project.effectiveGameXml() : QString();
+		if (!srcXml.isEmpty() && QFileInfo::exists(srcXml)) add(QString("X|%1|%2").arg(QFileInfo(srcXml).size()).arg(fileCrcHex(srcXml)));
+		else add(QString("%1|%2|%3").arg(dat).arg(di.size()).arg(fileCrcHex(dat)));
+		for (const QString& s : _project.defines) add("D" + s);
+		for (const std::wstring& s : req.includeDirs) add("I" + QString::fromStdWString(s));
+		for (const QString& s : _project.errorWarnings) add("E" + s);
+		for (const QString& s : _project.ignoreWarnings) add("W" + s);
+		for (const QString& s : _project.scanFolders()) add("S" + s);
+		for (const QString& s : globalIncs) add("G" + s);
+		add(QString("T%1").arg(QString::fromStdWString(req.textFile)));
+		const QString base = QString::fromLatin1(h.result().toHex());
+		for (const QString& f : files) { outMap->insert(f, outPathCalc(f)); ctxOf->insert(f, base + "|" + outMap->value(f)); }
+	}
+	if (filesIn.isEmpty() && !force)
+	{
+		toCompile.clear();
+		for (const QString& f : files)
+		{
+			bool same = false;
+			const auto ce = cache->constFind(_project.rel(f));
+			if (ce != cache->constEnd() && ce->errors == 0 && ce->ctx == ctxOf->value(f))
+			{
+				CacheDep self; self.size = ce->size; self.mtime = ce->mtime; self.crc = ce->crc;
+				same = depUnchanged(self, f);
+				for (const CacheDep& d : ce->deps)
+					if (same && !depUnchanged(d, _project.abs(d.path))) same = false;
+				if (same)
+				{
+					const QFileInfo oi(ce->out);
+					same = oi.exists() && oi.size() == ce->outSize && oi.lastModified().toMSecsSinceEpoch() == ce->outMtime;
+				}
+			}
+			(same ? skipped : toCompile) << f;
+		}
+		if (!skipped.isEmpty())
+		{
+			req.files.clear();
+			for (const QString& f : toCompile) req.files.push_back(f.toStdWString());
+			if (!req.textFile.empty())
+			{
+				// the text file is written again from this compile: the texts of the skipped scripts have to go in too
+				QSet<QString> sk;
+				for (const QString& f : skipped) sk.insert(_project.rel(f));
+				std::vector<bridge::CompileText> keepTexts;
+				for (const TextEntry& g : _project.generatedTexts)
+					if (sk.contains(g.script)) { bridge::CompileText ct; ct.page = g.page; ct.id = g.id; ct.text = g.text.toStdWString(); keepTexts.push_back(ct); }
+				req.extraTexts.insert(req.extraTexts.begin(), keepTexts.begin(), keepTexts.end());
+			}
+		}
+	}
+	const int skippedCount = skipped.size();
+
 	// automatic version numbers: raise #VERSION of the scripts that changed since their last successful compile
 	struct AutoVer { QString crc; QByteArray original; bool bumped = false; };
 	QMap<QString, AutoVer> autoVer;
@@ -1695,7 +2157,7 @@ void MainWindow::compileProject(const QStringList& filesIn)
 	{
 		QSet<QString> libs;
 		for (const ScriptEntry& e : _project.scripts()) if (e.library) libs.insert(e.path);
-		for (const QString& f : files)
+		for (const QString& f : toCompile)
 		{
 			if (libs.contains(f) || !_project.autoVersionFor(f)) continue;
 			QFile rf(f);
@@ -1723,6 +2185,8 @@ void MainWindow::compileProject(const QStringList& filesIn)
 
 	_compiling = true;
 	_actCompile->setEnabled(false);
+	_actRebuild->setEnabled(false);
+	_actClean->setEnabled(false);
 	_actCancelCompile->setEnabled(true);
 	_btnCompCancel->setEnabled(true);
 	_btnCompCancel->setVisible(true);
@@ -1740,18 +2204,57 @@ void MainWindow::compileProject(const QStringList& filesIn)
 			if (redo.contains(_compProblems->item(r, 0)->data(Qt::UserRole + 3).toString())) _compProblems->removeRow(r);
 		addProblemRows(QString(), QList<Diag>());   // only refreshes the counts
 	}
+	for (const QString& f : skipped)
+	{
+		// not compiled again: show what the last compile of it reported
+		const CacheEntry& ce = cache->value(_project.rel(f));
+		FileResult fr;
+		fr.ok = true; fr.errors = ce.errors; fr.warnings = ce.warnings; fr.skipped = true;
+		fr.when = QDateTime::currentDateTime();   // checked now: the file is as it was at its last compile
+		for (const QJsonValue& v : ce.messages)
+		{
+			const QJsonObject o = v.toObject();
+			Diag d;
+			d.error = o.value("error").toBool(); d.code = o.value("code").toInt(); d.line = o.value("line").toInt(); d.column = o.value("column").toInt();
+			d.file = o.value("file").toString(); d.message = o.value("message").toString(); d.text = o.value("text").toString();
+			fr.messages.append(d);
+		}
+		_results.insert(f, fr);
+		addProblemRows(f, fr.messages);
+		if (QTreeWidgetItem* it = _itemByPath.value(f)) styleScriptItem(it);
+	}
+	if (toCompile.isEmpty())
+	{
+		_compiling = false;
+		_actCompile->setEnabled(true);
+		_actRebuild->setEnabled(true);
+		_actCancelCompile->setEnabled(false);
+		_btnCompCancel->setVisible(false);
+		_compLog->setPlainText(tr("All %n script(s) are up to date - nothing to compile (use Project > Rebuild all to compile them anyway).", "", skippedCount));
+		updateFolderSummaries();
+		writeVsCodeDiagnostics(files);
+		setCompileStatus(tr("All %n script(s) up to date - %1", "", skippedCount).arg(QTime::currentTime().toString("HH:mm:ss")), "#15803d");
+		if (_compProblems->rowCount() > 0) { _compTabs->setCurrentIndex(1); _compDock->show(); }
+		emit compileFinished(true);
+		return;
+	}
 	_compLog->clear();
-	_compLog->appendPlainText(tr("Compiling %n script(s) into %1", "", files.size()).arg(QDir::toNativeSeparators(outDir)));
+	_compLog->appendPlainText(tr("Compiling %n script(s) into %1", "", toCompile.size()).arg(QDir::toNativeSeparators(outDir)));
+	if (skippedCount > 0) _compLog->appendPlainText(tr("%n script(s) unchanged since their last compile - skipped", "", skippedCount));
 	for (const QString& l : autoVerLog) _compLog->appendPlainText(l);
-	_compProgress->setRange(0, files.size());
+	_compProgress->setRange(0, toCompile.size());
 	_compProgress->setValue(0);
 	_compProgress->setFormat("%v / %m");
 	_compProgress->setVisible(true);
 	setCompileStatus(tr("Compiling..."), "#1d4ed8");
 	auto doneSet = QSharedPointer<QSet<QString>>::create();
+	_pending.clear();
+	for (const QString& f : toCompile) { _pending.insert(f, false); if (QTreeWidgetItem* it = _itemByPath.value(f)) styleScriptItem(it); }
 	QPointer<MainWindow> self(this);
 	const QStringList compiledPaths = files;
-	QThread* th = QThread::create([self, req, compiledPaths, autoVer, verCrcs, verState, doneSet]() {
+	const bool fullRun = filesIn.isEmpty();
+	_cacheSavedAt = QDateTime::currentDateTime();
+	QThread* th = QThread::create([self, req, compiledPaths, autoVer, verCrcs, verState, doneSet, cache, ctxOf, globalIncs, outPathOf, skippedCount, fullRun]() {
 		auto post = [self](std::function<void(MainWindow*)> fn) {
 			QMetaObject::invokeMethod(self.data(), [self, fn] { if (self) fn(self.data()); }, Qt::QueuedConnection);
 		};
@@ -1766,10 +2269,16 @@ void MainWindow::compileProject(const QStringList& filesIn)
 				if (done) warns += res.warnings;
 				const AutoVer ai = autoVer.value(path);
 				const bool tracked = autoVer.contains(path);
-				post([i, path, name, done, res, ai, tracked, verCrcs, doneSet](MainWindow* w) {
+				post([i, path, name, done, res, ai, tracked, verCrcs, doneSet, cache, ctxOf, globalIncs, outPathOf](MainWindow* w) {
 					w->_compProgress->setValue(done ? i + 1 : i);
 					w->setCompileStatus(w->tr("Compiling %1 ...").arg(name), "#1d4ed8");
-					if (!done) return;
+					if (!done)
+					{
+						w->_pending[path] = true;
+						if (QTreeWidgetItem* it = w->_itemByPath.value(path)) w->styleScriptItem(it);
+						return;
+					}
+					w->_pending.remove(path);
 					doneSet->insert(path);
 					FileResult fr;
 					fr.ok = res.ok; fr.errors = res.errors; fr.warnings = res.warnings; fr.when = QDateTime::currentDateTime();
@@ -1782,6 +2291,50 @@ void MainWindow::compileProject(const QStringList& filesIn)
 					}
 					w->_results.insert(path, fr);
 					w->addProblemRows(path, fr.messages);
+					{
+						// remember what this script was compiled from
+						const QString key = w->_project.rel(path);
+						if (res.ok && res.errors == 0)
+						{
+							CacheEntry ce;
+							const CacheDep self = statDep(path);
+							ce.size = self.size; ce.mtime = self.mtime; ce.crc = self.crc;
+							ce.ctx = ctxOf->value(path);
+							ce.out = outPathOf(path);
+							const QFileInfo oi(ce.out);
+							ce.outSize = oi.size(); ce.outMtime = oi.lastModified().toMSecsSinceEpoch();
+							ce.when = QDateTime::currentMSecsSinceEpoch();
+							ce.errors = res.errors; ce.warnings = res.warnings;
+							QStringList deps = globalIncs;
+							for (const std::wstring& f : res.includedFiles) deps << QString::fromStdWString(f);
+							QSet<QString> seen; seen.insert(normPath(path));
+							for (const QString& d : deps)
+							{
+								const QString n = normPath(d);
+								if (seen.contains(n) || !QFileInfo::exists(n)) continue;
+								seen.insert(n);
+								CacheDep cd = statDep(n);
+								cd.path = w->_project.rel(n);
+								ce.deps << cd;
+							}
+							for (const Diag& d : fr.messages)
+							{
+								QJsonObject o;
+								o["error"] = d.error; o["code"] = d.code; o["line"] = d.line; o["column"] = d.column;
+								auto clean = [](const QString& s) { return QString::fromUtf8(s.toUtf8()); };   // lone surrogates would make the file unreadable
+								o["file"] = clean(d.file); o["message"] = clean(d.message); o["text"] = clean(d.text);
+								ce.messages.append(o);
+							}
+							cache->insert(key, ce);
+						}
+						else cache->remove(key);
+						// saved after every script, so a cancelled or crashed compile carries on where it stopped
+						if (!w->_cacheSavedAt.isValid() || w->_cacheSavedAt.msecsTo(QDateTime::currentDateTime()) > 15000)
+						{
+							if (!saveCache(w->_project, *cache, {})) w->_compLog->appendPlainText(w->tr("Warning: the compile cache could not be written to %1: %2").arg(QDir::toNativeSeparators(w->_project.cacheStatePath()), cacheWriteError()));   // now and then, so a cancelled or crashed compile carries on where it stopped
+							w->_cacheSavedAt = QDateTime::currentDateTime();
+						}
+					}
 					if (tracked)
 					{
 						if (res.ok) verCrcs->insert(w->_project.rel(path), ai.crc);
@@ -1809,7 +2362,7 @@ void MainWindow::compileProject(const QStringList& filesIn)
 					if (QTreeWidgetItem* it = w->_itemByPath.value(path)) w->styleScriptItem(it);
 				});
 			});
-		post([failed, total, ok, warns, compiledPaths, verCrcs, verState, autoVer, doneSet](MainWindow* w) {
+		post([failed, total, ok, warns, compiledPaths, verCrcs, verState, autoVer, doneSet, cache, skippedCount, fullRun](MainWindow* w) {
 			const bool cancelled = w->_compCancel && w->_compCancel->load();
 			// scripts that were never compiled (cancelled): put back the version that was raised for them
 			for (auto it = autoVer.constBegin(); it != autoVer.constEnd(); ++it)
@@ -1819,8 +2372,22 @@ void MainWindow::compileProject(const QStringList& filesIn)
 					if (wf.open(QIODevice::WriteOnly | QIODevice::Truncate)) wf.write(it.value().original);
 				}
 			if (!verCrcs->isEmpty() && failed >= 0) autoversion::saveState(verState, *verCrcs);
+			if (failed >= 0)
+			{
+				if (!saveCache(w->_project, *cache, {})) w->_compLog->appendPlainText(w->tr("Warning: the compile cache could not be written (%1) - the next compile will not skip these scripts. %2").arg(QDir::toNativeSeparators(w->_project.cacheStatePath()), cacheWriteError()));
+				w->refreshLibInfo(cache.data());
+				for (auto it = w->_libInfo.constBegin(); it != w->_libInfo.constEnd(); ++it)
+					if (QTreeWidgetItem* ti = w->_itemByPath.value(it.key())) w->styleScriptItem(ti);
+			}
+			// scripts that never got compiled (cancelled) show their previous status again
+			const QStringList leftover = w->_pending.keys();
+			w->_pending.clear();
+			for (const QString& p : leftover)
+				if (QTreeWidgetItem* it = w->_itemByPath.value(p)) w->styleScriptItem(it);
 			w->_compiling = false;
 			w->_actCompile->setEnabled(true);
+			w->_actRebuild->setEnabled(true);
+			w->_actClean->setEnabled(true);
 			w->_compProgress->setVisible(false);
 			w->_btnCompCancel->setVisible(false);
 			w->_actCancelCompile->setEnabled(false);
@@ -1831,8 +2398,8 @@ void MainWindow::compileProject(const QStringList& filesIn)
 			if (cancelled && failed >= 0) { w->setCompileStatus(w->tr("Compile cancelled - %1 of %2 script(s) compiled, %3 failed").arg(doneSet->size()).arg(total).arg(failed), "#a15c00"); w->_compDock->show(); }
 			else if (failed < 0) { w->setCompileStatus(w->tr("Compile failed - could not load the data file."), "#b3261e"); w->_compDock->show(); }
 			else if (failed > 0) { w->setCompileStatus(w->tr("Compiled %1 of %2 script(s), %3 failed").arg(ok).arg(total).arg(failed), "#b3261e"); w->_compDock->show(); }
-			else if (warns > 0) w->setCompileStatus(w->tr("Compiled %1 script(s) with %2 warning(s) - %3").arg(total).arg(warns).arg(QTime::currentTime().toString("HH:mm:ss")), "#a15c00");
-			else w->setCompileStatus(w->tr("Compiled %1 script(s) OK - %2").arg(total).arg(QTime::currentTime().toString("HH:mm:ss")), "#15803d");
+			else if (warns > 0) w->setCompileStatus(w->tr("Compiled %1 script(s) with %2 warning(s)%4 - %3").arg(total).arg(warns).arg(QTime::currentTime().toString("HH:mm:ss"), skippedCount > 0 ? w->tr(", %1 unchanged").arg(skippedCount) : QString()), "#a15c00");
+			else w->setCompileStatus(w->tr("Compiled %1 script(s) OK%3 - %2").arg(total).arg(QTime::currentTime().toString("HH:mm:ss"), skippedCount > 0 ? w->tr(", %1 unchanged").arg(skippedCount) : QString()), "#15803d");
 			emit w->compileFinished(failed == 0 && !cancelled);
 		});
 	});
@@ -1860,9 +2427,14 @@ void MainWindow::buildMenus()
 
 	QMenu* project = menuBar()->addMenu(tr("&Project"));
 	_actCompile = project->addAction(tr("&Compile"), QKeySequence(Qt::Key_F7), this, [this] { compileProject(); });
-	_actCompile->setToolTip(tr("Compile every script of the project (F7)"));
+	_actCompile->setToolTip(tr("Compile the scripts that changed since their last compile (F7)"));
+	_actRebuild = project->addAction(tr("&Rebuild all"), QKeySequence(Qt::CTRL | Qt::Key_F7), this, [this] { compileProject(QStringList(), true); });
+	_actRebuild->setToolTip(tr("Compile every script, even the ones that did not change (Ctrl+F7)"));
 	_actCancelCompile = project->addAction(tr("Cancel Compi&le"), QKeySequence(Qt::SHIFT | Qt::Key_F7), this, &MainWindow::cancelCompile);
 	_actCancelCompile->setEnabled(false);
+	_actClean = project->addAction(tr("Clea&n Project"), this, &MainWindow::cleanProject);
+	_actClean->setToolTip(tr("Delete the compile cache, so the next Compile compiles every script"));
+	project->addSeparator();
 	QAction* newScript = project->addAction(tr("New &Script..."), QKeySequence(Qt::CTRL | Qt::SHIFT | Qt::Key_N), this, &MainWindow::newScript);
 	_projectActions << newScript;
 
@@ -1889,7 +2461,13 @@ void MainWindow::buildMenus()
 	auto showData = [this] { _tools[BuildTool]->bringToFront(); };
 	tools->addAction(tr("&Data Tools"), QKeySequence(Qt::CTRL | Qt::Key_1), this, showData);
 	_toolbar->addAction(tr("Data Tools"), this, showData)->setToolTip(tr("Data Tools (%1)").arg(QKeySequence(Qt::CTRL | Qt::Key_1).toString(QKeySequence::NativeText)));
-	tools->addAction(tr("&Documentation"), QKeySequence(Qt::Key_F1), this, [this] { showTool(DocsTool); });
+	tools->addSeparator();
+	tools->addAction(tr("&Build Data File"), this, [this] { showTool(BuildTool); });
+	tools->addAction(tr("&View Data"), this, [this] { showTool(ViewTool); });
+	tools->addAction(tr("&XML Editor"), this, [this] { showTool(XmlTool); });
+	tools->addAction(tr("&Patch"), this, [this] { showPatchTool(); });
+	tools->addAction(tr("D&ecompiler"), this, [this] { showDecompileTool(); });
+	tools->addAction(tr("&Game Texts"), this, [this] { showTextsTool(); });
 	_toolbar->addAction(tr("Documentation"), this, [this] { showTool(DocsTool); })->setToolTip(tr("Documentation (F1)"));
 	_toolbar->addSeparator();
 	QAction* vsc = project->addAction(tr("Open in &Visual Studio Code"), QKeySequence(Qt::CTRL | Qt::Key_E), this, [this] { editInVsCode(); });
@@ -1899,7 +2477,7 @@ void MainWindow::buildMenus()
 	QAction* vscBar = _toolbar->addAction(tr("VS Code"), this, [this] { editInVsCode(); });
 	vscBar->setToolTip(vsc->toolTip());
 	_projectActions << vscBar;
-	_projectActions << _actCompile;
+	_projectActions << _actCompile << _actRebuild << _actClean;
 	tools->addSeparator();
 	tools->addAction(tr("Open build profile (.xsbuild)..."), this, &MainWindow::openBuildProfile);
 	tools->addAction(tr("Save build profile as..."), this, &MainWindow::saveBuildProfile);
@@ -1907,6 +2485,8 @@ void MainWindow::buildMenus()
 	tools->addAction(tr("&Settings..."), QKeySequence(Qt::CTRL | Qt::Key_Comma), this, [this] { showSettings(QString()); })->setToolTip(tr("Application settings (the same for every project)"));
 	QMenu* help = menuBar()->addMenu(tr("&Help"));
 	help->addAction(tr("&About XScript Studio"), this, &MainWindow::about);
+	help->addSeparator();
+	help->addAction(tr("&Documentation"), QKeySequence(Qt::Key_F1), this, [this] { showTool(DocsTool); });
 
 	// small menus in the tool windows
 	auto* bm = _tools[BuildTool]->menuBar()->addMenu(tr("&Profile"));
@@ -2064,6 +2644,7 @@ void MainWindow::closeProject()
 	_dirty = false;
 	_project = Project();
 	_results.clear();
+	_libInfo.clear();
 	_compLog->clear();
 	_compProblems->setRowCount(0);
 	_filtErrors->setText(tr("Errors (0)")); _filtWarnings->setText(tr("Warnings (0)"));
@@ -2194,9 +2775,11 @@ void MainWindow::markDirty() { _dirty = true; updateTitle(); }
 void MainWindow::fillList(QListWidget* list, const QStringList& stored)
 {
 	list->clear();
+	const bool dirs = list == _scriptDirs || list == _libDirs || list == _includeDirs;
+	const QIcon icon = style()->standardIcon(dirs ? QStyle::SP_DirIcon : QStyle::SP_FileIcon);   // folder lists get the folder icon, file lists the file icon
 	for (const QString& s : stored)
 	{
-		auto* it = new QListWidgetItem(QDir::toNativeSeparators(s));
+		auto* it = new QListWidgetItem(icon, QDir::toNativeSeparators(s));
 		it->setData(Qt::UserRole, s);
 		const QString a = _project.abs(s);
 		it->setToolTip(QDir::toNativeSeparators(a) + (QFileInfo::exists(a) ? QString() : tr("  (missing)")));
@@ -2206,6 +2789,46 @@ void MainWindow::fillList(QListWidget* list, const QStringList& stored)
 }
 
 // creates a folder under "parentDir"; with none given (the Scripts / Libraries node) in the project folder, added to the script / library folders
+void MainWindow::addExistingFiles(const QString& dir, QStringList files)
+{
+	if (!_hasProject) return;
+	if (files.isEmpty()) files = QFileDialog::getOpenFileNames(this, tr("Add existing files to %1").arg(QDir::toNativeSeparators(dir)), _project.folder(), tr("Scripts (*.xs);;All files (*)"));
+	if (files.isEmpty()) return;
+	QDir().mkpath(dir);
+	int copied = 0;
+	bool overwriteAll = false, skipAll = false;
+	QStringList errors;
+	for (const QString& src : files)
+	{
+		const QFileInfo si(src);
+		const QString dest = QDir(dir).filePath(si.fileName());
+		const QFileInfo di(dest);
+		if (di.exists() && QDir::cleanPath(di.canonicalFilePath()) == QDir::cleanPath(si.canonicalFilePath()))
+		{
+			errors << tr("%1 is already in this folder").arg(si.fileName());
+			continue;
+		}
+		if (di.exists())
+		{
+			if (skipAll) continue;
+			if (!overwriteAll)
+			{
+				const auto r = QMessageBox::question(this, tr("Add existing file"), tr("%1 already exists in this folder. Overwrite it?").arg(si.fileName()),
+					QMessageBox::Yes | QMessageBox::YesToAll | QMessageBox::No | QMessageBox::NoToAll, QMessageBox::No);
+				if (r == QMessageBox::NoToAll) { skipAll = true; continue; }
+				if (r == QMessageBox::No || r == QMessageBox::NoButton) continue;
+				if (r == QMessageBox::YesToAll) overwriteAll = true;
+			}
+			if (!QFile::remove(dest)) { errors << tr("Could not replace %1").arg(si.fileName()); continue; }
+		}
+		if (QFile::copy(src, dest)) ++copied;
+		else errors << tr("Could not copy %1").arg(si.fileName());
+	}
+	refreshScripts();
+	statusBar()->showMessage(tr("Added %n file(s) to %1", "", copied).arg(QDir::toNativeSeparators(dir)), 6000);
+	if (!errors.isEmpty()) QMessageBox::warning(this, tr("Add existing file"), errors.join("\n"));
+}
+
 void MainWindow::newScriptFolder(const QString& parentDir, bool library)
 {
 	if (!_hasProject) return;
@@ -2341,6 +2964,7 @@ void MainWindow::applyProject()
 	_desc->setPlainText(_project.description);
 	_projFile->setText(QDir::toNativeSeparators(_project.file));
 	_results.clear();
+	loadLibInfo();
 	_compLog->clear();
 	_compProblems->setRowCount(0);
 	_filtErrors->setText(tr("Errors (0)")); _filtWarnings->setText(tr("Warnings (0)"));
@@ -2361,7 +2985,7 @@ void MainWindow::applyProject()
 	_pkgDir->setText(_project.pkgDir); setGameBoxes(_project.pkgGame); _pkgForum->setText(_project.pkgForumLink);
 	_pkgEmail->setText(_project.pkgEmail); _pkgWeb->setText(_project.pkgWebAddress); _pkgScriptType->setCurrentText(_project.pkgScriptType);
 	{ QSignalBlocker sb(_spkBuild); _spkBuild->setChecked(_project.pkgBuildSpk); }
-	_pkgPluginType->setCurrentText(_project.pkgPluginType); _pkgDepends->setPlainText(_project.pkgDepends.join('\n'));
+	_pkgPluginType->setCurrentText(_project.pkgPluginType); setDependsRows(_project.pkgDepends);
 	{
 		QSignalBlocker b5(_pkgSpkLines), b6(_pkgTypeSpk), b7(_pkgTypeZip), b8(_pkgExportZip), b9(_pkgTypeAppend), b10(_pkgAppendTo);
 		_pkgAppendTo->setText(_project.pkgAppendTo);
@@ -2465,7 +3089,7 @@ void MainWindow::onSettingsEdited()
 	_project.pkgGame = gameFromBoxes(); _project.pkgForumLink = _pkgForum->text().trimmed(); _project.pkgEmail = _pkgEmail->text().trimmed();
 	_project.pkgWebAddress = _pkgWeb->text().trimmed(); _project.pkgScriptType = _pkgScriptType->currentText().trimmed(); _project.pkgPluginType = _pkgPluginType->currentText().trimmed();
 	_project.pkgBuildSpk = _spkBuild->isChecked();
-	_project.pkgDepends = _pkgDepends->toPlainText().split('\n', Qt::SkipEmptyParts);
+	_project.pkgDepends = dependsRows();
 	_project.pkgType = _pkgTypeZip->isChecked() ? "zip" : _pkgTypeAppend->isChecked() ? "append" : "spk";
 	_project.pkgAppendTo = _pkgAppendTo->text().trimmed();
 	_project.pkgExportZip = _pkgExportZip->isChecked();
@@ -2564,6 +3188,25 @@ void MainWindow::styleScriptItem(QTreeWidgetItem* it)
 			}
 		}
 		else if (!stale) tip = tr("<b>%1</b> compiled with no errors or warnings.").arg(QFileInfo(path).fileName().toHtmlEscaped());
+		if (r->skipped && !stale) tip += (tip.isEmpty() ? QString() : QStringLiteral("<br>")) + tr("<i>Unchanged since its last compile - not compiled again.</i>");
+	}
+	else if (const auto li = _libInfo.constFind(path); li != _libInfo.constEnd())
+	{
+		const QFileInfo fi(path);
+		const bool changed = fi.size() != li->size || fi.lastModified().toMSecsSinceEpoch() != li->mtime;
+		if (changed) { status = tr("Library - changed"); fg = QColor("#a15c00"); tip = tr("This library changed since the last Compile all; the scripts that include it are compiled again next time."); }
+		else if (li->usedBy > 0) { status = tr("Library - used by %n script(s)", "", li->usedBy); fg = QColor("#15803d"); tip = tr("Checked by the last Compile all: %n script(s) include this library.", "", li->usedBy); }
+		else { status = tr("Library - not used"); fg = QColor("#6b7280"); tip = tr("No script included this library in the last Compile all."); }
+	}
+	const auto pend = _pending.constFind(path);
+	const bool isPending = pend != _pending.constEnd();
+	if (isPending)
+	{
+		const bool now = pend.value();
+		status = now ? tr("Compiling...") : tr("Waiting...");
+		fg = QColor(now ? "#1d4ed8" : "#6b7280");
+		bg = now ? QBrush(QColor("#e0ecff")) : QBrush(Qt::NoBrush);
+		tip.clear();
 	}
 	for (int c = 0; c < 4; ++c)
 	{
@@ -2571,7 +3214,14 @@ void MainWindow::styleScriptItem(QTreeWidgetItem* it)
 		it->setToolTip(c, tip);
 	}
 	it->setText(2, status);
-	if (fg.isValid()) { it->setForeground(2, fg); QFont f = it->font(2); f.setBold(true); it->setFont(2, f); }
+	if (fg.isValid())
+	{
+		it->setForeground(2, fg);
+		QFont f = it->font(2);
+		f.setBold(!isPending || pend.value());
+		f.setItalic(isPending && !pend.value());
+		it->setFont(2, f);
+	}
 }
 
 // folders and the Scripts group show the combined result of the compiled scripts below them
@@ -3074,10 +3724,23 @@ void MainWindow::showScriptMenu(const QPoint& pos)
 		gm.addAction(tr("New folder..."), this, [this, lib] { newScriptFolder(QString(), lib); });
 		if (!lib)
 		{
-			QAction* all = gm.addAction(tr("Compile all"), this, [this] { compileProject(); });
+			QAction* all = gm.addAction(tr("Compile all (changed scripts)"), this, [this] { compileProject(); });
 			all->setEnabled(!_compiling);
+			QAction* reb = gm.addAction(tr("Rebuild all"), this, [this] { compileProject(QStringList(), true); });
+			reb->setEnabled(!_compiling);
 		}
 		gm.exec(_scripts->viewport()->mapToGlobal(pos));
+		return;
+	}
+	if (hit && hit->data(0, Qt::UserRole + 2).isValid() && (_scripts->selectedItems().isEmpty() || selectedScriptPaths().isEmpty()))
+	{
+		// a folder without scripts
+		const QString dir = hit->data(0, Qt::UserRole + 2).toString();
+		const bool lib = hit->data(0, Qt::UserRole + 1).toBool();
+		QMenu fm(this);
+		fm.addAction(tr("Add existing file..."), this, [this, dir] { addExistingFiles(dir); });
+		fm.addAction(tr("New folder..."), this, [this, dir, lib] { newScriptFolder(dir, lib); });
+		fm.exec(_scripts->viewport()->mapToGlobal(pos));
 		return;
 	}
 	if (_scripts->selectedItems().isEmpty() || selectedScriptPaths().isEmpty()) return;
@@ -3086,6 +3749,7 @@ void MainWindow::showScriptMenu(const QPoint& pos)
 	{
 		const QString dir = hit->data(0, Qt::UserRole + 2).toString();
 		const bool lib = hit->data(0, Qt::UserRole + 1).toBool();
+		m.addAction(tr("Add existing file..."), this, [this, dir] { addExistingFiles(dir); });
 		m.addAction(tr("New folder..."), this, [this, dir, lib] { newScriptFolder(dir, lib); });
 		m.addSeparator();
 	}
@@ -3217,6 +3881,66 @@ void MainWindow::saveBuildProfile()
 	if (_build->saveProfile(f)) _profileFile = f;
 }
 
+// files dropped on the script list: .xml / .pck go to the decompiler, .xs files are copied into the folder under the cursor, readmes into the Readme folder
+void MainWindow::dropOnScripts(const QStringList& files, QTreeWidgetItem* target)
+{
+	if (!_hasProject) return;
+	QString dir;
+	for (QTreeWidgetItem* it = target; it && dir.isEmpty(); it = it->parent())
+		if (it->data(0, Qt::UserRole + 2).isValid()) dir = it->data(0, Qt::UserRole + 2).toString();
+	const QString readmeDir = QDir::cleanPath(_project.readmeDir());
+	const bool inReadme = !dir.isEmpty() && (QDir::cleanPath(dir) == readmeDir || QDir::cleanPath(dir).startsWith(readmeDir + "/"));
+	const QString scriptDir = !_project.scriptDirs.isEmpty() ? _project.abs(_project.scriptDirs.first()) : _project.folder();
+	QStringList compiled, scripts, readmes, other;
+	for (const QString& f : files)
+	{
+		const QString ext = QFileInfo(f).suffix().toLower();
+		if (QFileInfo(f).isDir()) { other << QFileInfo(f).fileName(); continue; }
+		if (ext == "xml" || ext == "pck") compiled << f;
+		else if (ext == "xs") scripts << f;
+		else if (ext == "txt" || ext == "md" || ext == "html" || ext == "htm" || ext == "rtf") readmes << f;
+		else other << QFileInfo(f).fileName();
+	}
+	if (!compiled.isEmpty())
+	{
+		_decompPage->addFiles(compiled);
+		showDecompileTool();
+	}
+	if (!scripts.isEmpty()) addExistingFiles(dir.isEmpty() || inReadme ? scriptDir : dir, scripts);
+	if (!readmes.isEmpty()) addExistingFiles(readmeDir, readmes);
+	if (!other.isEmpty())
+		QMessageBox::information(this, tr("Add files"), tr("These files were not added (only .xs scripts, readmes and compiled .xml / .pck files can be dropped here):\n%1").arg(other.join("\n")));
+}
+
+bool MainWindow::eventFilter(QObject* o, QEvent* e)
+{
+	if (_scripts && o == _scripts->viewport() && (e->type() == QEvent::DragEnter || e->type() == QEvent::DragMove || e->type() == QEvent::Drop))
+	{
+		auto* de = static_cast<QDropEvent*>(e);
+		if (!_hasProject || !de->mimeData()->hasUrls()) return QMainWindow::eventFilter(o, e);
+		if (e->type() == QEvent::Drop)
+		{
+			QStringList files;
+			for (const QUrl& u : de->mimeData()->urls()) if (u.isLocalFile()) files << u.toLocalFile();
+			QTreeWidgetItem* target = _scripts->itemAt(de->position().toPoint());
+			de->acceptProposedAction();
+			QTimer::singleShot(0, this, [this, files, target] { dropOnScripts(files, target); });   // after the drag ends
+		}
+		else de->acceptProposedAction();
+		return true;
+	}
+	auto* l = qobject_cast<QLabel*>(o);
+	if (l && l->objectName() == "welcomeBanner" && e->type() == QEvent::Resize)
+	{
+		static const QPixmap src(":/banner.png");
+		const int w = qMin(l->width(), src.width());
+		const QPixmap sc = w < src.width() ? src.scaledToWidth(w, Qt::SmoothTransformation) : src;
+		if (l->pixmap().isNull() || l->pixmap().width() != sc.width()) l->setPixmap(sc);
+		l->setFixedHeight(sc.height());
+	}
+	return QMainWindow::eventFilter(o, e);
+}
+
 void MainWindow::addRecent(const QString& file)
 {
 	QSettings st;
@@ -3237,6 +3961,23 @@ void MainWindow::rebuildRecentMenu()
 		_recentMenu->addAction(QDir::toNativeSeparators(f), this, [this, f] { if (maybeSaveProject()) openProjectFile(f); });
 	}
 	_recentMenu->setEnabled(!_recentMenu->isEmpty());
+	fillWelcomeRecent();
+}
+
+void MainWindow::fillWelcomeRecent()
+{
+	if (!_welcomeRecent) return;
+	_welcomeRecent->clear();
+	for (const QString& f : QSettings().value("recent/projects").toStringList())
+	{
+		if (!QFileInfo::exists(f)) continue;
+		auto* it = new QListWidgetItem(QFileInfo(f).completeBaseName());
+		it->setData(Qt::UserRole, f);
+		it->setData(Qt::UserRole + 1, QDir::toNativeSeparators(QFileInfo(f).absolutePath()));   // shown on the right
+		it->setToolTip(QDir::toNativeSeparators(f));
+		_welcomeRecent->addItem(it);
+	}
+	_welcomeRecent->setVisible(_welcomeRecent->count() > 0);
 }
 
 void MainWindow::loadLastSettings()

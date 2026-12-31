@@ -216,7 +216,7 @@
       <FileType>Document</FileType>
       <Command>if not exist "$(GenDir)" mkdir "$(GenDir)"&#13;&#10;"$(QtRcc)" --name studio "%(FullPath)" -o "$(GenDir)qrc_studio.cpp"</Command>
       <Outputs>$(GenDir)qrc_studio.cpp</Outputs>
-      <AdditionalInputs>resources\xs-64.png;resources\xs-512.png;resources\guide.md</AdditionalInputs>
+      <AdditionalInputs>resources\xs-64.png;resources\xs-512.png;resources\banner.png;resources\guide.md</AdditionalInputs>
       <Message>rcc %(Filename)%(Extension)</Message>
     </CustomBuild>
   </ItemGroup>

@@ -18,6 +18,7 @@
 class QCheckBox;
 class QDockWidget;
 class QProgressBar;
+#include <QElapsedTimer>
 class QSpinBox;
 class QComboBox;
 class QLabel;
@@ -81,7 +82,8 @@ public:
 	bool loadProfile(const QString& file);        // .xsbuild build profile (command line)
 	bool openProjectFile(const QString& file);    // .xsproj
 	const Project& project() const { return _project; }
-	void compileProject(const QStringList& files = QStringList());
+	void cleanProject();
+	void compileProject(const QStringList& files = QStringList(), bool force = false);
 	// opens the project folder (and the files) in Visual Studio Code after writing the project's settings (data file etc.) to .vscode/settings.json
 	// Runs cont(true) once the data file is current: straight away, or after an automatic build when the project builds its data and
 	// the game XML changed. cont(false) when that build failed.
@@ -94,6 +96,7 @@ signals:
 
 protected:
 	void closeEvent(QCloseEvent* e) override;
+	bool eventFilter(QObject* o, QEvent* e) override;   // start page banner scaling
 
 private slots:
 	void newProject();
@@ -102,6 +105,8 @@ private slots:
 	void newScript();
 	void editScriptDetails();
 	void deleteSelectedScripts();
+	void addExistingFiles(const QString& dir, QStringList files = QStringList());   // no files given: asks with a file dialog
+	void dropOnScripts(const QStringList& files, QTreeWidgetItem* target);   // copies chosen files into a script folder
 	void newScriptFolder(const QString& parentDir, bool library);
 	void openProject();
 	bool saveProject();
@@ -125,6 +130,8 @@ private:
 	void updateDataStatus();
 	void addRecent(const QString& file);
 	void rebuildRecentMenu();
+	QListWidget* _welcomeRecent = nullptr;   // recent projects on the start page
+	void fillWelcomeRecent();
 	void pushBuildToPage();
 	void addToList(QListWidget* list, const QString& absPath);
 	void removeFromList(QListWidget* list, QStringList& store);
@@ -165,9 +172,15 @@ private:
 	QLabel *_projFile, *_dataStatus, *_buildSummary, *_count;
 	QRadioButton *_modeFile, *_modeBuild;
 	struct Diag { bool error = false; int code = 0, line = 0, column = 0; QString file, message, text; };   // one compiler message (text = with location and source lines)
-	struct FileResult { bool ok = false; int errors = 0, warnings = 0; QDateTime when; QList<Diag> messages; };   // last compile of one script
+	struct FileResult { bool ok = false; int errors = 0, warnings = 0; QDateTime when; QList<Diag> messages; bool skipped = false; };   // last compile of one script
 	void writeVsCodeDiagnostics(const QStringList& compiled);
 	QHash<QString, FileResult> _results;                 // by absolute path
+	struct LibInfo { int usedBy = 0; qint64 size = 0, mtime = 0; };   // a library file as of the last finished Compile all
+	QHash<QString, LibInfo> _libInfo;
+	QDateTime _cacheSavedAt;
+	void loadLibInfo();
+	void refreshLibInfo(const void* cacheMap);
+	QHash<QString, bool> _pending;                       // scripts of the running compile: false = waiting, true = compiling now
 	QHash<QString, QTreeWidgetItem*> _itemByPath;
 	QString findVsCode();
 	bool writeVsCodeSettings(QString* error);
@@ -202,7 +215,9 @@ private:
 	void fillPackagerLists();                // fills the game / plugin type / script type boxes from packager.json
 	void setGameBoxes(const QString& game);  // "X3FL 1.3" -> game and version boxes
 	QString gameFromBoxes() const;
-	QPlainTextEdit* _pkgDepends = nullptr;
+	QTableWidget* _pkgDepends = nullptr;   // Package | Author | Minimum version (stored as name|version|author, the SPK "Depend:" order)
+	void setDependsRows(const QStringList& deps);
+	QStringList dependsRows() const;
 	void readmeMenu(QTreeWidgetItem* it, const QPoint& pos);   // the Readme group of the script list
 	QTableWidget* _pkgFiles = nullptr;
 	QPlainTextEdit* _pkgSpkLines = nullptr;
@@ -224,6 +239,11 @@ private:
 	QString spkToolPath() const;             // the tool selected in the Package tab ("" when none)
 	void updateSpkControls();
 	void runSpkTool(const QString& sps);
+	void beginBusy(const QString& label);    // status bar: busy bar + elapsed time while spktool works
+	void endBusy();
+	void showPackageDone(const QString& message, const QString& folder);   // popup with Close / View Folder
+	QTimer* _busyTimer = nullptr;
+	QElapsedTimer _busyClock;
 public:
 	void importSpkScript(QString file, int replace = -1);   // replace: 1 = replace the package information, 0 = only fill blanks, -1 = ask
 	void makeAppend();                       // Package type "Append to SPK": adds the files to the existing SPK with spktool
@@ -248,7 +268,7 @@ private:
 	void applyProblemFilter();
 	void addProblemRows(const QString& scriptPath, const QList<Diag>& msgs);
 	QPushButton* _btnCompLog;
-	QAction* _actCompile;
+	QAction* _actCompile; QAction* _actRebuild = nullptr; QAction* _actClean = nullptr;
 	bool _compiling = false;
 	std::shared_ptr<std::atomic<bool>> _compCancel;
 	QToolButton* _btnCompCancel = nullptr;

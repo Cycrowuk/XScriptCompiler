@@ -1,4 +1,24 @@
 V0.2
+- Studio: files can be dropped on the script list: .xml / .pck open in the decompiler, .xs files are copied into the folder under the cursor, readmes into the Readme folder.
+- Studio: the script / library / include folder lists and the library file / global include lists show a folder or file icon per entry.
+- Studio: the start page's recent projects show the Xs icon, the project name on the left and its folder on the right (shortened when long, full path in the tooltip).
+- Studio: the start page (no project open) shows the banner and a list of recent projects (double-click to open).
+- Studio: the package "Depends on" list is a table with Package, Author and Minimum version columns (still saved as name|version|author).
+- Studio: right-click a folder in the scripts list > Add existing file... copies one or more files into it (asks before overwriting, reports files already there).
+- Studio: the packager script's ExportZip line now includes the game id (ExportZip: X3FL $SAVEDIR/$AUTOSAVE).
+- Studio: packaging shows a busy bar with elapsed time while spktool works, and a "Package complete" popup with Close / View Folder when it finishes.
+- Studio: removed the cache diagnostics ("Compile cache:" and "Compiling because:") from the compile log.
+- Studio: the compile cache is written in 4 KB pieces, and with std::ofstream if Qt's write fails (Qt returned -1 on one Windows machine).
+- Studio: the compile cache is written to a side file and moved over (then written in place as a fallback), saved every 15 seconds while compiling, and a failed write reports the reason.
+- Studio: the Output tab says whether the compile cache was found/readable; message texts are made valid UTF-16 before they are cached; a failed cache write is reported.
+- Studio: Compile all lists in the Output tab why each script is compiled again (changed script/include, settings changed, not compiled before, output missing).
+- Studio: the compile cache no longer goes stale when the data file is rebuilt (its bytes differ every build) or when Studio itself is rebuilt; it now keys on the content of the XML the data is built from and the library version.
+- Studio: the compile cache is written with retries (OneDrive/antivirus can block the replace), saved at most every 3 seconds while compiling and always at the end; a failed write is reported in the compile output.
+- Studio: the compile cache is saved after every script (so a cancelled compile resumes where it stopped), and the library marks are worked out from the CRCs stored per script instead of only after a finished Compile all.
+- Studio: Documentation moved to the Help menu (after a separator); the Tools menu lists Build Data File, View Data, XML Editor, Patch, Decompiler and Game Texts.
+- Studio: Project > Clean Project deletes the compile cache (<project>.xscache) so the next Compile compiles everything; separator added between the compile commands and New Script.
+- Studio: Compile (F7) only compiles scripts that changed. <project>.xscache keeps the CRC, size and date of each compiled script and of every file it included (plus the data file, defines and warning settings); unchanged scripts are skipped and keep their warnings. Project > Rebuild all (Ctrl+F7) compiles everything. After a full compile the library files show 'Library - used by N script(s)' / 'not used' / 'changed'. The library reports the included files (XScript::includedFiles).
+- Studio: while compiling, the script list shows "Compiling..." for the script being compiled and "Waiting..." for the ones still to do.
 - Decompiler: a [FALSE] argument was decompiled as TRUE (booleans are stored as the constants 9/10, not 0/1). Re-decompile or fix scripts that were decompiled with an earlier version.
 - Compiler: new preprocessor commands #scriptreturn "script.name" DATATYPE_X|DATATYPE_Y and #scriptargs "script.name" DATATYPE_A|DATATYPE_B DATATYPE_C (one entry per argument, separated by a space; types of one argument joined with |). They override the script definition in the data file; arguments not listed keep their original types.
 - Script scan: a return type written without spaces, e.g. function DATATYPE_STATION|DATATYPE_SHIP|DATATYPE_NULL main(...), is read correctly (it was read as null, giving false "Expected: Object, Got: Null" at the call sites).

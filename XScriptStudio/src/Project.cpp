@@ -287,6 +287,13 @@ void Project::setScriptAutoVersion(const QString& absPath, const QString& settin
 	if (setting == "on" || setting == "off") scriptAutoVersion.insert(rel(absPath), setting);
 }
 
+QString Project::cacheStatePath() const
+{
+	if (file.isEmpty()) return QString();
+	const QFileInfo fi(file);
+	return fi.absolutePath() + "/" + fi.completeBaseName() + ".xscache";
+}
+
 QString Project::versionStatePath() const
 {
 	if (file.isEmpty()) return QString();

@@ -62,6 +62,7 @@ void addExtraText(long page, long id, const std::wstring& text);   // an additio
 bool exportExtraTexts();                                    // writes the additional texts to the --text file like the script texts (does nothing without one)
 void addGlobalInclude(const std::string& file); // --include: file included at the start of every compiled script
 void addGlobalInclude(const std::wstring& file);
+const std::vector<std::wstring>& includedFiles();   // the files #included by the last compileScriptFile (resolved paths)
 void clearGlobalIncludes();                     // forget all --include files (for programs that compile several times)
 void addIncludeDir(const std::string& dir);      // --includedir: a folder searched for #include files, after the including file's folder and the working directory
 void addIncludeDir(const std::wstring& dir);

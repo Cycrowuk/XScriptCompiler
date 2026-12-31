@@ -923,7 +923,7 @@ Result createSpkScript(const Project& p)
 	for (const QString& s : p.pkgSpkLines) if (!s.trimmed().isEmpty()) custom << s.trimmed();
 	if (!custom.isEmpty()) l << "" << "# Extra lines (Package tab)" << custom;
 	l << "" << "# Saving" << "AutoSave: $SAVEDIR/$AUTOSAVE";
-	if (p.pkgExportZip) l << "ExportZip: $SAVEDIR/$AUTOSAVE";
+	if (p.pkgExportZip) l << "ExportZip: " + gameId + " $SAVEDIR/$AUTOSAVE";
 	l << "";
 	r.output = packageDir(p) + "/" + baseName(p) + ".sps";
 	QSaveFile sf(r.output);
