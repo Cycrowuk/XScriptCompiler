@@ -141,6 +141,12 @@ QTabBar::tab:selected { background:@tabSel; color:@title; font-weight:600; }
 #resultBar[state="error"] { background:@errBg; color:@errFg; }
 QMainWindow::separator:horizontal { height: 8px; margin: 0; background: qlineargradient(x1:0,y1:0,x2:0,y2:1, stop:0 @sepA, stop:1 @sepB); border-top: 1px solid @sepBorder; border-bottom: 1px solid @sepBorder; }
 QMainWindow::separator:horizontal:hover { background: @sepHover; }
+QMenu { background:palette(window); color:palette(window-text); border:1px solid @border2; padding:3px 0; }
+QMenu::item { padding:4px 26px 4px 26px; background:transparent; }
+QMenu::item:selected { background:palette(highlight); color:palette(highlighted-text); }
+QMenu::item:disabled { color:@disabled; background:transparent; }
+QMenu::separator { height:1px; background:@border2; margin:4px 8px; }
+QMenu::indicator { left:6px; width:14px; height:14px; }
 )");
 	const QList<QPair<QString, QString>> t = {
 		{ "@panel", c.panel }, { "@border2", c.border2 }, { "@border", c.border }, { "@navSel", c.navSel }, { "@navText", c.navText }, { "@text", c.text }, { "@disabled", c.disabled },

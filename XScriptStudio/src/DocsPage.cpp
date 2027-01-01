@@ -13,6 +13,8 @@
 #include <QScrollBar>
 #include <QSplitter>
 #include <QTextBrowser>
+#include <QEvent>
+#include <QPalette>
 #include <QTextDocument>
 #include <QTimer>
 #include <QTreeWidget>
@@ -246,9 +248,30 @@ void DocsPage::show(const QString& html, const QString& markdown)
 // ── pages ───────────────────────────────────────────────────────────────────────────────────────
 QString DocsPage::css() const
 {
-	return "body{font-family:sans-serif;font-size:10pt} h1{color:#0f3460} h2{color:#0f3460;margin-bottom:2px} h3{color:#0f3460} a{color:#0152d7;text-decoration:none}"
-		" code{background:#f1f3fa} pre{background:#1e1e2e;color:#cdd6f4;padding:6px} th{background:#0f3460;color:white;text-align:left;padding:3px 8px} td{padding:3px 8px}"
-		" .crumbs{color:#667} .muted{color:#667}";
+	// the colours come from the current theme (palette), so the text is readable in every theme
+	const QPalette p = palette();
+	const QString text = p.color(QPalette::Text).name();
+	const QString head = p.color(QPalette::Highlight).name();
+	const QString headText = p.color(QPalette::HighlightedText).name();
+	const QString link = p.color(QPalette::Link).name();
+	const QString muted = p.color(QPalette::PlaceholderText).name();
+	const bool dark = p.color(QPalette::Base).lightness() < 128;
+	const QString codeBg = p.color(QPalette::Base).lighter(dark ? 150 : 100).darker(dark ? 100 : 106).name();
+	return "body{font-family:sans-serif;font-size:10pt;color:" + text + "} h1,h2,h3{color:" + head + "} h2{margin-bottom:2px} a{color:" + link + ";text-decoration:none}"
+		" code{background:" + codeBg + ";color:" + text + "} pre{background:" + codeBg + ";color:" + text + ";padding:6px}"
+		" th{background:" + head + ";color:" + headText + ";text-align:left;padding:3px 8px} td{padding:3px 8px;color:" + text + "}"
+		" .crumbs{color:" + muted + "} .muted{color:" + muted + "}";
+}
+
+void DocsPage::changeEvent(QEvent* e)
+{
+	QWidget::changeEvent(e);
+	if ((e->type() == QEvent::PaletteChange || e->type() == QEvent::StyleChange) && _histPos >= 0 && _histPos < _history.size() && !_inRestyle)
+	{
+		_inRestyle = true;
+		navigate(_history[_histPos], false);   // draw the page again with the new colours
+		_inRestyle = false;
+	}
 }
 
 QString DocsPage::header(const QString& title, const QString& crumbs) const

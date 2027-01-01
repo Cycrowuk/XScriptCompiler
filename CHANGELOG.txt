@@ -1,4 +1,6 @@
 V0.2
+Studio: menu separators are drawn in the theme border colour (visible in dark themes)
+Studio: Documentation pages use the theme colours (tables, code, headings, links)
 Studio: translations for German, French, Spanish and Russian (locale/de.json, fr.json, es.json, ru.json with flags)
 Studio: Build Data page can put the texts of a language file (the studio languages or another json) into the data file
 Studio: Settings > Language has a drop down of the interface languages and "Import language file..."

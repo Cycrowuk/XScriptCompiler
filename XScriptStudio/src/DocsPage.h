@@ -34,6 +34,8 @@ private:
 	void loadGuide();
 	void buildNav();
 	QString css() const;
+	void changeEvent(QEvent* e) override;
+	bool _inRestyle = false;
 	QString header(const QString& title, const QString& crumbs = QString()) const;
 	QString pageOverview() const;
 	QString pageCommand(int index) const;
