@@ -5,6 +5,9 @@
 
 #include <QApplication>
 #include <QCheckBox>
+#include <QComboBox>
+#include <QSignalBlocker>
+#include "XsLocale.h"
 #include <QClipboard>
 #include <QDateTime>
 #include <QDesktopServices>
@@ -60,6 +63,10 @@ BuildPage::BuildPage(QWidget* parent) : QWidget(parent)
 	_output->setPlaceholderText(tr("XScript_X3FL.dat"));
 	ff->addRow(tr("Game data XML"), pathRow(_gameXml, tr("Game data XML"), PickFile, tr("XML files (*.xml);;All files (*)")));
 	ff->addRow(tr("Output data file"), pathRow(_output, tr("Output data file"), PickSaveFile, tr("XScript data (*.dat);;All files (*)")));
+	_language = new QComboBox;
+	_language->setToolTip(tr("Put the compiler's texts of a language file into the data file (they replace the texts of the game XML)."));
+	fillLanguages(QString());
+	ff->addRow(tr("Language texts"), _language);
 	lv->addWidget(files);
 
 	auto* game = new QGroupBox(tr("Game installation (optional)"));
@@ -168,6 +175,14 @@ BuildPage::BuildPage(QWidget* parent) : QWidget(parent)
 	_thread->start();
 
 	// ---------------- wiring ----------------
+	connect(_language, &QComboBox::activated, this, [this](int i) {
+		if (_language->itemData(i).toString() == "*")
+		{
+			const QString f = QFileDialog::getOpenFileName(this, tr("Language file"), QString(), tr("Language files (*.json);;All files (*)"));
+			fillLanguages(f.isEmpty() ? QString() : QDir::toNativeSeparators(f));
+		}
+		onChanged();
+	});
 	for (QLineEdit* e : { _gameXml, _output, _gameDir, _gameMod })
 		connect(e, &QLineEdit::textChanged, this, &BuildPage::onChanged);
 	for (QCheckBox* c : { _scan, _verbose })
@@ -249,6 +264,7 @@ BuildSettings BuildPage::rawSettings() const
 	s.scanScripts = _scan->isChecked();
 	for (int i = 0; i < _scanDirs->count(); i++) s.scanDirs << _scanDirs->item(i)->text();
 	s.verbose = _verbose->isChecked();
+	s.languageFile = _language->currentData().toString() == "*" ? QString() : _language->currentData().toString();
 	s.projectScanDirs = _implicitDirs;
 	s.excludeFiles = _implicitExcludes;
 	return s;
@@ -265,6 +281,7 @@ void BuildPage::setSettings(const BuildSettings& s)
 	_scanDirs->clear();
 	_scanDirs->addItems(s.scanDirs);
 	_verbose->setChecked(s.verbose);
+	fillLanguages(s.languageFile);
 	_loading = false;
 	onChanged();
 }
@@ -487,4 +504,18 @@ void BuildPage::onFinished(bool ok)
 	emit buildStateChanged(false);
 	emit statusMessage(msg);
 	if (ok) emit dataBuilt(resolve(_output->text()));
+}
+
+// the drop down of the language texts for the data file: none, the languages of the locale folder, a chosen file, "Other file..."
+void BuildPage::fillLanguages(const QString& selected)
+{
+	const QSignalBlocker blocker(_language);
+	_language->clear();
+	_language->addItem(tr("(none - the texts of the game XML)"), QString());
+	for (const auto& l : xslocale::available())
+		if (!l.path.isEmpty()) _language->addItem(l.flag, l.name, QDir::toNativeSeparators(l.path));
+	int idx = selected.isEmpty() ? 0 : _language->findData(selected);
+	if (idx < 0 && !selected.isEmpty()) { _language->addItem(QDir::toNativeSeparators(selected), selected); idx = _language->count() - 1; }
+	_language->addItem(tr("Other file..."), QStringLiteral("*"));
+	_language->setCurrentIndex(idx < 0 ? 0 : idx);
 }

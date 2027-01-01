@@ -13,6 +13,7 @@ void BuildWorker::run(const BuildSettings& s)
 	for (const QString& d : s.scanDirs) req.scanDirs.push_back(d.toStdWString());
 	for (const QString& e : s.excludeFiles) req.excludes.push_back(e.toStdWString());
 	req.verbose = s.verbose;
+	req.languageFile = expandAppDir(s.languageFile.trimmed()).toStdWString();
 
 	bool ok = bridge::runBuild(req, [this](const std::wstring& line) {
 		emit logLine(QString::fromStdWString(line));

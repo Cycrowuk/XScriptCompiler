@@ -114,7 +114,7 @@
   </ItemDefinitionGroup>
   <ItemDefinitionGroup>
     <PostBuildEvent>
-      <Command>"$(QtBin)\windeployqt.exe" --no-translations --no-system-d3d-compiler --no-opengl-sw "$(TargetPath)"&#13;&#10;xcopy /E /I /Y /Q "$(ProjectDir)config" "$(TargetDir)config"&#13;&#10;xcopy /E /I /Y /Q "$(ProjectDir)xml" "$(TargetDir)xml"&#13;&#10;xcopy /E /I /Y /Q "$(ProjectDir)data" "$(TargetDir)data"&#13;&#10;xcopy /E /I /Y /Q "$(ProjectDir)include" "$(TargetDir)include"</Command>
+      <Command>"$(QtBin)\windeployqt.exe" --no-translations --no-system-d3d-compiler --no-opengl-sw "$(TargetPath)"&#13;&#10;xcopy /E /I /Y /Q "$(ProjectDir)config" "$(TargetDir)config"&#13;&#10;xcopy /E /I /Y /Q "$(ProjectDir)xml" "$(TargetDir)xml"&#13;&#10;xcopy /E /I /Y /Q "$(ProjectDir)data" "$(TargetDir)data"&#13;&#10;xcopy /E /I /Y /Q "$(ProjectDir)include" "$(TargetDir)include"&#13;&#10;xcopy /E /I /Y /Q "$(ProjectDir)locale" "$(TargetDir)locale"</Command>
       <Message>Deploying Qt runtime</Message>
     </PostBuildEvent>
   </ItemDefinitionGroup>
@@ -135,6 +135,7 @@
     <ClCompile Include="src\DecompilePage.cpp" />
     <ClCompile Include="src\ScriptViewer.cpp" />
     <ClCompile Include="src\Theme.cpp" />
+    <ClCompile Include="src\XsLocale.cpp" />
     <ClCompile Include="src\GameTextsPage.cpp" />
     <ClCompile Include="src\NewScriptDialog.cpp" />
     <ClCompile Include="src\SettingsDialog.cpp" />

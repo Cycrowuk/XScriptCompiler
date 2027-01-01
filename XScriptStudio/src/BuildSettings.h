@@ -24,6 +24,7 @@ struct BuildSettings
 	bool scanScripts = false;
 	QStringList scanDirs;     // --working directories
 	bool verbose = false;
+	QString languageFile;     // optional language json: its compiler texts are put into the data file (--language:)
 	// set by a project (not saved in .xsbuild profiles): folders holding the project's scripts, and library files that must not be scanned
 	QStringList projectScanDirs;
 	QStringList excludeFiles;

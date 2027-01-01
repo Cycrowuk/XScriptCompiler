@@ -14,6 +14,7 @@ class QThread;
 class BuildWorker;
 class StepPanel;
 
+class QComboBox;
 class BuildPage : public QWidget
 {
 	Q_OBJECT
@@ -73,6 +74,8 @@ private:
 	QPushButton* _addDir;
 	QPushButton* _removeDir;
 	QCheckBox* _verbose;
+	QComboBox* _language = nullptr;
+	void fillLanguages(const QString& selected);
 	QLineEdit* _command;
 	QLabel* _hint;
 	QPushButton* _build;

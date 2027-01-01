@@ -42,6 +42,7 @@ set(STUDIO_SOURCES
   src/DecompilePage.cpp
   src/ScriptViewer.cpp
   src/Theme.cpp
+  src/XsLocale.cpp
   src/GameTextsPage.cpp
   src/NewScriptDialog.cpp
   src/SettingsDialog.cpp
@@ -66,7 +67,7 @@ if(WIN32)
   endif()
 endif()
 # the config, xml, data and include folders go next to the program
-foreach(dir config xml data include)
+foreach(dir config xml data include locale)
   add_custom_command(TARGET XScriptStudio POST_BUILD
     COMMAND ${CMAKE_COMMAND} -E copy_directory "${CMAKE_CURRENT_SOURCE_DIR}/${dir}" "$<TARGET_FILE_DIR:XScriptStudio>/${dir}"
     COMMENT "Copying ${dir}")

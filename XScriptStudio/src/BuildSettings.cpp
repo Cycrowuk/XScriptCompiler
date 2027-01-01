@@ -39,6 +39,7 @@ QString BuildSettings::commandLine() const
 		for (const QString& e : excludeFiles) a << "--exclude" << quoted(e);
 	}
 	if (verbose) a << "--verbose";
+	if (!languageFile.trimmed().isEmpty()) a << quoted("--language:" + languageFile);
 	return a.join(' ');
 }
 
@@ -100,6 +101,7 @@ QByteArray BuildSettings::toJson() const
 	o["scanScripts"] = scanScripts;
 	o["scanDirs"] = QJsonArray::fromStringList(scanDirs);
 	o["verbose"] = verbose;
+	o["languageFile"] = languageFile;
 	return QJsonDocument(o).toJson(QJsonDocument::Indented);
 }
 
@@ -117,6 +119,7 @@ bool BuildSettings::fromJson(const QByteArray& json)
 	scanDirs.clear();
 	for (const QJsonValue& v : o["scanDirs"].toArray()) scanDirs << v.toString();
 	verbose = o["verbose"].toBool();
+	languageFile = o["languageFile"].toString();
 	return true;
 }
 

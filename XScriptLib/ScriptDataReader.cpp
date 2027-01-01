@@ -1,5 +1,6 @@
 #include "pch.h"
 #include "ScriptDataReader.h"
+#include "Messages.h"
 #include "CScriptData.h"
 #include "Utils.h"
 
@@ -234,6 +235,7 @@ bool ScriptDataReader::readData(const std::wstring& filename)
 	readPhase();
 	_readMacros(root_node);
 	xscriptLibLog(L"  Macros loaded:     " + std::to_wstring(_pData->_macros.size()));
+	_readMessages(root_node);
 
 	xscriptLibProgress(L"read-xml", L"", kReadPhases, kReadPhases, 0, 0, true);
 	// finished, clear the data
@@ -1419,6 +1421,23 @@ void ScriptDataReader::_checkConstant(const std::wstring& str, const std::wstrin
 	{
 		if (_pData->_constData.find(str) != _pData->_constData.end())
 			throw XScript::Exception(Utils::ws2s(Utils::CombineStrings(L"XML Read Error, ", section, L", Duplicate constant found '", str, L"'")).c_str());
+	}
+}
+
+// <Messages><Message id="error.MissingQuote">text with {0}</Message> ... (or text="..." as an attribute): the compiler's own texts in the game's language
+void ScriptDataReader::_readMessages(rapidxml::xml_node<wchar_t>* root_node)
+{
+	_pData->_messages.clear();
+	for (rapidxml::xml_node<wchar_t>* msgs = root_node->first_node(L"Messages"); msgs; msgs = msgs->next_sibling(L"Messages"))
+	{
+		for (rapidxml::xml_node<wchar_t>* m = msgs->first_node(L"Message"); m; m = m->next_sibling(L"Message"))
+		{
+			rapidxml::xml_attribute<wchar_t>* id = m->first_attribute(L"id");
+			if (!id) continue;
+			rapidxml::xml_attribute<wchar_t>* ta = m->first_attribute(L"text");
+			const std::wstring text = ta ? std::wstring(ta->value()) : std::wstring(m->value());
+			_pData->_messages[XScript::messages::wideToUtf8(id->value())] = XScript::messages::wideToUtf8(text);
+		}
 	}
 }
 

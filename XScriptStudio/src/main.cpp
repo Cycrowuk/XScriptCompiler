@@ -1,5 +1,6 @@
 #include "MainWindow.h"
 #include "Theme.h"
+#include "XsLocale.h"
 #include "SettingsDialog.h"
 #include "ScriptViewer.h"
 #include <QDialog>
@@ -41,6 +42,7 @@ int main(int argc, char* argv[])
 	QCoreApplication::setApplicationVersion("0.1.0");
 	app.setStyle(QStyleFactory::create("Fusion"));
 	theme::applyStored();
+	xslocale::install();
 	appsettings::applyLanguage();
 	app.setWindowIcon(QIcon(":/xs-64.png"));
 

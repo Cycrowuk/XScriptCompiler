@@ -4,6 +4,7 @@
 #include "DocsPage.h"
 #include "LibBridge.h"
 #include "Messages.h"
+#include "XsLocale.h"
 #include "Packager.h"
 #include <QToolButton>
 #include <QProgressDialog>
@@ -2448,6 +2449,17 @@ void MainWindow::compileProject(const QStringList& filesIn, bool force)
 	th->start();
 }
 
+void MainWindow::changeLanguage(const QString& code)
+{
+	if (code == xslocale::current()) return;
+	xslocale::choose(code);
+	const QString e = appsettings::applyLanguage();   // the compiler's texts change at once
+	if (!e.isEmpty()) QMessageBox::warning(this, tr("Language file"), e);
+	if (QMessageBox::question(this, tr("Language"), tr("The language is used the next time XScript Studio starts. Restart it now?")) != QMessageBox::Yes) return;
+	if (close())
+		QProcess::startDetached(QCoreApplication::applicationFilePath(), QCoreApplication::arguments().mid(1));
+}
+
 void MainWindow::buildMenus()
 {
 	QMenu* file = menuBar()->addMenu(tr("&File"));
@@ -2529,6 +2541,33 @@ void MainWindow::buildMenus()
 	help->addAction(tr("&About XScript Studio"), this, &MainWindow::about);
 	help->addSeparator();
 	help->addAction(tr("&Documentation"), QKeySequence(Qt::Key_F1), this, [this] { showTool(DocsTool); });
+
+	// the language: a flag at the right end of the menu bar, with the languages found in the locale folder
+	{
+		const QList<xslocale::Lang> langs = xslocale::available();
+		const QString cur = xslocale::current();
+		auto* btn = new QToolButton;
+		btn->setAutoRaise(true);
+		btn->setPopupMode(QToolButton::InstantPopup);
+		btn->setStyleSheet("QToolButton::menu-indicator { image: none; }");
+		auto* lm = new QMenu(btn);
+		auto* grp = new QActionGroup(lm);
+		QIcon curFlag; QString curName = cur;
+		for (const xslocale::Lang& l : langs)
+		{
+			QAction* a = lm->addAction(l.flag, l.name);
+			a->setCheckable(true); a->setChecked(l.code == cur);
+			grp->addAction(a);
+			if (l.code == cur) { curFlag = l.flag; curName = l.name; }
+			const QString code = l.code;
+			connect(a, &QAction::triggered, this, [this, code] { changeLanguage(code); });
+		}
+		btn->setMenu(lm);
+		if (!curFlag.isNull()) { btn->setIcon(curFlag); btn->setIconSize(QSize(24, 16)); }
+		else btn->setText(cur.toUpper());
+		btn->setToolTip(tr("Language: %1").arg(curName));
+		menuBar()->setCornerWidget(btn, Qt::TopRightCorner);
+	}
 
 	// small menus in the tool windows
 	auto* bm = _tools[BuildTool]->menuBar()->addMenu(tr("&Profile"));

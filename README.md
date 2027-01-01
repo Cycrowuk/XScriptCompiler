@@ -263,6 +263,8 @@ The message text of every error and warning can be translated. Each text has an 
 }
 ```
 
+`--builddata game.xml --out data.dat --language:file.json` puts the texts of the language file into the data file (all of them, whatever their flag); they replace the ones in the xml's `<Messages>`.
+
 `--exportlanguage file.json` writes every text with its English text, ready to translate. `"overrideData": true` at the top makes all texts without their own flag override the data file. The files are UTF-8. In XScript Studio the language file is chosen in Settings > Language.
 
 

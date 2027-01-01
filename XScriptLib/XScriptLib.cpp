@@ -2,6 +2,7 @@
 //
 
 #include "pch.h"
+#include "Messages.h"
 #include <cwctype>
 #include "linux_wfile.h"
 #include "framework.h"
@@ -213,52 +214,52 @@ void displayWarning(const Warnings& warning)
 	switch (warning.warning)
 	{
 	case ParseWarnings::InvalidDataType:
-		std::cout << "- Argument datatype mismatch, argument " << XScript::Utils::toInt(warning.data[1]) << " (" << converter.to_bytes(warning.data[0]) << ") Expected: " << converter.to_bytes(warning.data[3]);
+		std::cout << "- " << XScript::messages::get("warning.InvalidDataType", { XScript::messages::arg(XScript::Utils::toInt(warning.data[1])), XScript::messages::arg(converter.to_bytes(warning.data[0])), XScript::messages::arg(converter.to_bytes(warning.data[3])) });
 		if (!warning.data[2].empty())
-			std::cout << ", Got: " << converter.to_bytes(warning.data[2]);
+			std::cout << XScript::messages::get("warning.InvalidDataType.got", { XScript::messages::arg(converter.to_bytes(warning.data[2])) });
 		break;
 	case ParseWarnings::InvalidObjectDataType:
-		std::cout << "- Object '" << converter.to_bytes(warning.data[0]) << "' datatype mismatch, Expected: " << converter.to_bytes(warning.data[1]);
+		std::cout << "- " << XScript::messages::get("warning.InvalidObjectDataType", { XScript::messages::arg(converter.to_bytes(warning.data[0])), XScript::messages::arg(converter.to_bytes(warning.data[1])) });
 		if (!warning.data[2].empty())
-			std::cout << ", Got: " << converter.to_bytes(warning.data[2]);
+			std::cout << XScript::messages::get("warning.InvalidObjectDataType.got", { XScript::messages::arg(converter.to_bytes(warning.data[2])) });
 		break;
 	case ParseWarnings::NullVariable:
-		std::cout << "- Variable '" << converter.to_bytes(warning.data[0]) << "' has not be initilised";
+		std::cout << "- " << XScript::messages::get("warning.NullVariable", { XScript::messages::arg(converter.to_bytes(warning.data[0])) });
 		break;
 	case ParseWarnings::InvalidArrayValue:
-		std::cout << "- Array subscript '" << converter.to_bytes(warning.data[0]) << "' must be an integer";
+		std::cout << "- " << XScript::messages::get("warning.InvalidArrayValue", { XScript::messages::arg(converter.to_bytes(warning.data[0])) });
 		if (!warning.data[1].empty())
-			std::cout << ", Got: " << converter.to_bytes(warning.data[1]);
+			std::cout << XScript::messages::get("warning.InvalidArrayValue.got", { XScript::messages::arg(converter.to_bytes(warning.data[1])) });
 		break;
 	case ParseWarnings::InvalidExpressionOperator:
-		std::cout << "- Operator '" << converter.to_bytes(warning.data[0]) << "' is incompitble with non-numeric values";
+		std::cout << "- " << XScript::messages::get("warning.InvalidExpressionOperator", { XScript::messages::arg(converter.to_bytes(warning.data[0])) });
 		break;
 	case ParseWarnings::InvalidConstantGroup:
-		std::cout << "- Invalid Constant '" << converter.to_bytes(warning.data[0]) << "' for argument " << XScript::Utils::toInt(warning.data[1]) << ", Expected Group: " << converter.to_bytes(warning.data[2]);
+		std::cout << "- " << XScript::messages::get("warning.InvalidConstantGroup", { XScript::messages::arg(converter.to_bytes(warning.data[0])), XScript::messages::arg(XScript::Utils::toInt(warning.data[1])), XScript::messages::arg(converter.to_bytes(warning.data[2])) });
 		break;
 	case ParseWarnings::RecursiveFunctionCall:
-		std::cout << "- Recursive call to function '" << converter.to_bytes(warning.data[0]) << "'";
+		std::cout << "- " << XScript::messages::get("warning.RecursiveFunctionCall", { XScript::messages::arg(converter.to_bytes(warning.data[0])) });
 		break;
 	case ParseWarnings::UnusedVariable:
-		std::cout << "- Variable '" << converter.to_bytes(warning.data[0]) << "' is assigned but never used";
+		std::cout << "- " << XScript::messages::get("warning.UnusedVariable", { XScript::messages::arg(converter.to_bytes(warning.data[0])) });
 		break;
 	case ParseWarnings::TextConflict:
-		std::cout << "- T() text " << converter.to_bytes(warning.data[0]) << " has a different default text elsewhere, the first one is used";
+		std::cout << "- " << XScript::messages::get("warning.TextConflict", { XScript::messages::arg(converter.to_bytes(warning.data[0])) });
 		break;
 	case ParseWarnings::DataHintConflict:
-		std::cout << "- #datahint for \"" << converter.to_bytes(warning.data[0]) << "\" is already defined differently, the first one is used";
+		std::cout << "- " << XScript::messages::get("warning.DataHintConflict", { XScript::messages::arg(converter.to_bytes(warning.data[0])) });
 		break;
 	case ParseWarnings::TextNotConstant:
-		std::cout << "- T() page and text ids must be plain numbers to be exported with --text (" << converter.to_bytes(warning.data[0]) << ")";
+		std::cout << "- " << XScript::messages::get("warning.TextNotConstant", { XScript::messages::arg(converter.to_bytes(warning.data[0])) });
 		break;
 	case ParseWarnings::UnknownWare:
-		std::cout << "- The ware is not in the data file, its id is used directly: " << converter.to_bytes(warning.data[0]);
+		std::cout << "- " << XScript::messages::get("warning.UnknownWare", { XScript::messages::arg(converter.to_bytes(warning.data[0])) });
 		break;
 	case ParseWarnings::DuplicateCase:
-		std::cout << "- Duplicate case value '" << converter.to_bytes(warning.data[0]) << "' in switch";
+		std::cout << "- " << XScript::messages::get("warning.DuplicateCase", { XScript::messages::arg(converter.to_bytes(warning.data[0])) });
 		break;
 	case ParseWarnings::UnknownScript:
-		std::cout << "- Script '" << converter.to_bytes(warning.data[0]) << "' is not registered (no script definitions loaded or script not found)";
+		std::cout << "- " << XScript::messages::get("warning.UnknownScript", { XScript::messages::arg(converter.to_bytes(warning.data[0])) });
 		break;
 	}
 
@@ -331,285 +332,285 @@ int displayError(XScript::CScriptParser& parser, const std::wstring& line)
 		switch ((*itr)->error())
 		{
 		case ParseErrors::InternalFunctionError:
-			std::cout << "- Internal error '" << std::to_string(static_cast<int>((*itr)->error())) << "'";
+			std::cout << "- " << XScript::messages::get("error.InternalFunctionError", { XScript::messages::arg(std::to_string(static_cast<int>((*itr)->error()))) });
 			break;
 		case ParseErrors::TooMuchData:
-			std::cout << "- Superfluous data '" << converter.to_bytes((*itr)->data(0)) << "'";
+			std::cout << "- " << XScript::messages::get("error.TooMuchData", { XScript::messages::arg(converter.to_bytes((*itr)->data(0))) });
 			break;
 		case ParseErrors::FunctionWithoutRetVar:
-			std::cout << "- Function call '" << converter.to_bytes((*itr)->data(0)) << "' has no return value";
+			std::cout << "- " << XScript::messages::get("error.FunctionWithoutRetVar", { XScript::messages::arg(converter.to_bytes((*itr)->data(0))) });
 			break;
 		case ParseErrors::FunctionRequiresRetVar:
-			std::cout << "- Function call '" << converter.to_bytes((*itr)->data(0)) << "' requires a return value";
+			std::cout << "- " << XScript::messages::get("error.FunctionRequiresRetVar", { XScript::messages::arg(converter.to_bytes((*itr)->data(0))) });
 			break;
 		case ParseErrors::DataBeforeEndArray:
-			std::cout << "- Missing end array ']' before value '" << converter.to_bytes((*itr)->data(0)) << "'";
+			std::cout << "- " << XScript::messages::get("error.DataBeforeEndArray", { XScript::messages::arg(converter.to_bytes((*itr)->data(0))) });
 			break;
 		case ParseErrors::InvalidKeywordDollar:
-			std::cout << "- Invalid keyword '" << converter.to_bytes((*itr)->data(0)) << "' cant contain '$'";
+			std::cout << "- " << XScript::messages::get("error.InvalidKeywordDollar", { XScript::messages::arg(converter.to_bytes((*itr)->data(0))) });
 			break;
 		case ParseErrors::InvalidKeywordIntStart:
-			std::cout << "- Invalid keyword '" << converter.to_bytes((*itr)->data(0)) << "' cant start with integer";
+			std::cout << "- " << XScript::messages::get("error.InvalidKeywordIntStart", { XScript::messages::arg(converter.to_bytes((*itr)->data(0))) });
 			break;
 		case ParseErrors::InvalidArgumentType:
-			std::cout << "- Invalid argument type, argument " << XScript::Utils::toInt((*itr)->data(1)) << " (" << converter.to_bytes((*itr)->data(0)) << ") Valid=" << converter.to_bytes((*itr)->data(2));
+			std::cout << "- " << XScript::messages::get("error.InvalidArgumentType", { XScript::messages::arg(XScript::Utils::toInt((*itr)->data(1))), XScript::messages::arg(converter.to_bytes((*itr)->data(0))), XScript::messages::arg(converter.to_bytes((*itr)->data(2))) });
 			break;
 		case ParseErrors::InvalidVariableName:
-			std::cout << "- Invalid variable name '" << converter.to_bytes((*itr)->data(0)) << "' cant start with an integer";
+			std::cout << "- " << XScript::messages::get("error.InvalidVariableName", { XScript::messages::arg(converter.to_bytes((*itr)->data(0))) });
 			break;
 		case ParseErrors::InvalidArgumentDataType:
-			std::cout << "- Invalid argument datatype, argument " << XScript::Utils::toInt((*itr)->data(1)) << " (" << converter.to_bytes((*itr)->data(0)) << ") Expected: " << convertDataType(static_cast<DataTypes>(XScript::Utils::toInt((*itr)->data(3))));
+			std::cout << "- " << XScript::messages::get("error.InvalidArgumentDataType", { XScript::messages::arg(XScript::Utils::toInt((*itr)->data(1))), XScript::messages::arg(converter.to_bytes((*itr)->data(0))), XScript::messages::arg(convertDataType(static_cast<DataTypes>(XScript::Utils::toInt((*itr)->data(3))))) });
 			if (XScript::Utils::toInt((*itr)->data(2)) >= 0 && XScript::Utils::toInt((*itr)->data(2)) != static_cast<int>(DataTypes::Unknown))
-				std::cout << ", Got: " << convertDataType(static_cast<DataTypes>(XScript::Utils::toInt((*itr)->data(2))));
+				std::cout << XScript::messages::get("error.InvalidArgumentDataType.got", { XScript::messages::arg(convertDataType(static_cast<DataTypes>(XScript::Utils::toInt((*itr)->data(2))))) });
 			break;
 		case ParseErrors::InvalidArray:
-			std::cout << "- Invalid array, it must contain an assignment (either before or after)";
+			std::cout << "- " << XScript::messages::get("error.InvalidArray");
 			break;
 		case ParseErrors::InvalidNumber:
-			std::cout << "- Invalid integer '" << converter.to_bytes((*itr)->data(0)) << "' must only contain numbers";
+			std::cout << "- " << XScript::messages::get("error.InvalidNumber", { XScript::messages::arg(converter.to_bytes((*itr)->data(0))) });
 			break;
 		case ParseErrors::InvalidVariable:
-			std::cout << "- Invalid variable '" << converter.to_bytes((*itr)->data(0)) << "'";
+			std::cout << "- " << XScript::messages::get("error.InvalidVariable", { XScript::messages::arg(converter.to_bytes((*itr)->data(0))) });
 			break;
 		case ParseErrors::InvalidReturnValue:
-			std::cout << "- Invalid Return Value '" << converter.to_bytes((*itr)->data(0)) << "' must be a variable";
+			std::cout << "- " << XScript::messages::get("error.InvalidReturnValue", { XScript::messages::arg(converter.to_bytes((*itr)->data(0))) });
 			break;
 		case ParseErrors::InvalidSymbol:
-			std::cout << "- Invalid symbol '" << converter.to_bytes((*itr)->data(0)) << "'";
+			std::cout << "- " << XScript::messages::get("error.InvalidSymbol", { XScript::messages::arg(converter.to_bytes((*itr)->data(0))) });
 			break;
 		case ParseErrors::InvalidAssignmentVariable:
-			std::cout << "- Invalid assignment variable '" << converter.to_bytes((*itr)->data(0)) << "'";
+			std::cout << "- " << XScript::messages::get("error.InvalidAssignmentVariable", { XScript::messages::arg(converter.to_bytes((*itr)->data(0))) });
 			break;
 		case ParseErrors::InvalidExpressionBrackets:
-			std::cout << "- Invalid Expression, brackets must be seeprated by symbols";
+			std::cout << "- " << XScript::messages::get("error.InvalidExpressionBrackets");
 			break;
 		case ParseErrors::InvalidExpressionUnaryOperator:
-			std::cout << "- Invalid Expression, non unary operator '" << converter.to_bytes((*itr)->data(0)) << "' without preceding value";
+			std::cout << "- " << XScript::messages::get("error.InvalidExpressionUnaryOperator", { XScript::messages::arg(converter.to_bytes((*itr)->data(0))) });
 			break;
 		case ParseErrors::InvalidExpressionEmpty:
-			std::cout << "- Invalid Expression, empty expression after assignment";
+			std::cout << "- " << XScript::messages::get("error.InvalidExpressionEmpty");
 			break;
 		case ParseErrors::InvalidLabel:
-			std::cout << "- Invalid label name '" << converter.to_bytes((*itr)->data(0)) << "' already exists";
+			std::cout << "- " << XScript::messages::get("error.InvalidLabel", { XScript::messages::arg(converter.to_bytes((*itr)->data(0))) });
 			break;
 		case ParseErrors::InvalidStartCondition:
-			std::cout << "- Invalid START condition, not compatible with function '" << converter.to_bytes((*itr)->data(0)) << "'";
+			std::cout << "- " << XScript::messages::get("error.InvalidStartCondition", { XScript::messages::arg(converter.to_bytes((*itr)->data(0))) });
 			break;
 		case ParseErrors::InvalidCondition:
-			std::cout << "- Invalid condition, not compatible with function '" << converter.to_bytes((*itr)->data(0)) << "'";
+			std::cout << "- " << XScript::messages::get("error.InvalidCondition", { XScript::messages::arg(converter.to_bytes((*itr)->data(0))) });
 			break;
 		case ParseErrors::InvalidNamespace:
-			std::cout << "- Invalid namespace";
+			std::cout << "- " << XScript::messages::get("error.InvalidNamespace");
 			break;
 		case ParseErrors::InvalidAssignment:
-			std::cout << "- Invalid assignment, expected expression after assignment";
+			std::cout << "- " << XScript::messages::get("error.InvalidAssignment");
 			break;
 		case ParseErrors::InvalidPreprocessor:
-			std::cout << "- Invalid preprocessor '" << converter.to_bytes((*itr)->data(0)) << "', expected keyword";
+			std::cout << "- " << XScript::messages::get("error.InvalidPreprocessor", { XScript::messages::arg(converter.to_bytes((*itr)->data(0))) });
 			break;
 		case ParseErrors::InvalidDefine:
-			std::cout << "- Invalid define '" << converter.to_bytes((*itr)->data(0)) << "', expected keyword";
+			std::cout << "- " << XScript::messages::get("error.InvalidDefine", { XScript::messages::arg(converter.to_bytes((*itr)->data(0))) });
 			break;
 		case ParseErrors::InvalidKeyword:
-			std::cout << "- Invalid keyword '" << converter.to_bytes((*itr)->data(0)) << "'";
+			std::cout << "- " << XScript::messages::get("error.InvalidKeyword", { XScript::messages::arg(converter.to_bytes((*itr)->data(0))) });
 			break;
 		case ParseErrors::InvalidComma:
-			std::cout << "- Invalid symbol to seperate arguments '" << converter.to_bytes((*itr)->data(0)) << "' expected comma";
+			std::cout << "- " << XScript::messages::get("error.InvalidComma", { XScript::messages::arg(converter.to_bytes((*itr)->data(0))) });
 			break;
 		case ParseErrors::MissingSemiColon:
-			std::cout << "- Missing semi colon before '" << converter.to_bytes((*itr)->data(0)) << "'";
+			std::cout << "- " << XScript::messages::get("error.MissingSemiColon", { XScript::messages::arg(converter.to_bytes((*itr)->data(0))) });
 			break;
 		case ParseErrors::MissingSemiColonEnd:
-			std::cout << "- Missing semi colon at end '" << converter.to_bytes((*itr)->data(0)) << "'";
+			std::cout << "- " << XScript::messages::get("error.MissingSemiColonEnd", { XScript::messages::arg(converter.to_bytes((*itr)->data(0))) });
 			break;
 		case ParseErrors::MissingEndArray:
-			std::cout << "- Missing end of array ']'";
+			std::cout << "- " << XScript::messages::get("error.MissingEndArray");
 			break;
 		case ParseErrors::MissingStartArray:
-			std::cout << "- Missing matching start array '['";
+			std::cout << "- " << XScript::messages::get("error.MissingStartArray");
 			break;
 		case ParseErrors::MissingQuote:
-			std::cout << "- Missing end of string";
+			std::cout << "- " << XScript::messages::get("error.MissingQuote");
 			break;
 		case ParseErrors::MissingBracket:
-			std::cout << "- Missing end of bracket ')'";
+			std::cout << "- " << XScript::messages::get("error.MissingBracket");
 			break;
 		case ParseErrors::MissingStartBracket:
-			std::cout << "- Missing matching open bracket '('";
+			std::cout << "- " << XScript::messages::get("error.MissingStartBracket");
 			break;
 		case ParseErrors::MissingStartBrace:
-			std::cout << "- Missing start of block '{'";
+			std::cout << "- " << XScript::messages::get("error.MissingStartBrace");
 			break;
 		case ParseErrors::MissingEndBrace:
-			std::cout << "- Missing end of block '}'";
+			std::cout << "- " << XScript::messages::get("error.MissingEndBrace");
 			break;
 		case ParseErrors::MissingIf:
-			std::cout << "- Missing 'if' to match the else";
+			std::cout << "- " << XScript::messages::get("error.MissingIf");
 			break;
 		case ParseErrors::MissingArraySubscript:
-			std::cout << "- Missing array subscript value";
+			std::cout << "- " << XScript::messages::get("error.MissingArraySubscript");
 			break;
 		case ParseErrors::MissingArrayVariable:
-			std::cout << "- Missing assignment variable for array";
+			std::cout << "- " << XScript::messages::get("error.MissingArrayVariable");
 			break;
 		case ParseErrors::MissingArrayAssignment:
-			std::cout << "- Missing array assignment value";
+			std::cout << "- " << XScript::messages::get("error.MissingArrayAssignment");
 			break;
 		case ParseErrors::MissingFunctionArgument:
-			std::cout << "- Missing argument value after comma ','";
+			std::cout << "- " << XScript::messages::get("error.MissingFunctionArgument");
 			break;
 		case ParseErrors::MissingAssignment:
-			std::cout << "- Missing assignment variable";
+			std::cout << "- " << XScript::messages::get("error.MissingAssignment");
 			break;
 		case ParseErrors::MissingWhile:
-			std::cout << "- Function '" << converter.to_bytes((*itr)->data(0)) << "' required to be in a while loop";
+			std::cout << "- " << XScript::messages::get("error.MissingWhile", { XScript::messages::arg(converter.to_bytes((*itr)->data(0))) });
 			break;
 		case ParseErrors::MissingLabel:
-			std::cout << "- Label '" << converter.to_bytes((*itr)->data(0)) << "' has not been defined";
+			std::cout << "- " << XScript::messages::get("error.MissingLabel", { XScript::messages::arg(converter.to_bytes((*itr)->data(0))) });
 			break;
 		case ParseErrors::MissingPreprocessor:
-			std::cout << "- Preprocessor has not been defined";
+			std::cout << "- " << XScript::messages::get("error.MissingPreprocessor");
 			break;
 		case ParseErrors::MissingDefine:
-			std::cout << "- Missing define keyword";
+			std::cout << "- " << XScript::messages::get("error.MissingDefine");
 			break;
 		case ParseErrors::InvalidDataHint:
-			std::cout << "- Invalid data hint: " << converter.to_bytes((*itr)->data(0));
+			std::cout << "- " << XScript::messages::get("error.InvalidDataHint", { XScript::messages::arg(converter.to_bytes((*itr)->data(0))) });
 			break;
 		case ParseErrors::InvalidText:
-			std::cout << "- Invalid text: " << converter.to_bytes((*itr)->data(0));
+			std::cout << "- " << XScript::messages::get("error.InvalidText", { XScript::messages::arg(converter.to_bytes((*itr)->data(0))) });
 			break;
 		case ParseErrors::InvalidInlineArray:
-			std::cout << "- Invalid inline array/table: " << converter.to_bytes((*itr)->data(0));
+			std::cout << "- " << XScript::messages::get("error.InvalidInlineArray", { XScript::messages::arg(converter.to_bytes((*itr)->data(0))) });
 			break;
 		case ParseErrors::InvalidSwitch:
-			std::cout << "- Invalid switch: " << converter.to_bytes((*itr)->data(0));
+			std::cout << "- " << XScript::messages::get("error.InvalidSwitch", { XScript::messages::arg(converter.to_bytes((*itr)->data(0))) });
 			break;
 		case ParseErrors::InvalidArgumentCount:
-			std::cout << "- Invalid argument count (Requires=" << converter.to_bytes((*itr)->data(1)) << ", Found=" << converter.to_bytes((*itr)->data(0)) << ")";
+			std::cout << "- " << XScript::messages::get("error.InvalidArgumentCount", { XScript::messages::arg(converter.to_bytes((*itr)->data(1))), XScript::messages::arg(converter.to_bytes((*itr)->data(0))) });
 			break;
 		case ParseErrors::UnknownProperty:
-			std::cout << "- Unknown property name '" << converter.to_bytes((*itr)->data(0)) << "'";
+			std::cout << "- " << XScript::messages::get("error.UnknownProperty", { XScript::messages::arg(converter.to_bytes((*itr)->data(0))) });
 			break;
 		case ParseErrors::UnknownFunction:
-			std::cout << "- Unknown function '" << converter.to_bytes((*itr)->data(0)) << "'";
+			std::cout << "- " << XScript::messages::get("error.UnknownFunction", { XScript::messages::arg(converter.to_bytes((*itr)->data(0))) });
 			break;
 		case ParseErrors::UnknownConstant:
-			std::cout << "- Unknown Constant '" << converter.to_bytes((*itr)->data(0)) << "'";
+			std::cout << "- " << XScript::messages::get("error.UnknownConstant", { XScript::messages::arg(converter.to_bytes((*itr)->data(0))) });
 			break;
 		case ParseErrors::UnknownObjectFunction:
-			std::cout << "- Unknown object function '" << converter.to_bytes((*itr)->data(0)) << "'";
+			std::cout << "- " << XScript::messages::get("error.UnknownObjectFunction", { XScript::messages::arg(converter.to_bytes((*itr)->data(0))) });
 			break;
 		case ParseErrors::UnknownPreprocessor:
-			std::cout << "- Unknown preprocessor '#" << converter.to_bytes((*itr)->data(0)) << "'";
+			std::cout << "- " << XScript::messages::get("error.UnknownPreprocessor", { XScript::messages::arg(converter.to_bytes((*itr)->data(0))) });
 			break;
 		case ParseErrors::AmbiguousObjectFunction:
-			std::cout << "- Ambiguous object function '" << converter.to_bytes((*itr)->data(0)) << "', unable to determine matching function: " << converter.to_bytes((*itr)->data(1));
+			std::cout << "- " << XScript::messages::get("error.AmbiguousObjectFunction", { XScript::messages::arg(converter.to_bytes((*itr)->data(0))), XScript::messages::arg(converter.to_bytes((*itr)->data(1))) });
 			break;
 		case ParseErrors::MissingObjectFunction:
-			std::cout << "- Missing object function name";
+			std::cout << "- " << XScript::messages::get("error.MissingObjectFunction");
 			break;
 		case ParseErrors::MissingSpecialArgument:
-			std::cout << "- Missing special argument for function '" << converter.to_bytes((*itr)->data(0)) << "'";
+			std::cout << "- " << XScript::messages::get("error.MissingSpecialArgument", { XScript::messages::arg(converter.to_bytes((*itr)->data(0))) });
 			break;
 		case ParseErrors::InvalidObject:
-			std::cout << "- Invalid object '" << converter.to_bytes((*itr)->data(0)) << "'";
+			std::cout << "- " << XScript::messages::get("error.InvalidObject", { XScript::messages::arg(converter.to_bytes((*itr)->data(0))) });
 			break;
 		case ParseErrors::InvalidObjectDataType:
-			std::cout << "- Invalid object datatype for function '" << converter.to_bytes((*itr)->data(0)) << "'";
+			std::cout << "- " << XScript::messages::get("error.InvalidObjectDataType", { XScript::messages::arg(converter.to_bytes((*itr)->data(0))) });
 			break;
 		case ParseErrors::InvalidSpecialArgument:
-			std::cout << "- Invalid special argument for function '" << converter.to_bytes((*itr)->data(0)) << "'";
+			std::cout << "- " << XScript::messages::get("error.InvalidSpecialArgument", { XScript::messages::arg(converter.to_bytes((*itr)->data(0))) });
 			break;
 		case ParseErrors::DataAfterFunction:
-			std::cout << "- Unexpected data after function call";
+			std::cout << "- " << XScript::messages::get("error.DataAfterFunction");
 			break;
 		case ParseErrors::InvalidString:
-			std::cout << "- Invalid string";
+			std::cout << "- " << XScript::messages::get("error.InvalidString");
 			break;
 		case ParseErrors::InvalidDoubleCondition:
-			std::cout << "- Invalid double condition";
+			std::cout << "- " << XScript::messages::get("error.InvalidDoubleCondition");
 			break;
 		case ParseErrors::IncompleteLine:
-			std::cout << "- Incomplete line, expression or statement is not complete";
+			std::cout << "- " << XScript::messages::get("error.IncompleteLine");
 			break;
 		case ParseErrors::InvalidFunctionDefinition:
-			std::cout << "- Invalid function definition";
+			std::cout << "- " << XScript::messages::get("error.InvalidFunctionDefinition");
 			break;
 		case ParseErrors::ReturnTypeBeforeFunction:
-			std::cout << "- Return type '" << converter.to_bytes((*itr)->data(0)) << "' must come after the 'function' keyword, e.g. function " << converter.to_bytes((*itr)->data(0)) << " name(...)";
+			std::cout << "- " << XScript::messages::get("error.ReturnTypeBeforeFunction", { XScript::messages::arg(converter.to_bytes((*itr)->data(0))) });
 			break;
 		case ParseErrors::CodeOutsideFunction:
-			std::cout << "- Code found outside a function definition block";
+			std::cout << "- " << XScript::messages::get("error.CodeOutsideFunction");
 			break;
 		case ParseErrors::NestedFunctionDefinition:
-			std::cout << "- Nested function definition, 'function' keyword found inside an existing function";
+			std::cout << "- " << XScript::messages::get("error.NestedFunctionDefinition");
 			break;
 		case ParseErrors::MissingFunctionBodyBrace:
-			std::cout << "- Missing opening '{' for function body";
+			std::cout << "- " << XScript::messages::get("error.MissingFunctionBodyBrace");
 			break;
 		case ParseErrors::MissingFunctionName:
-			std::cout << "- Missing function name after 'function' keyword";
+			std::cout << "- " << XScript::messages::get("error.MissingFunctionName");
 			break;
 		case ParseErrors::MissingFunctionParameterList:
-			std::cout << "- Missing parameter list '(...)' after function name '" << converter.to_bytes((*itr)->data(0)) << "'";
+			std::cout << "- " << XScript::messages::get("error.MissingFunctionParameterList", { XScript::messages::arg(converter.to_bytes((*itr)->data(0))) });
 			break;
 		case ParseErrors::InvalidFunctionParameterType:
-			std::cout << "- Invalid parameter type '" << converter.to_bytes((*itr)->data(0)) << "' in function definition";
+			std::cout << "- " << XScript::messages::get("error.InvalidFunctionParameterType", { XScript::messages::arg(converter.to_bytes((*itr)->data(0))) });
 			break;
 		case ParseErrors::IncludeNotFound:
-			std::cout << "- Include file '" << converter.to_bytes((*itr)->data(0)) << "' could not be found or opened";
+			std::cout << "- " << XScript::messages::get("error.IncludeNotFound", { XScript::messages::arg(converter.to_bytes((*itr)->data(0))) });
 			break;
 		case ParseErrors::CircularInclude:
-			std::cout << "- Include file '" << converter.to_bytes((*itr)->data(0)) << "' is already being included (circular include)";
+			std::cout << "- " << XScript::messages::get("error.CircularInclude", { XScript::messages::arg(converter.to_bytes((*itr)->data(0))) });
 			break;
 		case ParseErrors::InvalidInteger:
-			std::cout << "- Invalid integer '" << converter.to_bytes((*itr)->data(0)) << "', value is out of range";
+			std::cout << "- " << XScript::messages::get("error.InvalidInteger", { XScript::messages::arg(converter.to_bytes((*itr)->data(0))) });
 			break;
 		case ParseErrors::InvalidFunctionParameterDescription:
-			std::cout << "- Function parameter description must be a string, e.g. Integer $id \"The id\"";
+			std::cout << "- " << XScript::messages::get("error.InvalidFunctionParameterDescription");
 			break;
 		case ParseErrors::MissingFunctionParameterVariable:
-			std::cout << "- Missing parameter variable after type '" << converter.to_bytes((*itr)->data(0)) << "'";
+			std::cout << "- " << XScript::messages::get("error.MissingFunctionParameterVariable", { XScript::messages::arg(converter.to_bytes((*itr)->data(0))) });
 			break;
 		case ParseErrors::DuplicateFunctionParameterName:
-			std::cout << "- Duplicate parameter name '" << converter.to_bytes((*itr)->data(0)) << "' in function definition";
+			std::cout << "- " << XScript::messages::get("error.DuplicateFunctionParameterName", { XScript::messages::arg(converter.to_bytes((*itr)->data(0))) });
 			break;
 		case ParseErrors::EndsubWithoutLabel:
-			std::cout << "- 'endsub' used before any label or sub has been defined";
+			std::cout << "- " << XScript::messages::get("error.EndsubWithoutLabel");
 			break;
 		case ParseErrors::DuplicateLabel:
-			std::cout << "- Duplicate label or sub name '" << converter.to_bytes((*itr)->data(0)) << "'";
+			std::cout << "- " << XScript::messages::get("error.DuplicateLabel", { XScript::messages::arg(converter.to_bytes((*itr)->data(0))) });
 			break;
 		case ParseErrors::MissingSubName:
-			std::cout << "- Missing sub name after 'sub' keyword";
+			std::cout << "- " << XScript::messages::get("error.MissingSubName");
 			break;
 		case ParseErrors::MissingSubParameterList:
-			std::cout << "- Missing '()' after sub name '" << converter.to_bytes((*itr)->data(0)) << "'";
+			std::cout << "- " << XScript::messages::get("error.MissingSubParameterList", { XScript::messages::arg(converter.to_bytes((*itr)->data(0))) });
 			break;
 		case ParseErrors::SubParametersNotAllowed:
-			std::cout << "- Sub '" << converter.to_bytes((*itr)->data(0)) << "' cannot take parameters";
+			std::cout << "- " << XScript::messages::get("error.SubParametersNotAllowed", { XScript::messages::arg(converter.to_bytes((*itr)->data(0))) });
 			break;
 		case ParseErrors::NestedSubDefinition:
-			std::cout << "- Nested sub definition, 'sub' keyword found inside an existing sub block";
+			std::cout << "- " << XScript::messages::get("error.NestedSubDefinition");
 			break;
 		case ParseErrors::MissingSubBodyBrace:
-			std::cout << "- Missing opening '{' for sub body '" << converter.to_bytes((*itr)->data(0)) << "'";
+			std::cout << "- " << XScript::messages::get("error.MissingSubBodyBrace", { XScript::messages::arg(converter.to_bytes((*itr)->data(0))) });
 			break;
 		case ParseErrors::UserFunctionCallNotStandalone:
-			std::cout << "- User function '" << converter.to_bytes((*itr)->data(0)) << "' must be called as a standalone statement, not inside an expression";
+			std::cout << "- " << XScript::messages::get("error.UserFunctionCallNotStandalone", { XScript::messages::arg(converter.to_bytes((*itr)->data(0))) });
 			break;
 		case ParseErrors::UserFunctionArgumentCountMismatch:
-			std::cout << "- User function '" << converter.to_bytes((*itr)->data(0)) << "' argument count mismatch (expected " << converter.to_bytes((*itr)->data(1)) << ", got " << converter.to_bytes((*itr)->data(2)) << ")";
+			std::cout << "- " << XScript::messages::get("error.UserFunctionArgumentCountMismatch", { XScript::messages::arg(converter.to_bytes((*itr)->data(0))), XScript::messages::arg(converter.to_bytes((*itr)->data(1))), XScript::messages::arg(converter.to_bytes((*itr)->data(2))) });
 			break;
 		case ParseErrors::ReturnValueNotAllowed:
-			std::cout << "- 'return' with a value is not allowed here";
+			std::cout << "- " << XScript::messages::get("error.ReturnValueNotAllowed");
 			break;
 		case ParseErrors::DuplicateUserFunctionName:
-			std::cout << "- Duplicate user function name '" << converter.to_bytes((*itr)->data(0)) << "'";
+			std::cout << "- " << XScript::messages::get("error.DuplicateUserFunctionName", { XScript::messages::arg(converter.to_bytes((*itr)->data(0))) });
 			break;
 		case ParseErrors::UserFunctionNameConflict:
-			std::cout << "- User function name '" << converter.to_bytes((*itr)->data(0)) << "' conflicts with an existing script command or constant";
+			std::cout << "- " << XScript::messages::get("error.UserFunctionNameConflict", { XScript::messages::arg(converter.to_bytes((*itr)->data(0))) });
 			break;
 		}
 		std::cout << std::endl;

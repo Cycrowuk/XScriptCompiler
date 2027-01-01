@@ -23,6 +23,7 @@ namespace bridge
 		std::vector<std::wstring> scanDirs;   // --working (several allowed)
 		std::vector<std::wstring> excludes;   // --exclude: script files (library scripts) not to scan
 		bool verbose = false;                 // --verbose
+		std::wstring languageFile;            // --language:<file.json>: its compiler texts are put into the data file (they replace the xml's)
 	};
 
 	// Builds the data file in-process, exactly like `XScriptCompiler --builddata`. Everything the library prints

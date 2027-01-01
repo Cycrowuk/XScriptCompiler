@@ -2,6 +2,7 @@
 #include "XScriptLib.h"
 #include "CScriptData.h"
 #include "VFSHelper.h"
+#include "Messages.h"
 #include <algorithm>
 #include <set>
 
@@ -221,6 +222,21 @@ bool runBuild(const BuildRequest& req, const LineSink& sink, const BuildProgress
 			     L"(" + g_loadedGameDir + L"). Restart XScript Studio to build without it.");
 		}
 
+		struct TextsGuard { ~TextsGuard() { XScript::messages::setBuildTexts({}); } } textsGuard;
+		if (!req.languageFile.empty())
+		{
+			const std::string prev = XScript::messages::languageFilePath();
+			std::string lerr;
+			const std::string lf = XScript::messages::wideToUtf8(req.languageFile);
+			if (XScript::messages::loadLanguageFile(lf, &lerr))
+			{
+				XScript::messages::setBuildTexts(XScript::messages::languageTexts());
+				sink(L"Language file: " + req.languageFile);
+			}
+			else
+				sink(L"Warning: language file not used: " + std::wstring(lerr.begin(), lerr.end()));
+			if (prev.empty()) XScript::messages::clearLanguageFile(); else XScript::messages::loadLanguageFile(prev, nullptr);
+		}
 		sink(L"Building new data file: " + req.output + L" ...");
 		if (!loadXmlData(req.gameXml, req.output))
 		{

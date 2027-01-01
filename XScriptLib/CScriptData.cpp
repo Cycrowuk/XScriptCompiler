@@ -3,6 +3,7 @@
 #include "ParseArguments.h"
 
 #include "ScriptDataReader.h"
+#include "Messages.h"
 #include "XScriptLib.h"
 #include <iostream>
 #include <algorithm>
@@ -791,6 +792,7 @@ void CScriptData::resetData()
 	_namespaceFunctions.clear();
 	_namespaceOverloads.clear();
 	_macros.clear();
+	_messages.clear();
 	_objectFunctions.clear();
 	_objectTypeFunctions.clear();
 	_wareTypes.clear();
@@ -827,6 +829,11 @@ bool CScriptData::readXMLData(const std::wstring& filename)
 
 	ScriptDataReader reader(this);
 	bool success = reader.readData(filename);
+	if (success)
+	{
+		for (const auto& m : XScript::messages::buildTexts()) _messages[m.first] = m.second;   // --builddata --language:file.json: these replace the xml's
+		XScript::messages::setDataMessages(_messages);
+	}
 
 	if (success && _elseCommand)
 	{
@@ -884,7 +891,7 @@ bool CScriptData::saveData(const std::wstring& filename)
 		return false;
 
 	// write the header
-	unsigned int dataCount = 22;
+	unsigned int dataCount = 23;
 	if (!_writeHeader(outfile, "XSCRIPTDATA", DATAVERSION, dataCount))
 		return false;
 
@@ -1407,6 +1414,23 @@ bool CScriptData::saveData(const std::wstring& filename)
 		}
 	}
 
+	// Write the localised compiler texts: id + text, both UTF-8 with a 32 bit length
+	{
+		if (!_writeHeader(outfile, "MESSAGE", 1, static_cast<unsigned int>(_messages.size())))
+			return false;
+		for (const auto& m : _messages)
+		{
+			const uint32_t idSize = static_cast<uint32_t>(m.first.size());
+			const uint32_t textSize = static_cast<uint32_t>(m.second.size());
+			outfile.write(reinterpret_cast<const char*>(&idSize), sizeof(idSize));
+			outfile.write(m.first.data(), idSize);
+			outfile.write(reinterpret_cast<const char*>(&textSize), sizeof(textSize));
+			outfile.write(m.second.data(), textSize);
+			if (outfile.bad())
+				return false;
+		}
+	}
+
 	// Write macros — name + args + routine lines
 	{
 		if (!_writeHeader(outfile, "MACRO", 1, static_cast<unsigned int>(_macros.size())))
@@ -1592,7 +1616,7 @@ bool CScriptData::loadBinaryData(const std::wstring& filename)
 		return false;
 
 	DataFileHeader mainheader = _readHeader(infile, 0); // read without version check
-	if (!mainheader.success || mainheader.header != "XSCRIPTDATA" || mainheader.version != DATAVERSION)
+	if (!mainheader.success || mainheader.header != "XSCRIPTDATA" || (mainheader.version != DATAVERSION && mainheader.version != 4))
 		return false; // wrong version — rebuild the .dat with --builddata
 
 	for (unsigned int i = 0; i < mainheader.count; i++)
@@ -2121,6 +2145,20 @@ bool CScriptData::loadBinaryData(const std::wstring& filename)
 					_constData[entry.code].setStrData(entry.strID);
 				}
 			}
+			else if (header.header == "MESSAGE")
+			{
+				uint32_t idSize = 0, textSize = 0;
+				infile.read(reinterpret_cast<char*>(&idSize), sizeof(idSize));
+				if (infile.fail() || idSize > MAX_DATA_STRING) return false;
+				std::string id(idSize, '\0');
+				if (idSize) infile.read(&id[0], idSize);
+				infile.read(reinterpret_cast<char*>(&textSize), sizeof(textSize));
+				if (infile.fail() || textSize > MAX_DATA_STRING) return false;
+				std::string text(textSize, '\0');
+				if (textSize) infile.read(&text[0], textSize);
+				if (infile.fail()) return false;
+				_messages[id] = text;
+			}
 			else if (header.header == "MACRO")
 			{
 				// Read one macro per inner loop iteration
@@ -2565,7 +2603,9 @@ bool CScriptData::_readFunction(std::ifstream& in, std::map<const std::wstring, 
 }
 bool CScriptData::loadData(const std::wstring& filename)
 {
-	return loadBinaryData(filename);
+	const bool ok = loadBinaryData(filename);
+	if (ok) XScript::messages::setDataMessages(_messages);   // the compiler's texts of this data file
+	return ok;
 }
 
 // ── viewData ──────────────────────────────────────────────────────────────────

@@ -1,4 +1,10 @@
 V0.2
+Studio: translations for German, French, Spanish and Russian (locale/de.json, fr.json, es.json, ru.json with flags)
+Studio: Build Data page can put the texts of a language file (the studio languages or another json) into the data file
+Studio: Settings > Language has a drop down of the interface languages and "Import language file..."
+Studio: renamed Locale.h/.cpp to XsLocale (it shadowed the standard <locale.h> on Windows)
+- Studio: languages. A flag button at the right end of the menu bar lists the languages found in <application folder>/locale (<code>.json with <code>.png as its flag); the choice is used from the next start (Studio offers to restart). A language file has the program's texts ("studio") and the compiler's texts ("messages"). locale/en.json is the template, locale/extract_strings.py adds new texts to a translation.
+- Compiler: --builddata <game.xml> --out <data.dat> --language:<file.json> puts the language file's texts into the data file; they replace the ones in the xml's <Messages>.
 - Compiler: localised error and warning texts. Every message has an id (error.MissingQuote, warning.UnusedVariable ...) with {0}, {1} placeholders. Texts come from the data file (<Messages><Message id="...">text</Message></Messages> in the game xml, stored in the .dat, data version 5; version 4 files still load), from a language file (--language:file.json, or language.json next to the program / in the current folder) or the built-in English. A text in the language file with "override": true is used instead of the data file's. --exportlanguage file.json writes every text to translate. Studio: Settings > Language.
 - Studio: the built-in themes are now fixed; Settings > Appearance has "Copy to custom theme..." (new named theme from any theme) and "Delete theme", and only custom themes can have their colours changed. A project's colours can be filled with "Copy colours from...".
 - Studio: project colours: a project can have its own theme and colour changes (Settings > Appearance > Edit colours for > This project), saved in the project file; the setting "Use the project's colours" turns them on or off.

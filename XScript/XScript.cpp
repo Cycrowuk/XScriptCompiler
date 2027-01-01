@@ -24,6 +24,7 @@
 #endif
 
 #include "../XScriptLib/XScriptLib.h"
+#include "../XScriptLib/Messages.h"
 #ifdef _WIN32
 #include <BaseParse.cpp>
 #else
@@ -424,6 +425,12 @@ int main(int argc, char *argv[])
         std::cout << "\t\t - Writes the default texts of T(page, id, \"text\", ...) calls into the text file (created if missing, entries added or replaced)" << std::endl;
         std::cout << "\t" << exe << " --load_data <datafile> --exportudl" << std::endl;
         std::cout << "\t\t - Exports notepad++ User Defined Language file" << std::endl;
+        std::cout << "\t" << exe << " --load_data <datafile> --compile <script.XScript> --language:<file.json>" << std::endl;
+        std::cout << "\t\t - Shows the errors and warnings in the texts of a language file (without it, a language.json next to the program or in the current folder is used)" << std::endl;
+        std::cout << "\t" << exe << " --builddata <game.xml> --out <data.dat> --language:<file.json>" << std::endl;
+        std::cout << "\t\t - Puts the texts of the language file into the data file; they replace the ones in the xml's <Messages>" << std::endl;
+        std::cout << "\t" << exe << " --exportlanguage <file.json>" << std::endl;
+        std::cout << "\t\t - Writes every text with its English text, to translate; set \"override\": true on a text to use it instead of the data file's" << std::endl;
         std::cout << "\t" << exe << " --viewdata <data.dat>" << std::endl;
         std::cout << "\t\t - Dumps the contents of a data file in human-readable form" << std::endl;
         std::cout << "\t" << exe << " --viewdata <data.dat> --data:SECTION [--data:SECTION ...]" << std::endl;
@@ -450,6 +457,7 @@ int main(int argc, char *argv[])
             BuildData,
             ExportUDL,
             ViewData,
+            ExportLanguage,
         };
 
         bool outputNeeded = false;
@@ -468,6 +476,7 @@ int main(int argc, char *argv[])
         std::vector<std::string> defines;
         std::vector<std::string> warningErrors, warningsIgnored;
         bool useNamespace = false;
+        std::string languageFile;   // --language:<file.json>: a language file with localised compiler texts
         bool multiTypeFirst = false; // --multitype first|value: how "Integer|String $x" arguments are written
 
         for (auto itr = commands.begin(); itr != commands.end(); itr++)
@@ -501,6 +510,12 @@ int main(int argc, char *argv[])
             {
                 // --error:<warning>  — a warning (number, name or "all") stops the compile
                 warningErrors.push_back(itr->first.substr(6));
+            }
+            else if (itr->first.substr(0, 9) == "language:")
+            {
+                languageFile = itr->first.substr(9);
+                if (languageFile.empty())
+                    std::cout << "Warning: --language: requires a file name, e.g. --language:german.json" << std::endl;
             }
             else if (itr->first.substr(0, 7) == "define:")
             {
@@ -548,6 +563,12 @@ int main(int argc, char *argv[])
                 setType = CommandType::ExportUDL;
                 file = itr->second;
             }
+            else if (itr->first == "exportlanguage")
+            {
+                outputNeeded = false;
+                setType = CommandType::ExportLanguage;
+                file = itr->second;
+            }
             else if (itr->first == "viewdata")
             {
                 outputNeeded = false;
@@ -571,6 +592,26 @@ int main(int argc, char *argv[])
         {
             std::cout << "Syntax Error: missing command type" << std::endl;
             return 1;
+        }
+        // localised compiler texts: --language:<file> or, without it, a language.json next to the program / in the current folder
+        if (type != CommandType::ExportLanguage)
+        {
+            std::string langError;
+            if (!languageFile.empty())
+            {
+                if (!XScript::messages::loadLanguageFile(languageFile, &langError))
+                {
+                    std::cout << "Error: " << langError << std::endl;
+                    return 1;
+                }
+            }
+            else
+            {
+                std::string programDir = argv[0];
+                const size_t sep = programDir.find_last_of("/\\");
+                programDir = sep == std::string::npos ? std::string() : programDir.substr(0, sep);
+                XScript::messages::loadDefaultLanguageFile(programDir);
+            }
         }
         setMultiTypeUsesFirst(multiTypeFirst);
         // The input files of --compile / --decompile: several flags and wildcards (*.xs) are allowed
@@ -638,7 +679,7 @@ int main(int argc, char *argv[])
 #ifdef _DEBUG
        //loadXmlData("XML/x3fl_up.xml", data);
 #endif
-        if (type != CommandType::BuildData && type != CommandType::ViewData)
+        if (type != CommandType::BuildData && type != CommandType::ViewData && type != CommandType::ExportLanguage)
         {
             std::cout << "Loading data file: " << data << "...  ";
             if (!loadData(data))
@@ -719,6 +760,7 @@ int main(int argc, char *argv[])
             break;
         }
         case CommandType::BuildData:
+            XScript::messages::setBuildTexts(languageFile.empty() ? std::map<std::string, std::string>() : XScript::messages::languageTexts());
             std::cout << "Building new data file: " << file << "...  ";
 
             if (progress)
@@ -815,6 +857,22 @@ int main(int argc, char *argv[])
                     std::cout << "\tScript definitions written to: " << output << std::endl;
             }
             break;
+        case CommandType::ExportLanguage:
+        {
+            if (file.empty())
+            {
+                std::cout << "Syntax Error, missing output file, use --exportlanguage <file.json>" << std::endl;
+                return 1;
+            }
+            std::string err;
+            if (!XScript::messages::exportLanguageFile(file, &err))
+            {
+                std::cout << "Error: " << err << std::endl;
+                return 1;
+            }
+            std::cout << "Language file written: " << file << " (" << XScript::messages::catalogue().size() << " texts)" << std::endl;
+            return 0;
+        }
         case CommandType::ExportUDL:
             std::cout << "Building new notepad++ User Defined Language file: " << file << "...  ";
             if (!exportUDL("XScript_UDL.xml", "xscript.xml"))

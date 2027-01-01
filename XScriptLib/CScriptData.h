@@ -7,7 +7,7 @@
 #define SUBTYPE(typecode) ((typecode) & 0xFFFF)							/**< Get the subtype of a type code. */
 #define TYPECODE(maintype,subtype) (((maintype)<<16) | (subtype))		/**< Combine \a maintype and \a subtype in one integer. */
 
-#define DATAVERSION 4
+#define DATAVERSION 5   // (4 is still read: it has no MESSAGE section)
 
 // Forward declarations
 namespace XScript { class ParseArguments; }
@@ -334,6 +334,7 @@ namespace XScript
 		std::map<const std::wstring, std::map<const std::wstring, std::vector<unsigned int>>> _namespaceOverloads; // namespace → (alias → every function id using it; several when the alias is shared)
 		void _addNamespaceFunction(const std::wstring& ns, const std::wstring& alias, unsigned int id);
 		std::map<const std::wstring, MacroData> _macros; // function macros
+		std::map<std::string, std::string> _messages;    // localised compiler texts (id -> UTF-8 text), the <Messages> section of the data xml
 		std::map<DataTypes, std::map<const std::wstring, unsigned int>> _objectTypeFunctions;
 		std::map<const std::wstring, unsigned int> _objectFunctions;
 		std::map<const std::wstring, Properties> _objectProperties;
@@ -452,6 +453,7 @@ namespace XScript
 		const std::map<unsigned int, DataTypeData>& dataTypesData() const { return _dataTypesData; }
 		const std::vector<ParDefData>& parDefData() const { return _pardefData; }
 		const std::map<const std::wstring, MacroData>& macros() const { return _macros; }
+		const std::map<std::string, std::string>& messages() const { return _messages; }
 
 		unsigned int elseCommand() const;
 		unsigned int endCommand() const;

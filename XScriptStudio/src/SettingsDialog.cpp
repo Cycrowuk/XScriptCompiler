@@ -19,7 +19,9 @@
 #include <QTableWidget>
 #include "Theme.h"
 #include "Messages.h"
+#include "XsLocale.h"
 #include <QPlainTextEdit>
+#include <QProcess>
 #include <QPushButton>
 #include <QRadioButton>
 #include <QSettings>
@@ -71,6 +73,10 @@ namespace appsettings
 			if (XScript::messages::loadLanguageFile(QDir::toNativeSeparators(f).toStdString(), &err)) return QString();
 			XScript::messages::loadDefaultLanguageFile(QCoreApplication::applicationDirPath().toStdString());
 			return QString::fromStdString(err);
+		}
+		{   // the language chosen in the menu bar: its file in the locale folder (its "messages")
+			const QString lf = xslocale::filePath(xslocale::current());
+			if (!lf.isEmpty() && XScript::messages::loadLanguageFile(QDir::toNativeSeparators(lf).toStdString(), nullptr)) return QString();
 		}
 		XScript::messages::loadDefaultLanguageFile(QCoreApplication::applicationDirPath().toStdString());
 		return QString();
@@ -323,9 +329,27 @@ namespace appsettings
 		auto* langPage = new QWidget;
 		auto* langForm = new QFormLayout(langPage);
 		auto* langIntro = new QLabel(QObject::tr("The compiler's error and warning texts come from the data file (the <Messages> section of its xml) and from a language file (json). "
-			"In a language file a text with \"override\": true is used instead of the data file's. Without a file chosen here, a language.json next to XScript Studio is used."));
+			"In a language file a text with \"override\": true is used instead of the data file's. Without a file chosen here, the file of the language chosen in the menu bar (locale folder) is used, or a language.json next to XScript Studio."));
 		langIntro->setWordWrap(true);
 		langForm->addRow(langIntro);
+		auto* uiLang = new QComboBox;
+		auto fillLangs = [uiLang](const QString& sel) {
+			uiLang->clear();
+			for (const auto& l : xslocale::available()) uiLang->addItem(l.flag, l.name, l.code);
+			const int i = uiLang->findData(sel); if (i >= 0) uiLang->setCurrentIndex(i);
+		};
+		fillLangs(xslocale::current());
+		auto* uiImport = new QPushButton(QObject::tr("Import language file..."));
+		auto* uiRow = new QHBoxLayout; uiRow->addWidget(uiLang, 1); uiRow->addWidget(uiImport);
+		langForm->addRow(QObject::tr("Interface language"), uiRow);
+		QObject::connect(uiImport, &QPushButton::clicked, &dlg, [=, &dlg] {
+			const QString f = QFileDialog::getOpenFileName(&dlg, QObject::tr("Import language file"), QString(), QObject::tr("Language files (*.json)"));
+			if (f.isEmpty()) return;
+			QString err;
+			const QString code = xslocale::importFile(f, &err);
+			if (code.isEmpty()) { QMessageBox::warning(&dlg, QObject::tr("Import language file"), err); return; }
+			fillLangs(code);
+		});
 		auto* langPath = new QLineEdit(languageFile());
 		auto* langBrowse = new QPushButton(QObject::tr("Browse..."));
 		auto* langRow = new QHBoxLayout; langRow->addWidget(langPath, 1); langRow->addWidget(langBrowse);
@@ -358,7 +382,14 @@ namespace appsettings
 		}
 		theme::store(*appTheme);
 		theme::setProject(*pt);
+		const QString newUi = uiLang->currentData().toString();
 		QSettings().setValue("compiler/languageFile", langPath->text().trimmed());
+		if (!newUi.isEmpty() && newUi != xslocale::current())
+		{
+			xslocale::choose(newUi);
+			if (QMessageBox::question(parent, QObject::tr("Language"), QObject::tr("The language is used the next time XScript Studio starts. Restart it now?")) == QMessageBox::Yes && parent && parent->window()->close())
+				QProcess::startDetached(QCoreApplication::applicationFilePath(), QCoreApplication::arguments().mid(1));
+		}
 		{
 			const QString e = applyLanguage();
 			if (!e.isEmpty()) QMessageBox::warning(parent, QObject::tr("Language file"), e);
