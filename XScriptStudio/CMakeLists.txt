@@ -43,6 +43,7 @@ set(STUDIO_SOURCES
   src/ScriptViewer.cpp
   src/Theme.cpp
   src/XsLocale.cpp
+  src/TextFileEditor.cpp
   src/GameTextsPage.cpp
   src/NewScriptDialog.cpp
   src/SettingsDialog.cpp

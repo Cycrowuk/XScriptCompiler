@@ -1,6 +1,7 @@
 #pragma once
 #include "Project.h"
 #include <QList>
+#include <QIcon>
 #include <functional>
 #include <QString>
 #include <QStringList>
@@ -30,14 +31,24 @@ namespace packager
 	// SPK file types (Script, Text, Readme, Map, ...): the keyword of the SPK script line and the folder the files of that type go to in the
 	// package (empty = no fixed folder: the destination is given for each file). In config.json: packager.fileTypes.
 	struct FileType { QString name, dest; };
+	// A game language: the number in text file names (0001-L044.xml), its name and flag. config.json: "languages": [ { "id": 44, "name": "English", "flag": "en" } ]
+	// flag = a picture (png) or a short code whose locale/<code>.png is used; without a name the number is shown.
+	struct Language { int id = 0; QString name, flag; };
 	struct Config
 	{
+		QList<Language> languages;
 		QList<Game> games;
 		QList<FileType> fileTypes;
 		QStringList pluginTypes, scriptTypes;
 		QString source;          // the file the lists were read from ("" = built-in)
 		QString error;           // set when a file was found but could not be read
 	};
+	// copies a game text file, packing or unpacking it on the way: dst should end in .pck when pck is true (else .xml)
+	bool copyTextFile(const QString& src, const QString& dst, bool pck, QString* error = nullptr);
+	QString languageName(int id);      // the name from config.json ("" when the number is not defined)
+	QString languageLabel(int id);     // "English (44)", or just the number when it is not defined
+	QIcon languageIcon(int id);        // the flag (null when there is none)
+	QIcon languageIcon(const Language& l);
 	// Starting points for a new project ("profiles" in config.json): the game XML and data file to use, plus package settings.
 	// Relative xml / data paths are relative to the program folder (the installation has xml/ and data/ folders).
 	struct Profile
@@ -67,9 +78,20 @@ namespace packager
 	QStringList importSpkScript(Project& p, const QString& file, bool replace, QString* error, bool infoOnly = false);   // infoOnly: only the package information, the file lines are left to the caller
 	// A new project from a packager script: the package information, the readmes (Readme/), the other files (Extra/<their package folders>),
 	// the scripts decompiled to .xs (src/) with the game data file. Returns the project file ("" and *error on failure); *log gets what was done.
+	// The text files (Text / TextPck lines, wildcards included) a packager script lists, as text ids with the languages they exist in: 0001-L044.xml = id 1, language 44.
+	struct TextId { int id = 0; QList<int> languages; };
+	QList<TextId> scanTextIds(const QString& script);
+	// what to do with the game text file, set in the import dialog (the default language of the mod and the text file the scripts' texts are written to)
+	struct ImportOptions
+	{
+		int language = 44;          // the primary language of the project
+		bool textOn = false;        // write the texts of the scripts to a text file (t/<id>-L<language>.<format>)
+		int textId = 1;             // the id of that text file: a text of the package with this id (and the language) is the starting file
+		QString textFormat;         // "xml" / "pck"; empty = the format of the file in the package
+	};
 	QString importProject(const QString& script, const QString& projectDir, const QString& dataFile, bool useNamespace, QStringList* log, QString* error,
 	                     const std::function<void(int index, int total, const QString& what)>& progress = nullptr,
-	                     QStringList* problems = nullptr);   // problems: what could not be imported (also in the log)   // progress: index -1 = loading the data file, total = scripts to decompile
+	                     QStringList* problems = nullptr, const ImportOptions* options = nullptr);   // problems: what could not be imported (also in the log)   // progress: index -1 = loading the data file, total = scripts to decompile
 	Result createZip(const Project& p);
 	Result createSpkScript(const Project& p);
 	// "Append to SPK": stages the files like the other types and lists the spktool commands that add them to the existing package

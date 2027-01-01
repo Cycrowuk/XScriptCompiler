@@ -136,6 +136,49 @@ bool Project::dataStale(QString* why) const
 
 QString Project::compileDirPath() const { return abs(compileDir.isEmpty() ? QString("compiled") : compileDir); }
 
+QStringList Project::textFiles() const
+{
+	QStringList r;
+	for (const QString& d : { folder() + "/t", folder() + "/Extra/t" })
+	{
+		QDirIterator it(d, { "*.xml", "*.pck" }, QDir::Files, QDirIterator::Subdirectories);
+		QStringList found;
+		while (it.hasNext()) found << it.next();
+		found.sort(Qt::CaseInsensitive);
+		for (const QString& f : found)
+		{
+			const QString c = QDir::cleanPath(f);
+			bool dup = false;
+			for (const QString& x : r) if (x.compare(c, Qt::CaseInsensitive) == 0) dup = true;
+			if (!dup) r << c;
+		}
+	}
+	return r;
+}
+
+bool Project::hasTextFormatOverride(const QString& absPath) const
+{
+	const QString k = key(absPath);
+	for (auto it = textFormats.begin(); it != textFormats.end(); ++it) if (key(abs(it.key())) == k) return true;
+	return false;
+}
+
+QString Project::textOutputFormat(const QString& absPath) const
+{
+	const QString k = key(absPath);
+	for (auto it = textFormats.begin(); it != textFormats.end(); ++it)
+		if (key(abs(it.key())) == k) return it.value() == "pck" ? "pck" : "xml";
+	return QFileInfo(absPath).suffix().compare("pck", Qt::CaseInsensitive) == 0 ? "pck" : "xml";
+}
+
+void Project::setTextFormat(const QString& absPath, const QString& format)
+{
+	const QString k = key(absPath);
+	for (auto it = textFormats.begin(); it != textFormats.end();)
+		if (key(abs(it.key())) == k) it = textFormats.erase(it); else ++it;
+	if (format == "xml" || format == "pck") textFormats.insert(rel(absPath), format);
+}
+
 QString Project::textFilePath() const { return textFile.trimmed().isEmpty() ? QString() : abs(textFile.trimmed()); }
 
 QString Project::dataFilePath() const
@@ -447,6 +490,11 @@ bool Project::load(const QString& path, QString* error)
 			for (auto it = tc.begin(); it != tc.end(); ++it) themeColors.insert(it.key(), it.value().toString());
 		}
 	}
+	textFormats.clear();
+	{
+		const QJsonObject tf = o.value("textFormats").toObject();
+		for (auto it = tf.begin(); it != tf.end(); ++it) if (it.value().toString() == "xml" || it.value().toString() == "pck") textFormats.insert(it.key(), it.value().toString());
+	}
 	scriptFormats.clear();
 	{
 		const QJsonObject sf = o.value("scriptFormats").toObject();
@@ -458,6 +506,7 @@ bool Project::load(const QString& path, QString* error)
 		pkgGame = k.value("game").toString("X3FL 1.3");
 		pkgForumLink = k.value("forumLink").toString(); pkgEmail = k.value("email").toString(); pkgWebAddress = k.value("webAddress").toString();
 		pkgPluginType = k.value("pluginType").toString("Mod"); pkgScriptType = k.value("scriptType").toString("Normal");
+		primaryLanguage = k.value("primaryLanguage").toInt(44);
 		pkgBuildSpk = k.value("buildSpk").toBool(false);
 		pkgExportZip = k.value("exportZip").toBool(false);
 		pkgType = k.value("type").toString("spk");
@@ -543,9 +592,14 @@ bool Project::save(QString* error)
 		o["scriptFormats"] = sf;
 	}
 	{
+		QJsonObject tf;
+		for (auto it = textFormats.begin(); it != textFormats.end(); ++it) tf[it.key()] = it.value();
+		if (!tf.isEmpty()) o["textFormats"] = tf;
+	}
+	{
 		QJsonObject k;
 		k["dir"] = pkgDir; k["game"] = pkgGame; k["forumLink"] = pkgForumLink; k["email"] = pkgEmail; k["webAddress"] = pkgWebAddress;
-		k["pluginType"] = pkgPluginType; k["scriptType"] = pkgScriptType; k["depends"] = arr(pkgDepends); k["buildSpk"] = pkgBuildSpk; k["type"] = pkgType; k["appendTo"] = pkgAppendTo; k["exportZip"] = pkgExportZip;
+		k["primaryLanguage"] = primaryLanguage; k["pluginType"] = pkgPluginType; k["scriptType"] = pkgScriptType; k["depends"] = arr(pkgDepends); k["buildSpk"] = pkgBuildSpk; k["type"] = pkgType; k["appendTo"] = pkgAppendTo; k["exportZip"] = pkgExportZip;
 		{
 			QJsonArray fa;
 			for (const PackageFile& f : pkgFiles)

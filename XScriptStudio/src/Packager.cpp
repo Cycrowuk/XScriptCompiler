@@ -19,6 +19,7 @@
 #include <QSaveFile>
 #include <QDateTime>
 #include <QtEndian>
+#include <QXmlStreamReader>
 
 namespace packager
 {
@@ -167,6 +168,21 @@ namespace
 		QSet<QString> taken;
 		for (const QString& s : scriptFiles) taken.insert(dupKey("scripts/" + s));
 		if (!textName.isEmpty()) taken.insert(dupKey("t/" + textName));
+		// the other text files of the project (the t folder): each in its output format (right-click > Output format in the script list)
+		{
+			const QString compiledText = p.textExport ? QDir::cleanPath(p.textFilePath()) : QString();
+			for (const QString& f : p.textFiles())
+			{
+				if (!compiledText.isEmpty() && f.compare(compiledText, Qt::CaseInsensitive) == 0) continue;
+				const bool wantPck = p.textOutputFormat(f) == "pck";
+				const QString rel = "t/" + QFileInfo(f).completeBaseName() + (wantPck ? ".pck" : ".xml");
+				if (taken.contains(dupKey(rel))) continue;
+				taken.insert(dupKey(rel));
+				QString err;
+				if (!copyTextFile(f, st + "/" + rel, wantPck, &err)) { r.error = err; return false; }
+				extra.append({ rel, QStringLiteral("Text"), 0, false, QString() });
+			}
+		}
 		int entryIndex = -1;
 		for (const PackageFile& pf : p.pkgFiles)
 		{
@@ -315,6 +331,8 @@ Config loadConfig()
 			{ "Advert", "PluginManager/Graphics" }, { "Mission", "director" } };
 		ft.dest = dirs.value(ft.name);
 	}
+	c.languages = { { 44, "English", "en" }, { 49, "German", "de" }, { 33, "French", "fr" }, { 34, "Spanish", "es" }, { 39, "Italian", "" }, { 7, "Russian", "ru" },
+	                { 48, "Polish", "" }, { 42, "Czech", "" }, { 81, "Japanese", "" }, { 86, "Chinese", "" } };
 	c.pluginTypes = { "Mod", "Normal", "Stable", "Experimental", "Cheat" };
 	c.scriptTypes = { "Normal", "Expansion Mod", "Library", "Patch Mod", "Custom Start", "Package Update" };
 	const QStringList candidates = { userConfigPath(), QCoreApplication::applicationDirPath() + "/config/config.json" };
@@ -327,6 +345,19 @@ Config loadConfig()
 		const QJsonDocument d = QJsonDocument::fromJson(f.readAll(), &pe);
 		if (pe.error != QJsonParseError::NoError || !d.isObject()) { c.error = QObject::tr("%1: %2").arg(path, pe.errorString()); continue; }
 		QJsonObject o = d.object();
+		{
+			const QJsonArray langs = o.contains("languages") ? o.value("languages").toArray() : o.value("packager").toObject().value("languages").toArray();
+			if (!langs.isEmpty())
+			{
+				c.languages.clear();
+				for (const QJsonValue& v : langs)
+				{
+					const QJsonObject lo = v.toObject();
+					Language l; l.id = lo.value("id").toInt(-1); l.name = lo.value("name").toString().trimmed(); l.flag = lo.value("flag").toString().trimmed();
+					if (l.id >= 0) c.languages << l;
+				}
+			}
+		}
 		if (o.value("packager").isObject()) o = o.value("packager").toObject();   // lists live in the "packager" section of config.json
 		auto strings = [](const QJsonValue& v) { QStringList l; for (const QJsonValue& x : v.toArray()) if (!x.toString().trimmed().isEmpty()) l << x.toString().trimmed(); return l; };
 		if (o.contains("games"))
@@ -358,6 +389,57 @@ Config loadConfig()
 		break;
 	}
 	return c;
+}
+
+bool copyTextFile(const QString& src, const QString& dst, bool pck, QString* error)
+{
+	QFile in(src);
+	if (!in.open(QIODevice::ReadOnly)) { if (error) *error = QObject::tr("Could not read %1").arg(QDir::toNativeSeparators(src)); return false; }
+	const QByteArray head = in.read(2);
+	in.close();
+	const bool srcPacked = head.size() == 2 && uchar(head[0]) == 0x1F && uchar(head[1]) == 0x8B;
+	QDir().mkpath(QFileInfo(dst).absolutePath());
+	QFile::remove(dst);
+	bool ok = false;
+	if (srcPacked == pck)
+		ok = QFile::copy(src, dst);
+	else if (pck)   // plain -> packed
+		ok = QFile::copy(src, dst) && bridge::compressPck(QDir::toNativeSeparators(dst).toStdWString());
+	else            // packed -> plain (written as UTF-8)
+	{
+		std::wstring text;
+		QFile out(dst);
+		ok = bridge::readCompiledScript(QDir::toNativeSeparators(src).toStdWString(), text) && out.open(QIODevice::WriteOnly) && out.write(QString::fromStdWString(text).toUtf8()) >= 0;
+	}
+	if (!ok && error) *error = QObject::tr("Could not copy %1").arg(QFileInfo(src).fileName());
+	return ok;
+}
+
+QString languageName(int id)
+{
+	for (const Language& l : loadConfig().languages) if (l.id == id) return l.name;
+	return QString();
+}
+
+QString languageLabel(int id)
+{
+	const QString n = languageName(id);
+	return n.isEmpty() ? QString::number(id) : QStringLiteral("%1 (%2)").arg(n).arg(id);
+}
+
+QIcon languageIcon(const Language& l)
+{
+	if (l.flag.isEmpty()) return QIcon();
+	const QString app = QCoreApplication::applicationDirPath();
+	for (const QString& c : { l.flag, app + "/config/" + l.flag, app + "/" + l.flag, app + "/locale/" + l.flag, app + "/locale/" + l.flag + ".png", app + "/config/" + l.flag + ".png" })
+		if (QFileInfo(c).isFile()) return QIcon(c);
+	return QIcon();
+}
+
+QIcon languageIcon(int id)
+{
+	for (const Language& l : loadConfig().languages) if (l.id == id) return languageIcon(l);
+	return QIcon();
 }
 
 QString storedPath(const QString& p)
@@ -617,8 +699,99 @@ QStringList importSpkScript(Project& p, const QString& file, bool replace, QStri
 	return log;
 }
 
+// the texts of a game text file (.xml or packed .pck) as the project's texts: the page as written in the scripts (without the game's two-digit text prefix)
+static QList<TextEntry> readTextEntries(const QString& file)
+{
+	QList<TextEntry> out;
+	std::wstring content;
+	if (!bridge::readCompiledScript(QDir::toNativeSeparators(file).toStdWString(), content)) return out;
+	QXmlStreamReader xr(QString::fromStdWString(content));
+	int page = 0;
+	while (!xr.atEnd())
+	{
+		xr.readNext();
+		if (!xr.isStartElement()) continue;
+		if (xr.name() == QLatin1String("page")) page = xr.attributes().value("id").toInt();
+		else if (xr.name() == QLatin1String("t"))
+		{
+			TextEntry t;
+			t.page = page >= 100000 ? page % 10000 : page;
+			t.id = xr.attributes().value("id").toInt();
+			t.text = xr.readElementText(QXmlStreamReader::IncludeChildElements);
+			out << t;
+		}
+	}
+	return out;
+}
+
+QList<TextId> scanTextIds(const QString& script)
+{
+	QFile f(script);
+	if (!f.open(QIODevice::ReadOnly)) return {};
+	const QByteArray raw = f.readAll();
+	QString text = QString::fromUtf8(raw);
+	if (text.contains(QChar::ReplacementCharacter)) text = QString::fromLatin1(raw);
+	const QStringList lines = text.replace("\r\n", "\n").replace('\r', '\n').split('\n');
+	QMap<QString, QString> vars;
+	vars["$PATH"] = QFileInfo(script).absolutePath();
+	auto expand = [&](QString s) {
+		for (int pass = 0; pass < 8; ++pass)
+		{
+			bool changed = false;
+			for (auto it = vars.constBegin(); it != vars.constEnd(); ++it)
+				if (s.contains(it.key(), Qt::CaseInsensitive)) { s.replace(it.key(), it.value(), Qt::CaseInsensitive); changed = true; }
+			if (!changed) break;
+		}
+		return s;
+	};
+	for (const QString& raw1 : lines)
+	{
+		const QString l = raw1.trimmed();
+		if (!l.startsWith("Variable:", Qt::CaseInsensitive)) continue;
+		const QString rest = l.mid(9).trimmed();
+		const int sp = rest.indexOf(QRegularExpression("\\s"));
+		if (sp > 0) vars[rest.left(sp).trimmed()] = QDir::fromNativeSeparators(expand(rest.mid(sp).trimmed()));
+	}
+	static const QRegularExpression nameRe("^(\\d+)-L(\\d+)\\.(?:xml|pck)$", QRegularExpression::CaseInsensitiveOption);
+	QMap<int, QSet<int>> ids;
+	for (const QString& raw1 : lines)
+	{
+		const QString l = raw1.trimmed();
+		if (l.isEmpty() || l.startsWith('#')) continue;
+		const int colon = l.indexOf(':');
+		if (colon <= 0) continue;
+		const QString key = l.left(colon).trimmed().toLower();
+		if (key != "text" && key != "textpck") continue;
+		QString path = l.mid(colon + 1).trimmed();
+		{ const int bar = path.lastIndexOf('|'); if (bar >= 0) path = path.left(bar).trimmed(); }
+		if (path.startsWith("GAME ", Qt::CaseInsensitive)) { path = path.mid(5).trimmed(); const int sp = path.indexOf(QRegularExpression("\\s")); if (sp > 0) path = path.mid(sp).trimmed(); }
+		const QString src = QDir::fromNativeSeparators(expand(path));
+		const QString srcDir = QFileInfo(src).absolutePath(), srcName = QFileInfo(src).fileName();
+		QStringList names;
+		if (srcName.contains('*') || srcName.contains('?'))
+		{
+			if (!srcDir.contains('*') && !srcDir.contains('?') && !srcDir.contains('$')) names = QDir(srcDir).entryList(QStringList() << srcName, QDir::Files, QDir::Name);
+		}
+		else names << srcName;   // named on its own: the name is enough, the file does not have to exist
+		for (const QString& n : names)
+		{
+			const auto m = nameRe.match(n);
+			if (m.hasMatch()) ids[m.captured(1).toInt()].insert(m.captured(2).toInt());
+		}
+	}
+	QList<TextId> r;
+	for (auto it = ids.cbegin(); it != ids.cend(); ++it)
+	{
+		TextId t; t.id = it.key();
+		t.languages = it.value().values();
+		std::sort(t.languages.begin(), t.languages.end());
+		r << t;
+	}
+	return r;
+}
+
 QString importProject(const QString& script, const QString& projectDir, const QString& dataFile, bool useNamespace, QStringList* logOut, QString* error,
-	                     const std::function<void(int, int, const QString&)>& progress, QStringList* problems)
+	                     const std::function<void(int, int, const QString&)>& progress, QStringList* problems, const ImportOptions* options)
 {
 	QStringList log;
 	auto problem = [&](const QString& m) { log << m; if (problems) *problems << m; };
@@ -641,6 +814,7 @@ QString importProject(const QString& script, const QString& projectDir, const QS
 	p.build.scanScripts = true;
 	p.version.clear();
 	p.pkgGame.clear(); p.pkgPluginType.clear(); p.pkgScriptType.clear();
+	if (options) p.primaryLanguage = options->language;
 	if (!dataFile.trimmed().isEmpty()) { p.dataMode = Project::UseDataFile; p.dataFile = p.rel(QFileInfo(dataFile).absoluteFilePath()); }
 	QDir().mkpath(dir + "/src"); QDir().mkpath(dir + "/lib"); QDir().mkpath(dir + "/Readme");
 	p.scriptDirs = QStringList() << "src";
@@ -685,7 +859,20 @@ QString importProject(const QString& script, const QString& projectDir, const QS
 		if (sp > 0) vars[rest.left(sp).trimmed()] = QDir::fromNativeSeparators(expand(rest.mid(sp).trimmed()));
 	}
 
-	QStringList scriptFiles;   // compiled scripts to decompile
+	// the compiled scripts to decompile and the text files: whether each one is packed (.pck) is kept so the project outputs the same format.
+	// A file named on its own ("single") wins over the same file found through a wildcard.
+	struct Found { QString file; bool pck = false; bool single = false; };
+	QList<Found> scriptEntries, textEntries;
+	auto record = [](QList<Found>& list, const QString& file, bool pck, bool single) {
+		for (Found& f : list)
+			if (f.file.compare(file, Qt::CaseInsensitive) == 0)
+			{
+				if (f.single) return;                    // already named on its own
+				if (single) { f.pck = pck; f.single = true; }   // a single entry overrides what a wildcard found
+				return;
+			}
+		list.append({ file, pck, single });
+	};
 	int extras = 0, readmes = 0, texts = 0;
 	for (const QString& raw1 : lines)
 	{
@@ -727,7 +914,9 @@ QString importProject(const QString& script, const QString& projectDir, const QS
 		for (const QString& file : found)
 		{
 			const QString name = QFileInfo(file).fileName();
-			if (isScript) { if (!scriptFiles.contains(file)) scriptFiles << file; continue; }
+			const bool isPck = key == "scriptpck" || key == "textpck" || name.endsWith(".pck", Qt::CaseInsensitive);
+			const bool single = !(srcName.contains('*') || srcName.contains('?'));
+			if (isScript) { record(scriptEntries, file, isPck, single); continue; }
 			if (ft && ft->name == "Readme")
 			{
 				QString sub = pkgDir.startsWith("PluginManager/Readme", Qt::CaseInsensitive) ? pkgDir.mid(20) : QString();
@@ -743,7 +932,7 @@ QString importProject(const QString& script, const QString& projectDir, const QS
 			const QString dst = dir + "/Extra/" + (sub.isEmpty() ? QString() : sub + "/") + name;
 			QDir().mkpath(QFileInfo(dst).absolutePath());
 			if (!QFile::exists(dst) && !QFile::copy(file, dst)) { problem(QObject::tr("Could not copy %1").arg(QDir::toNativeSeparators(file))); continue; }
-			if (isText) { ++texts; continue; }   // Studio builds the text file from the scripts: the original stays in Extra/ for reference
+			if (isText) { ++texts; record(textEntries, file, isPck, single); continue; }   // Studio builds the text file from the scripts: the original stays in Extra/ for reference
 			PackageFile pf;
 			pf.source = "Extra/" + (sub.isEmpty() ? QString() : sub + "/") + name;
 			pf.spkType = ft->name;
@@ -757,7 +946,62 @@ QString importProject(const QString& script, const QString& projectDir, const QS
 			p.pkgFiles << pf; ++extras;
 		}
 	}
+	QStringList scriptFiles;
+	for (const Found& f : scriptEntries) scriptFiles << f.file;
 	log << QObject::tr("Readmes: %1, extra files: %2 (in Extra/), text files kept for reference: %3, scripts to decompile: %4").arg(readmes).arg(extras).arg(texts).arg(scriptFiles.size());
+
+	// the game text file: the project writes its texts to it in the same format (.xml or packed .pck); a file named on its own is taken first
+	if (options)
+	{
+		// chosen in the import dialog: the text file of the given id in the primary language. A text of the package with that id and language is the
+		// starting file (else the compiler creates it); the format is the one chosen, or the one of the file in the package.
+		if (options->textOn)
+		{
+			static const QRegularExpression nameRe("^(\\d+)-L(\\d+)\\.(?:xml|pck)$", QRegularExpression::CaseInsensitiveOption);
+			const Found* from = nullptr;
+			for (const Found& f : textEntries)
+			{
+				const auto m = nameRe.match(QFileInfo(f.file).fileName());
+				if (m.hasMatch() && m.captured(1).toInt() == options->textId && m.captured(2).toInt() == options->language) { if (!from || f.single) from = &f; }
+			}
+			const bool pck = options->textFormat.isEmpty() ? (from && from->pck) : options->textFormat == "pck";
+			const QString nm = QStringLiteral("%1-L%2.%3").arg(options->textId, 4, 10, QChar('0')).arg(options->language, 3, 10, QChar('0')).arg(pck ? "pck" : "xml");
+			QDir().mkpath(dir + "/t");
+			if (from && !QFile::exists(dir + "/t/" + nm)) copyTextFile(from->file, dir + "/t/" + nm, pck);
+			p.textFile = "t/" + nm;
+			p.textExport = true;
+			log << QObject::tr("Text file: %1").arg(p.textFile) + (from ? QString() : QObject::tr(" (new: the package has no text with this id and language)"));
+			if (from)   // the texts of the file are the project's texts (Texts tab): they are written to the text file on every compile
+			{
+				p.extraTexts = readTextEntries(from->file);
+				log << QObject::tr("Texts added to the project: %1").arg(p.extraTexts.size());
+			}
+		}
+		else { p.textExport = false; p.textFile.clear(); }
+	}
+	else if (!textEntries.isEmpty() && p.textFile.trimmed().isEmpty())
+	{
+		const Found* pick = &textEntries.first();
+		for (const Found& f : textEntries) if (f.single) { pick = &f; break; }
+		QString nm = QFileInfo(pick->file).completeBaseName() + (pick->pck ? ".pck" : ".xml");
+		QDir().mkpath(dir + "/t");
+		if (!QFile::exists(dir + "/t/" + nm)) copyTextFile(pick->file, dir + "/t/" + nm, pick->pck);
+		p.textFile = "t/" + nm;
+		p.textExport = true;
+		log << QObject::tr("Text file: %1").arg(p.textFile);
+	}
+	// every other text file of the package is added to the project's t folder, in the format it had (.pck for TextPck / a .pck file)
+	{
+		int added = 0;
+		for (const Found& f : textEntries)
+		{
+			const QString nm = QFileInfo(f.file).completeBaseName() + (f.pck ? ".pck" : ".xml");
+			const QString dst = dir + "/t/" + nm;
+			if (QFile::exists(dst)) continue;
+			if (copyTextFile(f.file, dst, f.pck)) ++added; else log << QObject::tr("Could not copy %1").arg(QFileInfo(f.file).fileName());
+		}
+		if (added > 0) log << QObject::tr("Text files added to t/: %1").arg(added);
+	}
 
 	// the project file
 	QString base = p.name.trimmed();
@@ -794,11 +1038,19 @@ QString importProject(const QString& script, const QString& projectDir, const QS
 			const int rc = bridge::runDecompile(req, [](const std::wstring&) {}, [&](int idx, int, const std::wstring& file, bool done, const bridge::DecompileFileResult& r) {
 				const QString nm = QFileInfo(QString::fromStdWString(file)).fileName();
 				if (!done) { if (progress) progress(idx, total, nm); QCoreApplication::processEvents(); return; }
-				if (r.ok) ++ok;
+				if (r.ok)
+				{
+					++ok;
+					// the script keeps the format it had in the package
+					const QString base = QFileInfo(QString::fromStdWString(file)).completeBaseName();
+					for (const Found& f : scriptEntries)
+						if (QFileInfo(f.file).completeBaseName() == base) { if (f.pck) p.setScriptFormat(dir + "/src/" + base + ".xs", "pck"); break; }
+				}
 				else { ++bad; problem(QObject::tr("Could not decompile %1: %2").arg(nm, QString::fromStdWString(r.message).replace('\n', "  "))); }
 				if (progress) progress(idx + 1, total, nm);
 			});
 			QApplication::restoreOverrideCursor();
+			if (rc >= 0 && ok > 0 && p.scriptFormats.size() == scriptEntries.size()) { p.scriptFormats.clear(); p.compileFormat = "pck"; }   // every script is packed: make it the project default
 			if (rc < 0) problem(QObject::tr("The data file could not be loaded: the scripts were not decompiled."));
 			else log << QObject::tr("Decompiled %1 script(s) into src/, %2 failed").arg(ok).arg(bad);
 		}

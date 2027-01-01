@@ -1,4 +1,18 @@
 V0.2
+Studio: text file editor: Add text has a page drop down (new pages can be typed) and adds after the highest id of that page
+Studio: text file editor (right-click a text file in the Text files group > Edit texts...), not offered for the text file the compiler writes
+Studio: SPK import fills the Texts tab of the project with the texts of the chosen text file
+Studio: Game Texts viewing specific text files hides the options (search/filter only; "Show all texts" goes back)
+Studio: Game Texts: Project is the first and default source; it hides the game folder / addon / language / Load texts controls and reads the project's game folder by itself
+Studio: Game Texts with a project open: "External texts" (as before) or "Project" (the game folder/settings of the project plus all its text files, with a File column); "Only texts of the project" (project mode only) hides the texts read from the game folder
+Studio: the text file of the Compile tab is marked "Automated" in the Status column of the script list
+Studio: Import from Packager Script: game profile / Custom Datafile for the data file, default language, and the project text file chosen from the text ids the script lists (ID and format)
+Studio: New project dialog: "Custom Datafile" profile (choose the .dat), default language and the text file (ID, format) settings
+Studio: text files added to the project (t/) have an output format like scripts (right-click > Output format; the package gets them as .xml or packed .pck); the SPK import adds every text file in its own format
+Lib: plain (.xml) text files are read as UTF-8 too (Russian and other non-ASCII texts were garbled on Windows in the text viewer)
+Studio: text files are grouped by language (languages, names and flags defined in config.json "languages"; undefined numbers show as the number); new "Primary language" project setting
+Studio: a "Text files" group in the script list (the project's t/*.xml and .pck text files) opens in Game Texts to view and search; Game Texts has "Only texts of the project"
+Studio: importing a packager script keeps .pck scripts/texts packed (ScriptPck/TextPck or a .pck file); a single file entry wins over a wildcard match
 Studio: menu separators are drawn in the theme border colour (visible in dark themes)
 Studio: Documentation pages use the theme colours (tables, code, headings, links)
 Studio: translations for German, French, Spanish and Russian (locale/de.json, fr.json, es.json, ru.json with flags)

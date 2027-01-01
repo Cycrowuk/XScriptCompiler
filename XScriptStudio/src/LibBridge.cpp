@@ -815,6 +815,8 @@ int runDecompile(const DecompileRequest& req, const LineSink& sinkOut, const Dec
 
 namespace bridge
 {
+	bool compressPck(const std::wstring& file) { return VFSHelper_CompressPck(file.c_str()); }
+
 	bool readCompiledScript(const std::wstring& file, std::wstring& text)
 	{
 		std::vector<wchar_t> buf;

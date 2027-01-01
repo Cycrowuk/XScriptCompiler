@@ -6,6 +6,7 @@
 #include "Messages.h"
 #include "XsLocale.h"
 #include "Packager.h"
+#include "TextFileEditor.h"
 #include <QToolButton>
 #include <QProgressDialog>
 #include "XmlModel.h"
@@ -95,20 +96,7 @@
 static const char* kProfileFilter = "XScript build profile (*.xsbuild);;All files (*)";
 static const char* kProjectFilter = "XScript Studio project (*.xsproj);;All files (*)";
 
-static QString languageName(int id)
-{
-	switch (id)
-	{
-	case 7: return QObject::tr("Russian");
-	case 33: return QObject::tr("French");
-	case 34: return QObject::tr("Spanish");
-	case 39: return QObject::tr("Italian");
-	case 44: return QObject::tr("English");
-	case 48: return QObject::tr("Polish");
-	case 49: return QObject::tr("German");
-	default: return QString();
-	}
-}
+static QString languageName(int id) { return packager::languageName(id); }
 
 // ── ToolWindow ──────────────────────────────────────────────────────────────────────────────────
 ToolWindow::ToolWindow(const QString& title, QWidget* page, const QString& settingsKey, QWidget* parent) : QMainWindow(parent), _key(settingsKey)
@@ -230,6 +218,7 @@ MainWindow::MainWindow()
 		if (od.startsWith(pf, Qt::CaseInsensitive)) refreshScripts();
 	});
 	connect(_decompPage, &DecompilePage::statusMessage, this, [this](const QString& t) { statusBar()->showMessage(t, 6000); });
+	_textsPage->setProjectFilesProvider([this] { return projectTextFiles(); });
 	_textsPage->setDefaultsProvider([this] {
 		GameTextsPage::Defaults d;
 		const BuildSettings s = _build->settings();
@@ -314,6 +303,29 @@ void MainWindow::showTextsTool()
 	_dataNav->setCurrentRow(5);
 	_textsPage->refreshDefaults();
 	_tools[BuildTool]->bringToFront();
+}
+
+void MainWindow::viewTextFiles(const QStringList& files)
+{
+	_dataNav->setCurrentRow(5);
+	_textsPage->showFiles(files);
+	_tools[BuildTool]->bringToFront();
+}
+
+// the game text files of the project: <project>/t, <project>/Extra/t (below a package folder) and the text file of the Compile tab
+QStringList MainWindow::projectTextFiles() const
+{
+	QStringList r;
+	if (!_hasProject) return r;
+	r = _project.textFiles();
+	const QString tf = QDir::cleanPath(_project.textFilePath());
+	if (!_project.textFilePath().isEmpty() && QFileInfo(tf).isFile())
+	{
+		bool have = false;
+		for (const QString& x : r) if (x.compare(tf, Qt::CaseInsensitive) == 0) have = true;
+		if (!have) r << tf;
+	}
+	return r;
 }
 
 void MainWindow::showPatchTool()
@@ -428,6 +440,9 @@ void MainWindow::buildUi()
 	gf->addRow(tr("Website"), _website);
 	_desc->setMaximumHeight(90);
 	gf->addRow(tr("Description"), _desc);
+	_primaryLang = new QComboBox;
+	_primaryLang->setToolTip(tr("The main language of the mod (the number in the text file names, 44 = English). The languages are defined in config.json (\"languages\"); a number that is not defined is shown as it is."));
+	gf->addRow(tr("Primary language"), _primaryLang);
 	gf->addRow(new QLabel(tr("<b>Package information</b> (used by the SPK packager script)")));
 	_pkgGame = new QComboBox; _pkgGame->setEditable(true);
 	_pkgGameVer = new QComboBox; _pkgGameVer->setEditable(true); _pkgGameVer->setMaximumWidth(110);
@@ -503,6 +518,7 @@ void MainWindow::buildUi()
 		for (QLineEdit* e : { _pkgForum, _pkgEmail, _pkgWeb }) connect(e, &QLineEdit::textEdited, this, &MainWindow::onSettingsEdited);
 		connect(_pkgPluginType, &QComboBox::editTextChanged, this, &MainWindow::onSettingsEdited);
 		connect(_pkgScriptType, &QComboBox::editTextChanged, this, &MainWindow::onSettingsEdited);
+		connect(_primaryLang, QOverload<int>::of(&QComboBox::currentIndexChanged), this, [this] { if (!_loading) { onSettingsEdited(); refreshScripts(); } });
 		connect(_pkgDepends, &QTableWidget::itemChanged, this, &MainWindow::onSettingsEdited);
 	}
 	gf->addRow(tr("Project file"), _projFile);
@@ -1062,6 +1078,9 @@ void MainWindow::buildUi()
 		connect(del, &QShortcut::activated, this, &MainWindow::deleteSelectedScripts);
 	}
 	connect(_scripts, &QTreeWidget::itemDoubleClicked, this, [this](QTreeWidgetItem* it, int) {
+		const QString tp = it->data(0, Qt::UserRole + 6).toString();   // a game text file: shown in the Game Texts page
+		if (!tp.isEmpty()) { viewTextFiles({ tp }); return; }
+		if (it->data(0, Qt::UserRole + 3).toString() == "T") { viewTextFiles(projectTextFiles()); return; }
 		const QString rp = it->data(0, Qt::UserRole + 5).toString();   // a readme file
 		if (!rp.isEmpty()) { QDesktopServices::openUrl(QUrl::fromLocalFile(rp)); return; }
 		const QString p = it->data(0, Qt::UserRole).toString();
@@ -1463,6 +1482,14 @@ void MainWindow::fillPackagerLists()
 	_pkgPluginType->clear(); _pkgPluginType->addItems(c.pluginTypes);
 	_pkgScriptType->clear(); _pkgScriptType->addItems(c.scriptTypes);
 	_pkgPluginType->setCurrentText(plug); _pkgScriptType->setCurrentText(st);
+	{
+		const int cur = _primaryLang->count() ? _primaryLang->currentData().toInt() : _hasProject ? _project.primaryLanguage : 44;
+		_primaryLang->clear();
+		bool have = false;
+		for (const auto& l : c.languages) { _primaryLang->addItem(packager::languageIcon(l), l.name.isEmpty() ? QString::number(l.id) : QStringLiteral("%1 (%2)").arg(l.name).arg(l.id), l.id); if (l.id == cur) have = true; }
+		if (!have) _primaryLang->addItem(QString::number(cur), cur);   // a number that is not defined in config.json
+		_primaryLang->setCurrentIndex(_primaryLang->findData(cur));
+	}
 	_loading = was;
 	if (!game.isEmpty()) setGameBoxes(game);
 	_pkgListInfo->setText(!c.error.isEmpty() ? tr("List file error: %1").arg(c.error) : (c.source.isEmpty() ? tr("lists: built-in defaults") : tr("lists: %1").arg(QDir::toNativeSeparators(c.source))));
@@ -1490,6 +1517,52 @@ QString MainWindow::gameFromBoxes() const
 	QString id = _pkgGame->currentIndex() >= 0 ? _pkgGame->itemData(_pkgGame->currentIndex()).toString() : QString();
 	if (id.isEmpty() || _pkgGame->currentText() != _pkgGame->itemText(_pkgGame->currentIndex())) id = _pkgGame->currentText().section(' ', 0, 0).trimmed();   // typed by hand
 	return (id + " " + _pkgGameVer->currentText().trimmed()).trimmed();
+}
+
+// right-click in the script list on the "Text files" node or one of the text files
+void MainWindow::textFilesMenu(QTreeWidgetItem* it, const QPoint& pos)
+{
+	if (!_hasProject || !it) return;
+	const QString file = it->data(0, Qt::UserRole + 6).toString();
+	QMenu menu(this);
+	QAction* aView = menu.addAction(file.isEmpty() ? tr("View all the texts") : tr("View the texts"));
+	// Edit texts: not for the text file the compiler writes (its texts come from the scripts and the Texts tab)
+	const bool compiledText = !file.isEmpty() && _project.textExport && QDir::cleanPath(_project.textFilePath()).compare(QDir::cleanPath(file), Qt::CaseInsensitive) == 0;
+	QAction* aEdit = file.isEmpty() || compiledText ? nullptr : menu.addAction(tr("Edit texts..."));
+	QAction* aOpen = file.isEmpty() ? nullptr : menu.addAction(tr("Open with default application"));
+	// Output format: what the package gets for this file (the text file compiled from the scripts has its own Format on the Compile tab)
+	QAction *aDef = nullptr, *aXml = nullptr, *aPck = nullptr;
+	if (!file.isEmpty() && !(_project.textExport && QDir::cleanPath(_project.textFilePath()).compare(QDir::cleanPath(file), Qt::CaseInsensitive) == 0))
+	{
+		QMenu* fm = menu.addMenu(tr("Output format"));
+		auto* fg = new QActionGroup(fm);
+		const bool ov = _project.hasTextFormatOverride(file), pck = _project.textOutputFormat(file) == "pck";
+		aDef = fm->addAction(tr("As the file (%1)").arg(QFileInfo(file).suffix().toLower()));
+		aXml = fm->addAction(tr("XML (.xml)"));
+		aPck = fm->addAction(tr("Packed (.pck)"));
+		for (QAction* a : { aDef, aXml, aPck }) { a->setCheckable(true); fg->addAction(a); }
+		aDef->setChecked(!ov); aXml->setChecked(ov && !pck); aPck->setChecked(ov && pck);
+	}
+	menu.addSeparator();
+	QAction* aShow = menu.addAction(tr("Show folder"));
+	QAction* act = menu.exec(_scripts->viewport()->mapToGlobal(pos));
+	if (!act) return;
+	if (act == aDef) { _project.setTextFormat(file, QString()); markDirty(); refreshScripts(); return; }
+	if (act == aXml) { _project.setTextFormat(file, "xml"); markDirty(); refreshScripts(); return; }
+	if (act == aPck) { _project.setTextFormat(file, "pck"); markDirty(); refreshScripts(); return; }
+	if (act == aEdit && aEdit)
+	{
+		if (texteditor::edit(this, file)) { refreshScripts(); statusBar()->showMessage(tr("Saved %1").arg(QFileInfo(file).fileName()), 6000); }
+		return;
+	}
+	if (act == aView) viewTextFiles(file.isEmpty() ? projectTextFiles() : QStringList(file));
+	else if (act == aOpen) QDesktopServices::openUrl(QUrl::fromLocalFile(file));
+	else if (act == aShow)
+	{
+		const QString dir = file.isEmpty() ? _project.folder() + "/t" : QFileInfo(file).absolutePath();
+		QDir().mkpath(dir);
+		QDesktopServices::openUrl(QUrl::fromLocalFile(dir));
+	}
 }
 
 // right-click in the script list on the Readme node, a folder below it or a readme file
@@ -2614,10 +2687,20 @@ void MainWindow::newProject()
 	auto* profile = new QComboBox;
 	profile->addItem(tr("Blank project (use the last settings)"));
 	for (const packager::Profile& pr : profiles) profile->addItem(pr.name);
+	profile->addItem(tr("Custom Datafile"));   // after the profiles: the data file is chosen below instead of one of the built-in ones
+	const int customIndex = profiles.size() + 1;
+	auto* customData = new QLineEdit(QSettings().value("project/lastDataFile").toString());
+	auto* customBrowse = new QPushButton(tr("Browse..."));
+	auto* customRow = new QHBoxLayout; customRow->addWidget(customData, 1); customRow->addWidget(customBrowse);
+	auto* customLabel = new QLabel(tr("Data file"));
+	auto* customBox = new QWidget; customBox->setLayout(customRow); customRow->setContentsMargins(0, 0, 0, 0);
 	auto* profileNote = new QLabel;
 	profileNote->setWordWrap(true);
 	profileNote->setObjectName("muted");
-	auto showProfile = [&, profile, profileNote] {
+	auto showProfile = [&, profile, profileNote, customIndex, customBox, customLabel] {
+		const bool custom = profile->currentIndex() == customIndex;
+		customBox->setVisible(custom); customLabel->setVisible(custom);
+		if (custom) { profileNote->setText(tr("Uses this data file (.dat) instead of one of the built-in game profiles.")); return; }
 		const int i = profile->currentIndex() - 1;
 		if (i < 0 || i >= profiles.size()) { profileNote->setText(tr("No game data is assigned; set it up on the Data tab afterwards.")); return; }
 		const packager::Profile& pr = profiles[i];
@@ -2631,13 +2714,44 @@ void MainWindow::newProject()
 	{
 		const QString lastId = QSettings().value("project/lastProfile").toString();
 		for (int i = 0; i < profiles.size(); ++i) if (profiles[i].id == lastId) profile->setCurrentIndex(i + 1);
+		if (lastId == "custom") profile->setCurrentIndex(customIndex);
 		if (!QSettings().contains("project/lastProfile") && !profiles.isEmpty()) profile->setCurrentIndex(1);   // first start: the first profile
 		showProfile();
 		connect(profile, QOverload<int>::of(&QComboBox::currentIndexChanged), &dlg, showProfile);
 	}
 	form->addRow(tr("Mod name"), name);
 	form->addRow(tr("Game profile"), profile);
+	form->addRow(customLabel, customBox);
 	form->addRow(profileNote);
+	// the language of the mod and the text file the texts of the scripts are written to
+	auto* language = new QComboBox;
+	{
+		const int lastLang = QSettings().value("project/lastLanguage", 44).toInt();
+		bool have = false;
+		for (const auto& l : packager::loadConfig().languages) { language->addItem(packager::languageIcon(l), l.name.isEmpty() ? QString::number(l.id) : QStringLiteral("%1 (%2)").arg(l.name).arg(l.id), l.id); if (l.id == lastLang) have = true; }
+		if (!have) language->addItem(QString::number(lastLang), lastLang);
+		language->setCurrentIndex(language->findData(lastLang));
+	}
+	language->setToolTip(tr("The default language of the mod (the number in the text file names, 44 = English). The languages are defined in config.json."));
+	auto* textOn = new QCheckBox(tr("Write the texts of the scripts (T() and #text) to a text file"));
+	textOn->setChecked(QSettings().value("project/lastTextOn", false).toBool());
+	auto* textId = new QSpinBox; textId->setRange(0, 9999); textId->setValue(QSettings().value("project/lastTextId", 1).toInt());
+	auto* textFmt = new QComboBox; textFmt->addItem(tr("XML (.xml)"), "xml"); textFmt->addItem(tr("Packed (.pck)"), "pck");
+	textFmt->setCurrentIndex(QSettings().value("project/lastTextFmt", "xml").toString() == "pck" ? 1 : 0);
+	auto* textName = new QLabel; textName->setObjectName("muted");
+	auto* textRow = new QHBoxLayout; textRow->addWidget(new QLabel(tr("ID"))); textRow->addWidget(textId); textRow->addWidget(new QLabel(tr("Format"))); textRow->addWidget(textFmt); textRow->addWidget(textName, 1);
+	auto* textBox = new QWidget; textBox->setLayout(textRow); textRow->setContentsMargins(0, 0, 0, 0);
+	auto textFileName = [language, textId, textFmt] { return QStringLiteral("t/%1-L%2.%3").arg(textId->value(), 4, 10, QChar('0')).arg(language->currentData().toInt(), 3, 10, QChar('0')).arg(textFmt->currentData().toString()); };
+	auto refreshText = [=] { textBox->setEnabled(textOn->isChecked()); textName->setText(textFileName()); };
+	refreshText();
+	connect(textOn, &QCheckBox::toggled, &dlg, refreshText);
+	connect(textId, QOverload<int>::of(&QSpinBox::valueChanged), &dlg, refreshText);
+	connect(textFmt, QOverload<int>::of(&QComboBox::currentIndexChanged), &dlg, refreshText);
+	connect(language, QOverload<int>::of(&QComboBox::currentIndexChanged), &dlg, refreshText);
+	connect(customBrowse, &QPushButton::clicked, &dlg, [&, customData] { const QString f = QFileDialog::getOpenFileName(&dlg, tr("Game data file"), customData->text(), tr("Data files (*.dat);;All files (*)")); if (!f.isEmpty()) customData->setText(QDir::toNativeSeparators(f)); });
+	form->addRow(tr("Default language"), language);
+	form->addRow(textOn);
+	form->addRow(QString(), textBox);
 	form->addRow(tr("Project folder"), fl);
 	form->addRow(tr("Author"), author);
 	form->addRow(tr("Version"), version);
@@ -2674,8 +2788,24 @@ void MainWindow::newProject()
 		p.build.output = "default_data.dat";
 		p.build.scanDirs.clear();
 		p.build.scanScripts = true;
-		const int pi = profile->currentIndex() - 1;
-		QSettings().setValue("project/lastProfile", pi >= 0 && pi < profiles.size() ? profiles[pi].id : QString());
+		const bool customProfile = profile->currentIndex() == customIndex;
+		if (customProfile && (customData->text().trimmed().isEmpty() || !QFileInfo::exists(customData->text().trimmed())))
+		{ QMessageBox::information(&dlg, tr("New project"), tr("Choose an existing data file (.dat) for the Custom Datafile profile.")); continue; }
+		const int pi = customProfile ? -1 : profile->currentIndex() - 1;
+		QSettings().setValue("project/lastProfile", customProfile ? QStringLiteral("custom") : (pi >= 0 && pi < profiles.size() ? profiles[pi].id : QString()));
+		if (customProfile)
+		{
+			p.dataMode = Project::UseDataFile;
+			p.dataFile = p.rel(QDir::fromNativeSeparators(customData->text().trimmed()));
+			QSettings().setValue("project/lastDataFile", customData->text().trimmed());
+		}
+		p.primaryLanguage = language->currentData().toInt();
+		p.textExport = textOn->isChecked();
+		if (p.textExport) p.textFile = textFileName();
+		QSettings().setValue("project/lastLanguage", p.primaryLanguage);
+		QSettings().setValue("project/lastTextOn", p.textExport);
+		QSettings().setValue("project/lastTextId", textId->value());
+		QSettings().setValue("project/lastTextFmt", textFmt->currentData().toString());
 		if (pi >= 0 && pi < profiles.size())
 		{
 			const packager::Profile& pr = profiles[pi];
@@ -2733,6 +2863,7 @@ void MainWindow::closeProject()
 	_compTabs->setCurrentIndex(0);
 	_compDock->hide();
 	QSettings().remove("project/last");   // the next start does not reopen it
+	_textsPage->setProjectAvailable(false);
 	syncProjectTheme();
 	for (QAction* a : _projectActions) a->setEnabled(false);
 	_stack->setCurrentIndex(0);
@@ -2759,8 +2890,59 @@ void MainWindow::importProjectFromScript()
 	};
 	row(script, tr("Packager script"), [&] { return QFileDialog::getOpenFileName(&dlg, tr("Packager script"), script->text().isEmpty() ? st.value("import/lastScript").toString() : script->text(), tr("Packager scripts (*.sps *.txt);;All files (*)")); });
 	row(folder, tr("Project folder"), [&] { return QFileDialog::getExistingDirectory(&dlg, tr("Project folder"), folder->text()); });
-	row(data, tr("Game data file"), [&] { return QFileDialog::getOpenFileName(&dlg, tr("Game data file"), data->text(), tr("Data files (*.dat);;All files (*)")); });
+	// the data file: one of the game profiles (config.json) or Custom Datafile, like the New project dialog
+	const QList<packager::Profile> profiles = packager::loadProfiles();
+	auto* profile = new QComboBox;
+	for (const packager::Profile& pr : profiles) profile->addItem(pr.name);
+	profile->addItem(tr("Custom Datafile"));
+	form->addRow(tr("Game profile"), profile);
+	row(data, tr("Data file"), [&] { return QFileDialog::getOpenFileName(&dlg, tr("Game data file"), data->text(), tr("Data files (*.dat);;All files (*)")); });
+	{
+		const QString lastId = st.value("import/lastProfile").toString();
+		int sel = profile->count() - 1;   // Custom Datafile unless the last profile is still there
+		for (int i = 0; i < profiles.size(); ++i) if (profiles[i].id == lastId) sel = i;
+		if (!st.contains("import/lastProfile") && data->text().isEmpty() && !profiles.isEmpty()) sel = 0;
+		profile->setCurrentIndex(sel);
+		auto syncData = [&, profile, data] {
+			const bool custom = profile->currentIndex() >= profiles.size();
+			data->setEnabled(custom);
+			if (!custom) { const QString d = expandAppDir(packager::storedPath(profiles[profile->currentIndex()].data)); data->setText(QDir::toNativeSeparators(d)); }
+		};
+		syncData();
+		connect(profile, QOverload<int>::of(&QComboBox::currentIndexChanged), &dlg, syncData);
+	}
 	form->addRow(ns);
+	// the language of the mod and its text file: the ids of the texts the packager script lists are scanned when the script is chosen
+	auto* language = new QComboBox;
+	{
+		const int lastLang = st.value("project/lastLanguage", 44).toInt();
+		bool have = false;
+		for (const auto& l : packager::loadConfig().languages) { language->addItem(packager::languageIcon(l), l.name.isEmpty() ? QString::number(l.id) : QStringLiteral("%1 (%2)").arg(l.name).arg(l.id), l.id); if (l.id == lastLang) have = true; }
+		if (!have) language->addItem(QString::number(lastLang), lastLang);
+		language->setCurrentIndex(language->findData(lastLang));
+	}
+	form->addRow(tr("Default language"), language);
+	auto* textId = new QComboBox;
+	textId->setToolTip(tr("The text file the texts of the scripts (T() and #text) are written to. The list shows the text ids the packager script uses; a text of the package with this id and the default language is the starting file."));
+	auto* textFmt = new QComboBox; textFmt->addItem(tr("Format of the package text"), QString()); textFmt->addItem(tr("XML (.xml)"), "xml"); textFmt->addItem(tr("Packed (.pck)"), "pck");
+	auto* textRow = new QHBoxLayout; textRow->addWidget(textId, 1); textRow->addWidget(textFmt);
+	form->addRow(tr("Text file"), textRow);
+	auto rescan = [&, textId, language, script] {
+		const int keep = textId->count() ? textId->currentData().toInt() : -2;
+		textId->clear();
+		textId->addItem(tr("(do not write texts)"), -1);
+		for (const packager::TextId& t : packager::scanTextIds(script->text().trimmed()))
+		{
+			QStringList langs;
+			for (int l : t.languages) langs << packager::languageLabel(l);
+			textId->addItem(QStringLiteral("%1 - %2").arg(t.id, 4, 10, QChar('0')).arg(langs.join(", ")), t.id);
+		}
+		if (textId->count() == 1) { textId->addItem(tr("New text file (id 1)"), 1); }   // the script lists no texts: a new file
+		const int at = textId->findData(keep);
+		textId->setCurrentIndex(at >= 0 ? at : (textId->count() > 1 ? 1 : 0));
+	};
+	connect(script, &QLineEdit::textChanged, &dlg, rescan);
+	rescan();
 	auto* hint = new QLabel(tr("The package information is copied into the project, readmes go to Readme/, the other files to Extra/ (in their package folders) and the scripts are decompiled to src/ with the data file."));
 	hint->setObjectName("muted"); hint->setWordWrap(true);
 	form->addRow(hint);
@@ -2784,12 +2966,25 @@ void MainWindow::importProjectFromScript()
 			else { prog.setRange(0, total); prog.setValue(total); }
 			QCoreApplication::processEvents();
 		};
-		const QString proj = packager::importProject(script->text().trimmed(), folder->text().trimmed(), data->text().trimmed(), ns->isChecked(), &log, &err, progress, &problems);
+		packager::ImportOptions opts;
+		opts.language = language->currentData().toInt();
+		opts.textOn = textId->currentData().toInt() >= 0;
+		opts.textId = opts.textOn ? textId->currentData().toInt() : 1;
+		opts.textFormat = textFmt->currentData().toString();
+		QString dataPath = data->text().trimmed();
+		if (profile->currentIndex() < profiles.size())   // a game profile: its data file
+		{
+			const QString d = expandAppDir(packager::storedPath(profiles[profile->currentIndex()].data));
+			if (!profiles[profile->currentIndex()].data.isEmpty() && QFileInfo::exists(d)) dataPath = d;
+		}
+		const QString proj = packager::importProject(script->text().trimmed(), folder->text().trimmed(), dataPath, ns->isChecked(), &log, &err, progress, &problems, &opts);
 		prog.reset();
 		if (proj.isEmpty()) { QMessageBox::warning(&dlg, tr("Import from Packager Script"), err); continue; }
 		st.setValue("project/lastFolder", folder->text().trimmed());
 		st.setValue("import/lastScript", script->text().trimmed());
 		st.setValue("decompile/data", data->text().trimmed());
+		st.setValue("import/lastProfile", profile->currentIndex() < profiles.size() ? profiles[profile->currentIndex()].id : QString());
+		st.setValue("project/lastLanguage", language->currentData().toInt());
 		st.setValue("decompile/namespace", ns->isChecked());
 		openProjectFile(proj);
 		_compLog->appendPlainText(tr("--- Import from Packager Script ---"));
@@ -3039,6 +3234,8 @@ void MainWindow::applyProject()
 	syncProjectTheme();
 	_loading = true;
 	_stack->setCurrentIndex(1);
+	_textsPage->setProjectLanguage(_project.primaryLanguage);
+	_textsPage->setProjectAvailable(true);
 	for (QAction* a : _projectActions) a->setEnabled(true);
 	_name->setText(_project.name);
 	_author->setText(_project.author);
@@ -3067,6 +3264,11 @@ void MainWindow::applyProject()
 	fillPackagerLists();
 	_pkgDir->setText(_project.pkgDir); setGameBoxes(_project.pkgGame); _pkgForum->setText(_project.pkgForumLink);
 	_pkgEmail->setText(_project.pkgEmail); _pkgWeb->setText(_project.pkgWebAddress); _pkgScriptType->setCurrentText(_project.pkgScriptType);
+	{
+		const int pl = _project.primaryLanguage;
+		if (_primaryLang->findData(pl) < 0) _primaryLang->addItem(packager::languageIcon(pl), packager::languageLabel(pl), pl);
+		_primaryLang->setCurrentIndex(_primaryLang->findData(pl));
+	}
 	{ QSignalBlocker sb(_spkBuild); _spkBuild->setChecked(_project.pkgBuildSpk); }
 	_pkgPluginType->setCurrentText(_project.pkgPluginType); setDependsRows(_project.pkgDepends);
 	{
@@ -3083,7 +3285,7 @@ void MainWindow::applyProject()
 	_textFile->setText(_project.textFile);
 	{
 		QSignalBlocker b1(_textId), b2(_textLang), b3(_textFmt);
-		_textId->setValue(1); _textLang->setValue(44); _textFmt->setCurrentIndex(0);
+		_textId->setValue(1); _textLang->setValue(_project.primaryLanguage); _textFmt->setCurrentIndex(0);
 	}
 	readTextName(_project.textFile);
 	_textLangName->setText(languageName(_textLang->value()));
@@ -3170,7 +3372,7 @@ void MainWindow::onSettingsEdited()
 	_project.textFile = _textFile->text().trimmed();
 	_project.pkgDir = _pkgDir->text().trimmed().isEmpty() ? QStringLiteral("package") : _pkgDir->text().trimmed();
 	_project.pkgGame = gameFromBoxes(); _project.pkgForumLink = _pkgForum->text().trimmed(); _project.pkgEmail = _pkgEmail->text().trimmed();
-	_project.pkgWebAddress = _pkgWeb->text().trimmed(); _project.pkgScriptType = _pkgScriptType->currentText().trimmed(); _project.pkgPluginType = _pkgPluginType->currentText().trimmed();
+	_project.pkgWebAddress = _pkgWeb->text().trimmed(); _project.pkgScriptType = _pkgScriptType->currentText().trimmed(); if (_primaryLang->currentIndex() >= 0) _project.primaryLanguage = _primaryLang->currentData().toInt(); _project.pkgPluginType = _pkgPluginType->currentText().trimmed();
 	_project.pkgBuildSpk = _spkBuild->isChecked();
 	_project.pkgDepends = dependsRows();
 	_project.pkgType = _pkgTypeZip->isChecked() ? "zip" : _pkgTypeAppend->isChecked() ? "append" : "spk";
@@ -3740,9 +3942,73 @@ void MainWindow::refreshScripts()
 		};
 		fill(rroot, _project.readmeDir());
 	}
+	// the "Text files" group: the game text files of the project (.xml or packed .pck), shown in the Game Texts page
+	{
+		auto* troot = new QTreeWidgetItem;
+		troot->setText(0, tr("Text files"));
+		troot->setIcon(0, dirIcon);
+		troot->setToolTip(0, tr("The game text files of the project (t folder, .xml or .pck). Double-click one to view and search its texts."));
+		troot->setData(0, Qt::UserRole + 3, "T");
+		troot->setData(0, Qt::UserRole + 4, true);
+		QFont tf = troot->font(0); tf.setBold(true); troot->setFont(0, tf);
+		_scripts->addTopLevelItem(troot);
+		// split by language: the number in the name (0001-L044.xml); the primary language first, then by number, files without one last
+		static const QRegularExpression langRe("-L(\\d+)\\.(?:xml|pck)$", QRegularExpression::CaseInsensitiveOption);
+		QMap<int, QTreeWidgetItem*> langGroups;
+		auto groupFor = [&](int lang) -> QTreeWidgetItem* {
+			auto it = langGroups.find(lang);
+			if (it != langGroups.end()) return it.value();
+			auto* g = new QTreeWidgetItem;
+			g->setText(0, lang < 0 ? tr("Other") : packager::languageLabel(lang) + (lang == _project.primaryLanguage ? tr(" - primary") : QString()));
+			g->setIcon(0, lang < 0 ? dirIcon : (packager::languageIcon(lang).isNull() ? dirIcon : packager::languageIcon(lang)));
+			g->setData(0, Qt::UserRole + 4, true);
+			g->setData(0, Qt::UserRole + 3, "T");   // the menu of the group: view all / show folder
+			if (lang == _project.primaryLanguage) { QFont gf = g->font(0); gf.setBold(true); g->setFont(0, gf); }
+			langGroups.insert(lang, g);
+			return g;
+		};
+		QMap<int, QList<QTreeWidgetItem*>> byLang;
+		for (const QString& file : projectTextFiles())
+		{
+			const QFileInfo fi(file);
+			const QString hay = fi.fileName().toLower();
+			bool ok = true;
+			for (const QString& t : terms) if (!hay.contains(t)) ok = false;
+			if (!ok) continue;
+			const auto lm = langRe.match(fi.fileName());
+			const int lang = lm.hasMatch() ? lm.captured(1).toInt() : -1;
+			auto* f = new QTreeWidgetItem;
+			byLang[lang] << f;
+			f->setText(0, fi.fileName()); f->setIcon(0, fileIcon);
+			const bool compiledOne = _project.textExport && QDir::cleanPath(_project.textFilePath()).compare(QDir::cleanPath(file), Qt::CaseInsensitive) == 0;
+			f->setText(1, _project.textOutputFormat(file) == "pck" ? tr("Text file (packed)") : tr("Text file"));
+			if (compiledOne)   // the text file of the Compile tab: the compiler writes the texts of the scripts into it
+			{
+				f->setText(2, tr("Automated"));
+				f->setToolTip(2, tr("The text file of the Compile tab: the texts of the scripts (T() and #text) are written to it when the scripts are compiled. Its format is set there."));
+			}
+			f->setText(3, QString(_project.textOutputFormat(file)) + (_project.hasTextFormatOverride(file) ? QStringLiteral(" *") : QString()));   // like the scripts: xml / pck, * = set by hand
+			f->setToolTip(0, QDir::toNativeSeparators(file));
+			f->setData(0, Qt::UserRole + 4, true);
+			f->setData(0, Qt::UserRole + 6, file);
+		}
+		QList<int> order = byLang.keys();
+		std::sort(order.begin(), order.end(), [&](int a, int b) {
+			const int pa = a == _project.primaryLanguage ? 0 : a < 0 ? 2 : 1, pb = b == _project.primaryLanguage ? 0 : b < 0 ? 2 : 1;
+			return pa != pb ? pa < pb : a < b;
+		});
+		for (int lang : order)
+		{
+			QTreeWidgetItem* g = groupFor(lang);
+			troot->addChild(g);
+			for (QTreeWidgetItem* f : byLang[lang]) g->addChild(f);
+		}
+	}
 	updateFolderSummaries();
 	_scripts->expandAll();
 	_scripts->setUpdatesEnabled(true);
+	_textsPage->setProjectLanguage(_project.primaryLanguage);
+	_textsPage->projectChanged();   // the Game Texts page reads the project's text files again when they changed
 	_count->setText(tr("%1 script(s), %2 library file(s)").arg(scripts).arg(libs));
 	_build->setImplicit(_project.scanFolders(), _project.excludeFiles());
 	updateDataStatus();
@@ -3795,6 +4061,11 @@ void MainWindow::setMarks(bool library)
 void MainWindow::showScriptMenu(const QPoint& pos)
 {
 	QTreeWidgetItem* hit = _scripts->itemAt(pos);
+	if (hit && (hit->data(0, Qt::UserRole + 3).toString() == "T" || hit->data(0, Qt::UserRole + 6).isValid()))
+	{
+		textFilesMenu(hit, pos);
+		return;
+	}
 	if (hit && (hit->data(0, Qt::UserRole + 3).toString() == "R" || hit->data(0, Qt::UserRole + 4).toBool()))
 	{
 		readmeMenu(hit, pos);

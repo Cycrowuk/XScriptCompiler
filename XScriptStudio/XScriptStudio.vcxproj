@@ -136,6 +136,7 @@
     <ClCompile Include="src\ScriptViewer.cpp" />
     <ClCompile Include="src\Theme.cpp" />
     <ClCompile Include="src\XsLocale.cpp" />
+    <ClCompile Include="src\TextFileEditor.cpp" />
     <ClCompile Include="src\GameTextsPage.cpp" />
     <ClCompile Include="src\NewScriptDialog.cpp" />
     <ClCompile Include="src\SettingsDialog.cpp" />
@@ -154,6 +155,7 @@
     <ClInclude Include="src\BuildSettings.h" />
     <ClInclude Include="src\LibBridge.h" />
     <ClInclude Include="src\Packager.h" />
+    <ClInclude Include="src\TextFileEditor.h" />
     <ClInclude Include="src\NewScriptDialog.h" />
     <ClInclude Include="src\SettingsDialog.h" />
     <ClInclude Include="src\StepPanel.h" />

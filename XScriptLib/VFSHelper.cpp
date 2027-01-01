@@ -247,6 +247,45 @@ static unsigned char* PCKData(unsigned char* data, size_t size, size_t* outSize,
 
 #endif // XSCRIPT_HAS_VFS
 
+// Text bytes to wide characters: UTF-8 (a BOM is skipped); when the bytes are not valid UTF-8 each byte is widened (Latin-1).
+static void VFSDecodeText(const unsigned char* data, size_t size, std::vector<wchar_t>& outBuffer)
+{
+	size_t begin = 0;
+	if (size >= 3 && data[0] == 0xEF && data[1] == 0xBB && data[2] == 0xBF)
+		begin = 3;
+	bool validUtf8 = true;
+	for (size_t i = begin; i < size && validUtf8; )
+	{
+		unsigned char c = data[i];
+		size_t n = (c < 0x80) ? 1 : ((c & 0xE0) == 0xC0) ? 2 : ((c & 0xF0) == 0xE0) ? 3 : ((c & 0xF8) == 0xF0) ? 4 : 0;
+		if (n == 0 || i + n > size) { validUtf8 = false; break; }
+		for (size_t k = 1; k < n; k++)
+			if ((data[i + k] & 0xC0) != 0x80) { validUtf8 = false; break; }
+		i += n;
+	}
+	outBuffer.clear();
+	outBuffer.reserve(size - begin + 1);
+	for (size_t i = begin; i < size; )
+	{
+		unsigned char c = data[i];
+		if (!validUtf8 || c < 0x80) { outBuffer.push_back(static_cast<wchar_t>(c)); i++; continue; }
+		size_t n = ((c & 0xE0) == 0xC0) ? 2 : ((c & 0xF0) == 0xE0) ? 3 : 4;
+		unsigned int cp = c & (0xFF >> (n + 1));
+		for (size_t k = 1; k < n; k++)
+			cp = (cp << 6) | (data[i + k] & 0x3F);
+		i += n;
+		if (cp > 0xFFFF && sizeof(wchar_t) == 2) // surrogate pair (wchar_t is 16-bit on Windows)
+		{
+			cp -= 0x10000;
+			outBuffer.push_back(static_cast<wchar_t>(0xD800 + (cp >> 10)));
+			outBuffer.push_back(static_cast<wchar_t>(0xDC00 + (cp & 0x3FF)));
+		}
+		else
+			outBuffer.push_back(static_cast<wchar_t>(cp));
+	}
+	outBuffer.push_back(L'\0');
+}
+
 bool VFSHelper_ReadFile(const wchar_t* path, std::vector<wchar_t>& outBuffer)
 {
 	// Read the raw bytes and detect PCK by content (PCK files are gzip, magic 1F 8B)
@@ -268,55 +307,18 @@ bool VFSHelper_ReadFile(const wchar_t* path, std::vector<wchar_t>& outBuffer)
 		unsigned char* unpacked = UnPCKData(raw.data(), raw.size(), &unpackedSize);
 		if (!unpacked || !unpackedSize) { delete[] unpacked; return false; }
 
-		// Trim trailing NUL padding, skip a UTF-8 BOM if present
-		size_t begin = 0;
+		// Trim trailing NUL padding, then decode (UTF-8, or Latin-1 when it is not valid UTF-8)
 		while (unpackedSize > 0 && unpacked[unpackedSize - 1] == 0)
 			unpackedSize--;
-		if (unpackedSize >= 3 && unpacked[0] == 0xEF && unpacked[1] == 0xBB && unpacked[2] == 0xBF)
-			begin = 3;
-
-		// Is the content valid UTF-8? If so decode it, otherwise widen byte-by-byte (Latin-1)
-		bool validUtf8 = true;
-		for (size_t i = begin; i < unpackedSize && validUtf8; )
-		{
-			unsigned char c = unpacked[i];
-			size_t n = (c < 0x80) ? 1 : ((c & 0xE0) == 0xC0) ? 2 : ((c & 0xF0) == 0xE0) ? 3 : ((c & 0xF8) == 0xF0) ? 4 : 0;
-			if (n == 0 || i + n > unpackedSize) { validUtf8 = false; break; }
-			for (size_t k = 1; k < n; k++)
-				if ((unpacked[i + k] & 0xC0) != 0x80) { validUtf8 = false; break; }
-			i += n;
-		}
-
-		outBuffer.clear();
-		outBuffer.reserve(unpackedSize - begin + 1);
-		for (size_t i = begin; i < unpackedSize; )
-		{
-			unsigned char c = unpacked[i];
-			if (!validUtf8 || c < 0x80) { outBuffer.push_back(static_cast<wchar_t>(c)); i++; continue; }
-			size_t n = ((c & 0xE0) == 0xC0) ? 2 : ((c & 0xF0) == 0xE0) ? 3 : 4;
-			unsigned int cp = c & (0xFF >> (n + 1));
-			for (size_t k = 1; k < n; k++)
-				cp = (cp << 6) | (unpacked[i + k] & 0x3F);
-			i += n;
-			if (cp > 0xFFFF && sizeof(wchar_t) == 2) // surrogate pair (wchar_t is 16-bit on Windows)
-			{
-				cp -= 0x10000;
-				outBuffer.push_back(static_cast<wchar_t>(0xD800 + (cp >> 10)));
-				outBuffer.push_back(static_cast<wchar_t>(0xDC00 + (cp & 0x3FF)));
-			}
-			else
-				outBuffer.push_back(static_cast<wchar_t>(cp));
-		}
-		outBuffer.push_back(L'\0');
+		VFSDecodeText(unpacked, unpackedSize, outBuffer);
 		delete[] unpacked;
 	}
 	else
 	{
-		// Plain XML — read as wide string via standard stream
-		WIFSTREAM_OPEN(in, path);
-		if (!in) return false;
-		outBuffer.assign(std::istreambuf_iterator<wchar_t>(in), std::istreambuf_iterator<wchar_t>());
-		outBuffer.push_back(L'\0');
+		// Plain XML: decode the bytes the same way (a wide stream would use the ANSI code page and garble UTF-8 such as Russian)
+		size_t n = raw.size();
+		while (n > 0 && raw[n - 1] == 0) n--;
+		VFSDecodeText(raw.data(), n, outBuffer);
 	}
 	return true;
 }

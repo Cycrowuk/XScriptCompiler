@@ -1,10 +1,15 @@
 #include "GameTextsPage.h"
 #include "BuildSettings.h"
 #include "LibBridge.h"
+#include "Packager.h"
 #include <QAbstractTableModel>
 #include <QApplication>
 #include <QClipboard>
+#include <QCheckBox>
+#include <QRadioButton>
+#include <QSignalBlocker>
 #include <QComboBox>
+#include <QXmlStreamReader>
 #include <QDir>
 #include <QFileDialog>
 #include <QFileInfo>
@@ -30,10 +35,12 @@
 #include <QVBoxLayout>
 #include <memory>
 
+// proj: the text is from a text file of the project (file = its name)
+// text = as stored; when it has {page,id} / {,id} links, resolved = the text with the linked texts put in
+struct TextRow { int lang = 0, page = 0, id = 0; QString text, comment, resolved, file; bool hasLinks = false, proj = false; const QString& shown() const { return hasLinks ? resolved : text; } };
+
 namespace
 {
-	// text = as stored; when it has {page,id} / {,id} links, resolved = the text with the linked texts put in
-	struct TextRow { int lang = 0, page = 0, id = 0; QString text, comment, resolved; bool hasLinks = false; const QString& shown() const { return hasLinks ? resolved : text; } };
 
 	const QRegularExpression& linkRe()
 	{
@@ -80,24 +87,16 @@ namespace
 		return out + text.mid(last);
 	}
 
-	// the game's languages (the number in the text file names: 0001-L044.xml)
-	struct LangName { int id; const char* name; };
-	const LangName kLangs[] = { { 44, "English" }, { 49, "German" }, { 33, "French" }, { 34, "Spanish" }, { 39, "Italian" }, { 7, "Russian" },
-		{ 48, "Polish" }, { 42, "Czech" }, { 81, "Japanese" }, { 86, "Chinese" } };
-	QString langName(int id)
-	{
-		for (const LangName& l : kLangs) if (l.id == id) return QObject::tr(l.name);
-		return QString();
-	}
-	QString langLabel(int id) { const QString n = langName(id); return n.isEmpty() ? QString::number(id) : QStringLiteral("%1 (%2)").arg(n).arg(id); }
+	QString langLabel(int id) { return packager::languageLabel(id); }
 }
 
 // ── model ───────────────────────────────────────────────────────────────────────────────────────
 class GameTextModel : public QAbstractTableModel
 {
 public:
-	enum Column { PageCol, IdCol, LangCol, TextCol, LiteralCol, ColCount };
+	enum Column { PageCol, IdCol, LangCol, TextCol, LiteralCol, FileCol, ColCount };
 	std::vector<TextRow> rows;
+	std::vector<TextRow> gameRows; // the texts read from the game folder (kept when the project's texts are added to them)
 	bool multiLang = false;
 	int linked = 0;                // how many texts have links
 
@@ -130,7 +129,7 @@ public:
 	QVariant headerData(int s, Qt::Orientation o, int role) const override
 	{
 		if (o != Qt::Horizontal || role != Qt::DisplayRole) return QVariant();
-		switch (s) { case PageCol: return QObject::tr("Page"); case IdCol: return QObject::tr("ID"); case LangCol: return QObject::tr("Language"); case LiteralCol: return QObject::tr("Literal text (with the links)"); default: return QObject::tr("Text"); }
+		switch (s) { case PageCol: return QObject::tr("Page"); case IdCol: return QObject::tr("ID"); case LangCol: return QObject::tr("Language"); case LiteralCol: return QObject::tr("Literal text (with the links)"); case FileCol: return QObject::tr("File"); default: return QObject::tr("Text"); }
 	}
 	QVariant data(const QModelIndex& i, int role) const override
 	{
@@ -143,11 +142,12 @@ public:
 			case PageCol: return r.page;
 			case IdCol: return r.id;
 			case LangCol: return r.lang;
+			case FileCol: return r.file;
 			case LiteralCol: { if (!r.hasLinks) return QString(); QString t = r.text; t.replace(QLatin1Char('\n'), QStringLiteral(" \u23CE ")); return t; }
 			default: { QString t = r.shown(); t.replace(QLatin1Char('\n'), QStringLiteral(" \u23CE ")); return t; }
 			}
 		}
-		if (role == Qt::TextAlignmentRole && i.column() != TextCol && i.column() != LiteralCol) return int(Qt::AlignRight | Qt::AlignVCenter);
+		if (role == Qt::TextAlignmentRole && i.column() != TextCol && i.column() != LiteralCol && i.column() != FileCol) return int(Qt::AlignRight | Qt::AlignVCenter);
 		if (role == Qt::ToolTipRole && (i.column() == TextCol || i.column() == LiteralCol)) { const QString& s = i.column() == TextCol ? r.shown() : r.text; return s.size() > 600 ? s.left(600) + QStringLiteral("...") : s; }
 		return QVariant();
 	}
@@ -161,6 +161,7 @@ public:
 	QString needle;                       // text to find (case-insensitive), in the text or its comments
 	bool byId = false; int idPage = -1, idId = -1;   // "page:id" / "page,id" search
 	bool numeric = false; int number = 0;            // a bare number also matches a page or an id
+	bool projOnly = false;                           // only the texts of the project's text files
 
 	void setSearch(const QString& s)
 	{
@@ -182,6 +183,7 @@ protected:
 	{
 		const GameTextModel* m = static_cast<const GameTextModel*>(sourceModel());
 		const TextRow& r = m->rows[static_cast<size_t>(row)];
+		if (projOnly && !r.proj) return false;
 		if (page >= 0 && r.page != page) return false;
 		if (lang >= 0 && r.lang != lang) return false;
 		if (byId) return r.page == idPage && r.id == idId;
@@ -199,6 +201,7 @@ protected:
 		case GameTextModel::PageCol: return x.page != y.page ? x.page < y.page : x.id < y.id;
 		case GameTextModel::IdCol: return x.id != y.id ? x.id < y.id : x.page < y.page;
 		case GameTextModel::LangCol: return x.lang < y.lang;
+		case GameTextModel::FileCol: return QString::compare(x.file, y.file, Qt::CaseInsensitive) < 0;
 		case GameTextModel::LiteralCol: return QString::compare(x.text, y.text, Qt::CaseInsensitive) < 0;
 		default: return QString::compare(x.shown(), y.shown(), Qt::CaseInsensitive) < 0;
 		}
@@ -218,14 +221,36 @@ GameTextsPage::GameTextsPage(QWidget* parent) : QWidget(parent)
 	note->setWordWrap(true);
 	note->setObjectName("muted");
 	v->addWidget(note);
+	_note = note;
 
+	// with a project open: where the texts come from
+	_srcRow = new QWidget;
+	{
+		auto* sl = new QHBoxLayout(_srcRow);
+		sl->setContentsMargins(0, 0, 0, 0);
+		sl->addWidget(new QLabel(tr("Texts")));
+		_srcProject = new QRadioButton(tr("Project"));
+		_srcProject->setToolTip(tr("The game folder and settings of the project, with the text files added to the project (the t folder, the text file of the Compile tab)."));
+		_srcExternal = new QRadioButton(tr("External texts (a game folder)"));
+		_srcExternal->setToolTip(tr("Read the texts of any game folder: choose the folder below."));
+		_srcExternal->setChecked(true);
+		sl->addWidget(_srcProject); sl->addWidget(_srcExternal);
+		sl->addStretch(1);
+		_projectOnly = new QCheckBox(tr("Only texts of the project"));
+		_projectOnly->setToolTip(tr("Leave out the texts read from the game folder: only the texts of the files controlled by the project are shown."));
+		_projectOnly->setEnabled(false);
+		sl->addWidget(_projectOnly);
+		_srcRow->setVisible(false);
+	}
+	v->addWidget(_srcRow);
 	auto* r1 = new QHBoxLayout;
 	r1->addWidget(new QLabel(tr("Game directory")));
 	_dir = new QLineEdit;
 	_dir->setPlaceholderText(tr("X3 game folder (the Build Data game directory by default)"));
 	auto* browse = new QPushButton(tr("Browse..."));
 	r1->addWidget(_dir, 1); r1->addWidget(browse);
-	v->addLayout(r1);
+	_extRow1 = new QWidget; r1->setContentsMargins(0, 0, 0, 0); _extRow1->setLayout(r1);
+	v->addWidget(_extRow1);
 	auto* r2 = new QHBoxLayout;
 	r2->addWidget(new QLabel(tr("Addon folder")));
 	_addon = new QLineEdit;
@@ -235,14 +260,15 @@ GameTextsPage::GameTextsPage(QWidget* parent) : QWidget(parent)
 	r2->addSpacing(12);
 	r2->addWidget(new QLabel(tr("Language")));
 	_lang = new QComboBox;
-	for (const LangName& l : kLangs) _lang->addItem(langLabel(l.id), l.id);
+	for (const auto& l : packager::loadConfig().languages) _lang->addItem(packager::languageIcon(l), langLabel(l.id), l.id);
 	_lang->addItem(tr("All languages"), 0);
 	r2->addWidget(_lang);
 	r2->addStretch(1);
 	_load = new QPushButton(tr("Load texts"));
 	_load->setDefault(true);
 	r2->addWidget(_load);
-	v->addLayout(r2);
+	_extRow2 = new QWidget; r2->setContentsMargins(0, 0, 0, 0); _extRow2->setLayout(r2);
+	v->addWidget(_extRow2);
 	_busy = new QProgressBar;
 	_busy->setRange(0, 0);
 	_busy->setTextVisible(false);
@@ -286,6 +312,8 @@ GameTextsPage::GameTextsPage(QWidget* parent) : QWidget(parent)
 	_table->setColumnWidth(GameTextModel::LangCol, 80);
 	_table->setColumnHidden(GameTextModel::LangCol, true);
 	_table->setColumnHidden(GameTextModel::LiteralCol, true);
+	_table->setColumnWidth(GameTextModel::FileCol, 150);
+	_table->setColumnHidden(GameTextModel::FileCol, true);
 	_table->setContextMenuPolicy(Qt::CustomContextMenu);
 	_table->sortByColumn(GameTextModel::PageCol, Qt::AscendingOrder);
 
@@ -333,6 +361,9 @@ GameTextsPage::GameTextsPage(QWidget* parent) : QWidget(parent)
 	connect(_pages, QOverload<int>::of(&QComboBox::currentIndexChanged), this, [this] { applyFilter(); });
 	connect(_showLang, QOverload<int>::of(&QComboBox::currentIndexChanged), this, [this] { applyFilter(); });
 	connect(_load, &QPushButton::clicked, this, [this] { load(); });
+	connect(_status, &QLabel::linkActivated, this, [this](const QString&) { endFileView(); });
+	connect(_srcProject, &QRadioButton::toggled, this, [this](bool on) { if (!_loading && !_switching) setMode(on); });
+	connect(_projectOnly, &QCheckBox::toggled, this, [this](bool on) { if (_switching) return; _fileView.clear(); _proxy->projOnly = on; refreshCombos(); applyFilter(); if (!on) loadGameIfNeeded(); });
 	connect(browse, &QPushButton::clicked, this, [this] {
 		const QString d = QFileDialog::getExistingDirectory(this, tr("Game directory"), _dir->text());
 		if (!d.isEmpty()) _dir->setText(QDir::toNativeSeparators(d));
@@ -360,6 +391,217 @@ GameTextsPage::GameTextsPage(QWidget* parent) : QWidget(parent)
 	_addon->setText(s.value("gametexts/addon").toString());
 	const int li = _lang->findData(s.value("gametexts/lang", 44).toInt());
 	if (li >= 0) _lang->setCurrentIndex(li);
+}
+
+// the texts of text files: <language id="44"><page id="399620" ...><t id="5">text</t></page></language>; a .pck is unpacked first
+static bool readTextFileRows(const QString& file, std::vector<TextRow>& out, QString* error)
+{
+	std::wstring content;
+	if (!bridge::readCompiledScript(QDir::toNativeSeparators(file).toStdWString(), content)) { if (error) *error = GameTextsPage::tr("Could not read %1").arg(QDir::toNativeSeparators(file)); return false; }
+	QXmlStreamReader xr(QString::fromStdWString(content));
+	int lang = 0, page = 0;
+	while (!xr.atEnd())
+	{
+		xr.readNext();
+		if (!xr.isStartElement()) continue;
+		const QStringView name = xr.name();
+		if (name == QLatin1String("language")) lang = xr.attributes().value("id").toInt();
+		else if (name == QLatin1String("page")) page = xr.attributes().value("id").toInt();
+		else if (name == QLatin1String("t"))
+		{
+			TextRow r; r.lang = lang; r.page = page; r.id = xr.attributes().value("id").toInt();
+			r.text = xr.readElementText(QXmlStreamReader::IncludeChildElements);
+			out.push_back(std::move(r));
+		}
+	}
+	if (xr.hasError() && out.empty()) { if (error) *error = GameTextsPage::tr("%1 is not valid XML:\n%2").arg(QDir::toNativeSeparators(file), xr.errorString()); return false; }
+	return true;
+}
+
+// ── project mode ────────────────────────────────────────────────────────────────────────────────
+// A project open: the texts can come from the project (its game folder and settings + its text files) or from any game folder.
+void GameTextsPage::setProjectAvailable(bool has)
+{
+	if (_hasProject == has) { if (has) projectChanged(); return; }
+	_hasProject = has;
+	_srcRow->setVisible(has);
+	if (!has)
+	{
+		if (_projectMode) setMode(false);
+		_srcExternal->setChecked(true);
+		_fileView.clear();
+		updateChrome();
+	}
+	else { setMode(true); projectChanged(); }   // a project is the default source
+}
+
+void GameTextsPage::setMode(bool project)
+{
+	if (_switching || project == _projectMode) return;
+	_switching = true;
+	_projectMode = project;
+	_srcProject->setChecked(project); _srcExternal->setChecked(!project);
+	_projectOnly->setEnabled(project);
+	if (!project) { _projectOnly->setChecked(false); _fileView.clear(); }
+	_proxy->projOnly = project && _projectOnly->isChecked();
+	if (project)
+	{
+		// the game folder, addon and language of the project (the external ones are put aside and come back)
+		_extDir = _dir->text(); _extAddon = _addon->text(); _extLang = _lang->currentData().toInt();
+		applyProjectDefaults();
+	}
+	else
+	{
+		_dir->setText(_extDir); _addon->setText(_extAddon);
+		const int i = _lang->findData(_extLang); if (i >= 0) _lang->setCurrentIndex(i);
+	}
+	_switching = false;
+	updateChrome();   // the game folder, addon, language and Load are the project's own in project mode: hidden
+	rebuild();
+	if (project) loadGameIfNeeded();
+}
+
+void GameTextsPage::applyProjectDefaults()
+{
+	const Defaults d = _defaults ? _defaults() : Defaults();
+	_dir->setText(QDir::toNativeSeparators(d.gameDir));
+	_addon->setText(!d.gameXml.isEmpty() && QFileInfo::exists(d.gameXml) ? BuildSettings::readAddonFromXml(d.gameXml) : QString());
+	const int i = _lang->findData(_projectLanguage);
+	if (i >= 0) _lang->setCurrentIndex(i);
+}
+
+// the project changed (another project, its text files): project texts are read again
+void GameTextsPage::projectChanged()
+{
+	if (!_hasProject || !_projectMode || _loading || _switching) return;
+	if (projectSignature() == _signature) return;   // nothing changed: no need to read the files again
+	applyProjectDefaults();
+	rebuild();
+	loadGameIfNeeded();
+}
+
+// project mode has no Load button: the texts of the project's game folder are read when the page is shown (or the project's game folder changed)
+void GameTextsPage::loadGameIfNeeded()
+{
+	if (!_projectMode || _loading || !isVisible() || _projectOnly->isChecked() || !_fileView.isEmpty()) return;
+	const QString dir = effectiveDir(nullptr);
+	if (dir.isEmpty() || !QFileInfo(dir).isDir() || (dir == _gameLoadedDir && !_model->gameRows.empty())) return;
+	load();
+}
+
+void GameTextsPage::showEvent(QShowEvent* e)
+{
+	QWidget::showEvent(e);
+	loadGameIfNeeded();
+}
+
+// the texts of some text files only (from the project's script list): project mode, only the project's texts, only these files
+void GameTextsPage::showFiles(const QStringList& files)
+{
+	if (_loading || !_hasProject) return;
+	_fileView = files;
+	if (!_projectMode) setMode(true);
+	{
+		_switching = true;
+		_projectOnly->setChecked(true);
+		_switching = false;
+	}
+	_proxy->projOnly = true;
+	updateChrome();
+	rebuild();
+}
+
+// viewing the texts of some files only: just the search and filters are left; "Show all texts" in the status line goes back
+void GameTextsPage::updateChrome()
+{
+	const bool files = !_fileView.isEmpty();
+	_srcRow->setVisible(_hasProject && !files);
+	_note->setVisible(!files);
+	_extRow1->setVisible(!_projectMode && !files);
+	_extRow2->setVisible(!_projectMode && !files);
+}
+
+void GameTextsPage::endFileView()
+{
+	if (_fileView.isEmpty()) return;
+	_fileView.clear();
+	_switching = true;
+	_projectOnly->setChecked(false);
+	_switching = false;
+	_proxy->projOnly = false;
+	updateChrome();
+	rebuild();
+	loadGameIfNeeded();
+}
+
+// the rows of text files: the game rows (when they are wanted) and the project's, put into the table
+QString GameTextsPage::projectSignature() const
+{
+	QString sig;
+	for (const QString& f : (_projectFiles ? _projectFiles() : QStringList()))
+	{
+		const QFileInfo fi(f);
+		sig += f + QLatin1Char('|') + QString::number(fi.lastModified().toMSecsSinceEpoch()) + QLatin1Char('|') + QString::number(fi.size()) + QLatin1Char('\n');
+	}
+	return sig;
+}
+
+void GameTextsPage::rebuild()
+{
+	_signature = projectSignature();
+	std::vector<TextRow> rows;
+	QStringList bad;
+	int fromProject = 0;
+	if (!_projectMode) rows = _model->gameRows;
+	else
+	{
+		if (_fileView.isEmpty()) rows = _model->gameRows;
+		const QStringList files = !_fileView.isEmpty() ? _fileView : (_projectFiles ? _projectFiles() : QStringList());
+		for (const QString& f : files)
+		{
+			std::vector<TextRow> part;
+			QString err;
+			if (!readTextFileRows(f, part, &err)) { bad << err; continue; }
+			const QString name = QFileInfo(f).fileName();
+			for (TextRow& r : part) { r.proj = true; r.file = name; }
+			fromProject += static_cast<int>(part.size());
+			rows.insert(rows.end(), std::make_move_iterator(part.begin()), std::make_move_iterator(part.end()));
+		}
+	}
+	_table->setColumnHidden(GameTextModel::FileCol, !_projectMode);
+	const int gameCount = static_cast<int>(rows.size()) - fromProject;
+	QString st;
+	if (_projectMode)
+	{
+		st = tr("%n text(s) from the project's text files", "", fromProject);
+		if (gameCount > 0) st += tr(", %n from the game", "", gameCount);
+		else if (_fileView.isEmpty() && _model->gameRows.empty()) st += tr(" - press Load texts to add the texts of the game");
+		if (!bad.isEmpty()) st += QStringLiteral("<br><span style='color:#b3261e'>%1</span>").arg(bad.join("<br>").toHtmlEscaped());
+	}
+	if (!_fileView.isEmpty())
+		st = (_fileView.size() == 1 ? tr("%n text(s) from %1", "", fromProject).arg(QFileInfo(_fileView.first()).fileName()) : tr("%n text(s) from %1 text file(s)", "", fromProject).arg(_fileView.size()))
+		     + QStringLiteral("  -  <a href=\"all\">%1</a>").arg(tr("Show all texts"));
+	showRows(std::move(rows), st);
+}
+
+void GameTextsPage::refreshCombos()
+{
+	QMap<int, int> langs, pages;
+	const bool only = _proxy->projOnly;
+	for (const TextRow& r : _model->rows) { if (only && !r.proj) continue; langs[r.lang]++; pages[r.page]++; }
+	_model->multiLang = langs.size() > 1;
+	_table->setColumnHidden(GameTextModel::LangCol, !_model->multiLang);
+	_showLang->blockSignals(true);
+	_showLang->clear();
+	_showLang->addItem(tr("All languages"), -1);
+	for (auto it = langs.cbegin(); it != langs.cend(); ++it) _showLang->addItem(langLabel(it.key()), it.key());
+	_showLang->setVisible(_model->multiLang);
+	_showLang->blockSignals(false);
+	_pages->blockSignals(true);
+	_pages->clear();
+	_pages->addItem(tr("All pages"), -1);
+	for (auto it = pages.cbegin(); it != pages.cend(); ++it) _pages->addItem(tr("Page %1 (%2)").arg(it.key()).arg(it.value()), it.key());
+	_pages->blockSignals(false);
 }
 
 void GameTextsPage::setGameDir(const QString& dir, const QString& addon, int language)
@@ -408,29 +650,40 @@ int GameTextsPage::textCount() const { return static_cast<int>(_model->rows.size
 bool GameTextsPage::load()
 {
 	if (_loading) return false;
+	if (_projectMode) { _fileView.clear(); applyProjectDefaults(); }
 	QString addon;
 	const QString dir = effectiveDir(&addon);
+	if (_projectMode && (dir.isEmpty() || !QFileInfo(dir).isDir()))
+	{
+		// the project has no game folder: only its own text files
+		rebuild();
+		_status->setText(_status->text() + tr("<br>The project has no game directory (Data tab) - the texts of the game are not available."));
+		return true;
+	}
 	if (dir.isEmpty() || !QFileInfo(dir).isDir())
 	{
 		_status->setText(tr("<span style='color:#b3261e'>Choose the game directory.</span>"));
 		return false;
 	}
 	const int lang = _lang->currentData().toInt();
-	QSettings s;
-	s.setValue("gametexts/dir", _dir->text().trimmed());
-	s.setValue("gametexts/addon", addon);
-	s.setValue("gametexts/lang", lang);
+	if (!_projectMode)   // the settings of the project are not remembered as the external ones
+	{
+		QSettings s;
+		s.setValue("gametexts/dir", _dir->text().trimmed());
+		s.setValue("gametexts/addon", addon);
+		s.setValue("gametexts/lang", lang);
+	}
 	bridge::GameTextsRequest req;
 	req.gameDir = dir.toStdWString();
 	req.addon = addon.toStdWString();
 	req.language = lang;
 	setLoading(true);
 	_status->setText(tr("Reading the texts of the game files - this can take a while..."));
-	QThread* th = QThread::create([this, req] {
+	QThread* th = QThread::create([this, req, dir] {
 		auto out = std::make_shared<std::vector<bridge::GameText>>();
 		std::string error;
 		const bool ok = bridge::loadGameTexts(req, *out, error, [](const std::wstring&) {});
-		QMetaObject::invokeMethod(this, [this, ok, out, error] {
+		QMetaObject::invokeMethod(this, [this, ok, out, error, dir] {
 			setLoading(false);
 			if (!ok)
 			{
@@ -441,31 +694,18 @@ bool GameTextsPage::load()
 			}
 			std::vector<TextRow> rows;
 			rows.reserve(out->size());
-			QMap<int, int> langs;
 			for (const bridge::GameText& g : *out)
 			{
 				TextRow r;
 				r.lang = g.lang; r.page = g.page; r.id = g.id;
 				r.text = QString::fromUtf8(g.text.data(), static_cast<int>(g.text.size()));
 				r.comment = QString::fromUtf8(g.comment.data(), static_cast<int>(g.comment.size()));
-				langs[g.lang]++;
 				rows.push_back(std::move(r));
 			}
-			_model->multiLang = langs.size() > 1;
-			_table->setColumnHidden(GameTextModel::LangCol, !_model->multiLang);
-			_showLang->blockSignals(true);
-			_showLang->clear();
-			_showLang->addItem(tr("All languages"), -1);
-			for (auto it = langs.cbegin(); it != langs.cend(); ++it) _showLang->addItem(langLabel(it.key()), it.key());
-			_showLang->setVisible(_model->multiLang);
-			_showLang->blockSignals(false);
-			_model->setRows(std::move(rows));
-			_table->setColumnHidden(GameTextModel::LiteralCol, _model->linked == 0);
-			fillPages();
-			applyFilter();
-			const int n = textCount();
-			_status->setText(tr("%n text(s) loaded.", "", n) + (_model->linked ? tr(" %n of them link to other texts.", "", _model->linked) : QString()));
-			emit statusMessage(tr("Loaded %n game text(s)", "", n));
+			_model->gameRows = std::move(rows);
+			_gameLoadedDir = dir;
+			rebuild();
+			emit statusMessage(tr("Loaded %n game text(s)", "", static_cast<int>(_model->gameRows.size())));
 			emit loaded(true);
 		}, Qt::QueuedConnection);
 	});
@@ -474,16 +714,19 @@ bool GameTextsPage::load()
 	return true;
 }
 
-void GameTextsPage::fillPages()
+// puts rows into the table: languages, pages, filter and the status line
+void GameTextsPage::showRows(std::vector<TextRow>&& rows, const QString& status)
 {
-	QMap<int, int> pages;
-	for (const TextRow& r : _model->rows) pages[r.page]++;
-	_pages->blockSignals(true);
-	_pages->clear();
-	_pages->addItem(tr("All pages"), -1);
-	for (auto it = pages.cbegin(); it != pages.cend(); ++it) _pages->addItem(tr("Page %1 (%2)").arg(it.key()).arg(it.value()), it.key());
-	_pages->blockSignals(false);
+	_model->setRows(std::move(rows));
+	_table->setColumnHidden(GameTextModel::LiteralCol, _model->linked == 0);
+	refreshCombos();
+	applyFilter();
+	const int n = textCount();
+	if (status.isEmpty()) _status->setText(tr("%n text(s) loaded.", "", n) + (_model->linked ? tr(" %n of them link to other texts.", "", _model->linked) : QString()));
+	else _status->setText(status);
+	_baseStatus = _status->text();
 }
+
 
 void GameTextsPage::setSearch(const QString& s) { _search->setText(s); applyFilter(); }
 
@@ -502,7 +745,8 @@ void GameTextsPage::applyFilter()
 	_proxy->invalidate();
 	if (_model->rows.empty()) return;
 	const int shown = _proxy->rowCount();
-	_status->setText(tr("%1 of %n text(s) shown.", "", textCount()).arg(shown));
+	if (shown != _proxy->sourceModel()->rowCount()) _status->setText(_baseStatus + (_baseStatus.isEmpty() ? QString() : QStringLiteral("<br>")) + tr("%1 of %n text(s) shown.", "", textCount()).arg(shown));
+	else if (!_baseStatus.isEmpty()) _status->setText(_baseStatus);
 	showCurrent();
 }
 

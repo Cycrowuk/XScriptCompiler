@@ -89,6 +89,7 @@ namespace bridge
 	int runDecompile(const DecompileRequest& req, const LineSink& sink, const DecompileProgress& progress);   // number of failures, -1 = could not start
 
 	// Reads a compiled script (.xml, or a gzip-packed .pck) as text; false when it cannot be read
+	bool compressPck(const std::wstring& file);   // packs a plain file ending in .pck (gzip); a file that is already packed is left alone
 	bool readCompiledScript(const std::wstring& file, std::wstring& text);
 
 	// The library's --viewdata summary of a .dat file (sections and counts)

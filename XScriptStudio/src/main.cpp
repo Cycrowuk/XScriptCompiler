@@ -14,6 +14,9 @@
 #include <QIcon>
 #include <QCommandLineParser>
 #include "Packager.h"
+#include "TextFileEditor.h"
+#include <QDialogButtonBox>
+#include <QPushButton>
 #include <QPixmap>
 #include <QStyleFactory>
 #include <QFileInfo>
@@ -78,6 +81,10 @@ int main(int argc, char* argv[])
 	QCommandLineOption optImportProj("importproject", "Create a project from a packager script and quit (with --project-dir and --import-data)", "script");
 	QCommandLineOption optProjDir("project-dir", "Folder for --importproject", "dir");
 	QCommandLineOption optImpData("import-data", "Game data file for --importproject", "file");
+	QCommandLineOption optImpTextId("text-id", "With --importproject: write the texts of the scripts to a text file with this id (0 = none); lists the text ids of the script first", "id");
+	QCommandLineOption optImpLang("language-id", "With --importproject: the default language number of the project (default 44)", "n");
+	QCommandLineOption optImpTextFmt("text-format", "With --importproject and --text-id: xml or pck", "fmt");
+	cli.addOption(optImpTextId); cli.addOption(optImpLang); cli.addOption(optImpTextFmt);
 	cli.addOption(optImportProj); cli.addOption(optProjDir); cli.addOption(optImpData);
 	QCommandLineOption optImportSpk("importspk", "With a project: import an existing SPK packager script into it, save the project and quit", "script.sps");
 	cli.addOption(optImportSpk);
@@ -95,6 +102,10 @@ int main(int argc, char* argv[])
 	cli.addOption(optNewScript);
 	QCommandLineOption optViewScript("viewscript", "Show a compiled script (.xml / .pck) in the script viewer (with --grab: screenshot it and quit)", "file");
 	cli.addOption(optViewScript);
+	QCommandLineOption optProjTexts("projecttexts", "With a project: show the texts of its text files in the Game Texts page (with --grab: screenshot it and quit; --search filters)");
+	cli.addOption(optProjTexts);
+	QCommandLineOption optEditTexts("edittexts", "Show the text file editor for this text file (.xml / .pck) (with --grab: screenshot it, then save it unchanged and quit)", "file");
+	cli.addOption(optEditTexts);
 	QCommandLineOption optEditScript("editscript", "Show the Edit details dialog for this script (with --grab: screenshot it, change the description and version, add an argument and save)", "file");
 	cli.addOption(optEditScript);
 	QCommandLineOption optDecompile("decompile", "Decompile compiled scripts (separate several with ;) using the project's data file or --data, then quit; the exit code is the number of failures", "files");
@@ -104,6 +115,8 @@ int main(int argc, char* argv[])
 	QCommandLineOption optTxAddon("addon", "Addon folder name for --gametexts (e.g. addon2)", "name");
 	QCommandLineOption optTxLang("language", "Language number for --gametexts (default 44; 0 = all)", "number");
 	cli.addOption(optGameTexts);
+	QCommandLineOption optTxProject("texts-project", "With --gametexts and a project: use the project (its game folder and text files) as the source");
+	cli.addOption(optTxProject);
 	cli.addOption(optTxAddon);
 	cli.addOption(optTxLang);
 	cli.addOption(optDecompile);
@@ -115,7 +128,22 @@ int main(int argc, char* argv[])
 	if (cli.isSet(optImportProj))
 	{
 		QStringList log; QString err;
-		const QString proj = packager::importProject(cli.value(optImportProj), cli.value(optProjDir), cli.value(optImpData), false, &log, &err);
+		packager::ImportOptions io;
+		const packager::ImportOptions* iop = nullptr;
+		if (cli.isSet(optImpTextId) || cli.isSet(optImpLang))
+		{
+			for (const auto& t : packager::scanTextIds(cli.value(optImportProj)))
+			{
+				QStringList l; for (int x : t.languages) l << QString::number(x);
+				fprintf(stdout, "Text id %d: languages %s\n", t.id, qPrintable(l.join(",")));
+			}
+			io.language = cli.isSet(optImpLang) ? cli.value(optImpLang).toInt() : 44;
+			io.textId = cli.value(optImpTextId).toInt();
+			io.textOn = io.textId > 0;
+			io.textFormat = cli.value(optImpTextFmt);
+			iop = &io;
+		}
+		const QString proj = packager::importProject(cli.value(optImportProj), cli.value(optProjDir), cli.value(optImpData), false, &log, &err, nullptr, nullptr, iop);
 		for (const QString& l : log) fprintf(stdout, "%s\n", qPrintable(l));
 		if (proj.isEmpty()) { fprintf(stderr, "Error: %s\n", qPrintable(err)); return 1; }
 		fprintf(stdout, "Project: %s\n", qPrintable(proj));
@@ -141,7 +169,7 @@ int main(int argc, char* argv[])
 
 	MainWindow w;
 	w.show();
-	const bool anyOption = cli.isSet(optBuild) || cli.isSet(optCompile) || cli.isSet(optVsCode) || cli.isSet(optView) || cli.isSet(optXml) || cli.isSet(optDocs) || cli.isSet(optPatchView) || cli.isSet(optNewProj) || cli.isSet(optNewScript) || cli.isSet(optDecompile) || cli.isSet(optEditScript) || cli.isSet(optGameTexts) || cli.isSet(optViewScript);
+	const bool anyOption = cli.isSet(optBuild) || cli.isSet(optCompile) || cli.isSet(optVsCode) || cli.isSet(optView) || cli.isSet(optXml) || cli.isSet(optDocs) || cli.isSet(optPatchView) || cli.isSet(optNewProj) || cli.isSet(optNewScript) || cli.isSet(optDecompile) || cli.isSet(optEditScript) || cli.isSet(optGameTexts) || cli.isSet(optViewScript) || cli.isSet(optProjTexts) || cli.isSet(optEditTexts);
 	if (!cli.positionalArguments().isEmpty())
 	{
 		const QString arg = cli.positionalArguments().first();
@@ -161,6 +189,33 @@ int main(int argc, char* argv[])
 		return app.exec();
 	}
 
+	if (cli.isSet(optEditTexts))
+	{
+		if (cli.isSet(optGrab))
+			QTimer::singleShot(500, &app, [&] {
+				for (QWidget* tw : QApplication::topLevelWidgets())
+					if (tw->isVisible() && tw != &w && qobject_cast<QDialog*>(tw))
+					{
+						tw->grab().save(cli.value(optGrab));
+						if (auto* bb = tw->findChild<QDialogButtonBox*>()) if (auto* sv = bb->button(QDialogButtonBox::Save)) sv->click();
+					}
+			});
+		const bool saved = texteditor::edit(&w, cli.value(optEditTexts));
+		std::printf("saved: %d\n", saved ? 1 : 0);
+		return 0;
+	}
+	if (cli.isSet(optProjTexts))
+	{
+		w.viewTextFiles(w.projectTextFiles());
+		std::printf("%d text(s) shown\n", w.textsPage()->textCount());
+		if (cli.isSet(optSearch)) w.textsPage()->setSearch(cli.value(optSearch));
+		if (cli.isSet(optGrab))
+		{
+			w.textsPage()->selectFirst();
+			QTimer::singleShot(400, &app, [&] { w.toolWindow(MainWindow::BuildTool)->grab().save(cli.value(optGrab)); app.exit(0); });
+			return app.exec();
+		}
+	}
 	if (cli.isSet(optViewScript))
 	{
 		QString err;
@@ -185,7 +240,8 @@ int main(int argc, char* argv[])
 	if (cli.isSet(optGameTexts))
 	{
 		GameTextsPage* tp = w.textsPage();
-		tp->setGameDir(cli.value(optGameTexts), cli.value(optTxAddon), cli.isSet(optTxLang) ? cli.value(optTxLang).toInt() : 44);
+		if (cli.isSet(optTxProject)) tp->useProject(true);
+		else tp->setGameDir(cli.value(optGameTexts), cli.value(optTxAddon), cli.isSet(optTxLang) ? cli.value(optTxLang).toInt() : 44);
 		int rc = 1;
 		QObject::connect(tp, &GameTextsPage::loaded, &app, [&](bool ok) {
 			rc = ok ? 0 : 1;

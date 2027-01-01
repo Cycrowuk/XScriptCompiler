@@ -62,6 +62,7 @@ public:
 	QString compileFormat = "xml";       // default format of compiled scripts: "xml" or "pck" (packed)
 	bool autoVersion = false;            // raise #VERSION of a script when it was changed since it was last compiled (a script can override: scriptAutoVersion)
 	QMap<QString, QString> scriptAutoVersion; // per-script override (relative path -> "on" / "off"); missing = follow autoVersion
+	QMap<QString, QString> textFormats;   // per text file of the project (relative path -> "xml" / "pck"); missing = the format of the file itself
 	QMap<QString, QString> scriptFormats; // per-script override (relative path -> "xml" / "pck"); missing = the default
 	QString compileDir = "compiled";   // where compiled .xml scripts go (relative to the project folder or absolute)
 	bool vscodeDiagnostics = true;   // after compiling, write the errors/warnings to .vscode/xscript-diagnostics.json for the VS Code extension
@@ -73,6 +74,7 @@ public:
 	QString pkgGame = "X3FL 1.3"; // SPK "Game:" line: game id and version
 	QString pkgForumLink, pkgEmail, pkgWebAddress;
 	QString pkgPluginType = "Mod", pkgScriptType = "Normal";
+	int primaryLanguage = 44;            // the mod's main language (the number of the text files: 44 = English)
 	QList<PackageFile> pkgFiles;  // extra files copied into the package (images, docs, ...)
 	QStringList pkgSpkLines;      // extra raw lines added to the SPK packager script (one per line, written before the saving section)
 	QString pkgType = "spk";      // what the Package button makes: "spk" (packager script, built with spktool when turned on) or "zip"
@@ -109,6 +111,10 @@ public:
 	void setScriptAutoVersion(const QString& absPath, const QString& setting);
 	QString cacheStatePath() const;                                // <project>.xscache: what each script was compiled from (to skip unchanged scripts)
 	QString versionStatePath() const;                              // <project>.xsver: the CRC of each script at its last compile
+	QStringList textFiles() const;                      // the game text files added to the project: t/ and Extra/t (.xml, .pck), absolute
+	QString textOutputFormat(const QString& absPath) const;   // "xml" / "pck": what the package gets (the chosen format, else the file's own)
+	bool hasTextFormatOverride(const QString& absPath) const;
+	void setTextFormat(const QString& absPath, const QString& format);   // "" = as the file
 	void setScriptFormat(const QString& absPath, const QString& format);   // "" = back to the default
 	QString compiledFile(const QString& absPath) const;       // <compile folder>/<script name>.xml|.pck
 	QString textFilePath() const;                     // textFile, absolute ("" when none)                   // compileDir, absolute

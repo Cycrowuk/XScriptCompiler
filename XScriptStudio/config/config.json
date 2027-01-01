@@ -1,5 +1,17 @@
 {
-  "_comment": "XScript Studio settings that can be edited outside the program. 'packager' holds the lists of the SPK package information; the drop-down boxes also accept other typed values. Use 'Reload lists' in the program to apply. 'profiles' are the starting points offered in the New project dialog: xml and data are relative to the program folder (the xml/ and data/ folders of the installation); depends holds SPK Depend: lines. packager.fileTypes: the SPK file types (name = keyword of the SPK script line); dest = folder of that type in the package/zip, empty = the destination is given for each extra file. Sound files that are not .wav go to soundtrack.",
+  "_comment": "XScript Studio settings that can be edited outside the program. 'languages': the game languages (id = the number in text file names like 0001-L044.xml, name, flag = a picture or a code whose locale/<code>.png is used; an id that is not listed is shown as the number). 'packager' holds the lists of the SPK package information; the drop-down boxes also accept other typed values. Use 'Reload lists' in the program to apply. 'profiles' are the starting points offered in the New project dialog: xml and data are relative to the program folder (the xml/ and data/ folders of the installation); depends holds SPK Depend: lines. packager.fileTypes: the SPK file types (name = keyword of the SPK script line); dest = folder of that type in the package/zip, empty = the destination is given for each extra file. Sound files that are not .wav go to soundtrack.",
+  "languages": [
+    { "id": 44, "name": "English", "flag": "en" },
+    { "id": 49, "name": "German", "flag": "de" },
+    { "id": 33, "name": "French", "flag": "fr" },
+    { "id": 34, "name": "Spanish", "flag": "es" },
+    { "id": 39, "name": "Italian" },
+    { "id": 7, "name": "Russian", "flag": "ru" },
+    { "id": 48, "name": "Polish" },
+    { "id": 42, "name": "Czech" },
+    { "id": 81, "name": "Japanese" },
+    { "id": 86, "name": "Chinese" }
+  ],
   "packager": {
     "games": [
       {

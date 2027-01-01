@@ -74,6 +74,9 @@ public:
 	DecompilePage* decompilePage() { return _decompPage; }
 	GameTextsPage* textsPage() { return _textsPage; }
 	void showTextsTool();
+	void viewTextFiles(const QStringList& files);   // the Game Texts page with the texts of these text files only
+	QStringList projectTextFiles() const;          // the project's game text files (t/*.xml, *.pck)
+	void textFilesMenu(QTreeWidgetItem* it, const QPoint& pos);
 	void showDecompileTool();
 	void showScriptViewTool(const QString& file = QString());
 	void showPatchTool();
@@ -215,7 +218,7 @@ private:
 	QPushButton *_btnPatchApply = nullptr, *_btnPatchEdit = nullptr;
 	bool prepareBuildXml(QString* xml, QString* error, QStringList* log);   // BuildPage hook: applies the XML patch when it is due
 	bool _autoBuilding = false;
-	QComboBox *_pkgGame = nullptr, *_pkgGameVer = nullptr, *_pkgPluginType = nullptr, *_pkgScriptType = nullptr;
+	QComboBox *_pkgGame = nullptr, *_pkgGameVer = nullptr, *_pkgPluginType = nullptr, *_pkgScriptType = nullptr, *_primaryLang = nullptr;
 	void fillPackagerLists();                // fills the game / plugin type / script type boxes from packager.json
 	void setGameBoxes(const QString& game);  // "X3FL 1.3" -> game and version boxes
 	QString gameFromBoxes() const;
