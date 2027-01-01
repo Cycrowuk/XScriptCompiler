@@ -41,7 +41,7 @@ struct ScriptEntry
 class Project
 {
 public:
-	enum DataMode { UseDataFile, BuildFromXml };
+	enum DataMode { UseDataFile, BuildFromXml, UseBuiltIn };   // UseBuiltIn: one of the data files that come with Studio (a game profile of config.json)
 
 	QString file;                 // absolute path of the .xsproj ("" = not saved yet)
 	QString name, author, version = "1.0", description, website;
@@ -53,7 +53,8 @@ public:
 	QStringList ignoreWarnings;   // warnings that are not reported (--ignoreWarning:<name>), by name
 	QStringList includeFiles;     // global includes: added to every compiled script (--include)
 	DataMode dataMode = BuildFromXml;
-	QString dataFile;             // used when dataMode == UseDataFile
+	QString dataFile;             // used when dataMode == UseDataFile / UseBuiltIn
+	QString dataProfile;          // UseBuiltIn: the id of the game profile whose data file it is
 	QString patchFile;                   // optional XML patch applied to the game XML (see xmlpatch in XmlModel.h); "" = no patch
 	QString patchedXml;                  // the file the patch result is written to ("" = <output folder>/<game XML name>_patched.xml)
 	QString patchStamp;                  // stamp of the base XML + patch the patched file was made from

@@ -177,7 +177,10 @@ private:
 	QLineEdit *_name, *_author, *_version, *_website, *_dataFile;
 	QPlainTextEdit* _desc;
 	QLabel *_projFile, *_dataStatus, *_buildSummary, *_count;
-	QRadioButton *_modeFile, *_modeBuild;
+	QRadioButton *_modeFile, *_modeBuild, *_modeBuiltin;
+	QComboBox* _builtinData = nullptr;
+	QList<packager::Profile> _dataProfiles;   // the built-in data files (game profiles with a data file)
+	void fillBuiltinData();
 	struct Diag { bool error = false; int code = 0, line = 0, column = 0; QString file, message, text; };   // one compiler message (text = with location and source lines)
 	struct FileResult { bool ok = false; int errors = 0, warnings = 0; QDateTime when; QList<Diag> messages; bool skipped = false; };   // last compile of one script
 	void writeVsCodeDiagnostics(const QStringList& compiled);

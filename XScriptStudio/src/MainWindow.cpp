@@ -608,6 +608,12 @@ void MainWindow::buildUi()
 	dl->addWidget(_modeFile);
 	dl->addLayout(fb);
 	dl->addSpacing(8);
+	_modeBuiltin = new QRadioButton(tr("Use a built-in data file"));
+	_builtinData = new QComboBox;
+	_builtinData->setToolTip(tr("The data files that come with Studio (the game profiles of config.json)."));
+	dl->addWidget(_modeBuiltin);
+	dl->addWidget(_builtinData);
+	dl->addSpacing(8);
 	dl->addWidget(_dataStatus);
 	auto* vb = new QHBoxLayout; vb->addWidget(_btnViewData); vb->addStretch(1);
 	dl->addLayout(vb);
@@ -1055,6 +1061,9 @@ void MainWindow::buildUi()
 	for (QLineEdit* e : { _name, _author, _version, _website, _dataFile }) connect(e, &QLineEdit::textEdited, this, &MainWindow::onSettingsEdited);
 	connect(_desc, &QPlainTextEdit::textChanged, this, &MainWindow::onSettingsEdited);
 	connect(_modeBuild, &QRadioButton::toggled, this, &MainWindow::onSettingsEdited);
+	connect(_modeBuiltin, &QRadioButton::toggled, this, &MainWindow::onSettingsEdited);
+	connect(_builtinData, QOverload<int>::of(&QComboBox::currentIndexChanged), this, [this] { if (!_loading) onSettingsEdited(); });
+	fillBuiltinData();
 	connect(_btnOpenBuild, &QPushButton::clicked, this, [this] { showTool(BuildTool); });
 	connect(_btnBuildNow, &QPushButton::clicked, this, [this] { showTool(BuildTool); _build->startBuild(); });
 	connect(_btnViewData, &QPushButton::clicked, this, [this] {
@@ -1492,6 +1501,7 @@ void MainWindow::fillPackagerLists()
 	}
 	_loading = was;
 	if (!game.isEmpty()) setGameBoxes(game);
+	fillBuiltinData();
 	_pkgListInfo->setText(!c.error.isEmpty() ? tr("List file error: %1").arg(c.error) : (c.source.isEmpty() ? tr("lists: built-in defaults") : tr("lists: %1").arg(QDir::toNativeSeparators(c.source))));
 	_pkgListInfo->setToolTip(_pkgListInfo->text());
 }
@@ -2811,7 +2821,7 @@ void MainWindow::newProject()
 			const packager::Profile& pr = profiles[pi];
 			if (!pr.xml.isEmpty()) p.build.gameXml = packager::storedPath(pr.xml);
 			p.build.gameDir = pr.gameDir.isEmpty() ? QString() : packager::storedPath(pr.gameDir);
-			if (!pr.data.isEmpty()) { p.dataMode = Project::UseDataFile; p.dataFile = packager::storedPath(pr.data); }
+			if (!pr.data.isEmpty()) { p.dataMode = Project::UseBuiltIn; p.dataProfile = pr.id; p.dataFile = packager::storedPath(pr.data); }
 			if (!pr.game.isEmpty()) p.pkgGame = pr.game;
 			if (!pr.pluginType.isEmpty()) p.pkgPluginType = pr.pluginType;
 			if (!pr.scriptType.isEmpty()) p.pkgScriptType = pr.scriptType;
@@ -3255,6 +3265,13 @@ void MainWindow::applyProject()
 	_patchFile->setText(_project.patchFile); _patchedXml->setText(_project.patchedXml); _patchStatus->clear();
 	_modeBuild->setChecked(_project.dataMode == Project::BuildFromXml);
 	_modeFile->setChecked(_project.dataMode == Project::UseDataFile);
+	_modeBuiltin->setChecked(_project.dataMode == Project::UseBuiltIn);
+	{
+		int sel = -1;
+		for (int i = 0; i < _dataProfiles.size(); ++i)
+			if ((!_project.dataProfile.isEmpty() && _dataProfiles[i].id == _project.dataProfile) || (_project.dataProfile.isEmpty() && packager::storedPath(_dataProfiles[i].data) == _project.dataFile)) { sel = i; break; }
+		_builtinData->setCurrentIndex(sel);
+	}
 	_dataFile->setText(_project.dataFile);
 	_compDir->setText(_project.compileDir);
 	_compFormat->setCurrentIndex(_project.compileFormat == "pck" ? 1 : 0);
@@ -3360,8 +3377,13 @@ void MainWindow::onSettingsEdited()
 	_project.description = _desc->toPlainText();
 	_project.autoBuildData = _autoBuild->isChecked();
 	_project.patchFile = _patchFile->text().trimmed(); _project.patchedXml = _patchedXml->text().trimmed();
-	_project.dataMode = _modeBuild->isChecked() ? Project::BuildFromXml : Project::UseDataFile;
-	_project.dataFile = _dataFile->text().trimmed();
+	_project.dataMode = _modeBuild->isChecked() ? Project::BuildFromXml : _modeBuiltin->isChecked() ? Project::UseBuiltIn : Project::UseDataFile;
+	if (_project.dataMode == Project::UseBuiltIn)
+	{
+		const int bi = _builtinData->currentIndex();
+		if (bi >= 0 && bi < _dataProfiles.size()) { _project.dataProfile = _dataProfiles[bi].id; _project.dataFile = packager::storedPath(_dataProfiles[bi].data); }
+	}
+	else _project.dataFile = _dataFile->text().trimmed();
 	_project.compileFormat = _compFormat->currentData().toString();
 	_project.autoVersion = _autoVersion->isChecked();
 	_project.compileDir = _compDir->text().trimmed().isEmpty() ? QStringLiteral("compiled") : _compDir->text().trimmed();
@@ -3393,12 +3415,32 @@ void MainWindow::onSettingsEdited()
 	updateDataStatus();
 }
 
+// the built-in data files: the game profiles of config.json that have a data file
+void MainWindow::fillBuiltinData()
+{
+	const int cur = _builtinData->currentIndex();
+	_dataProfiles.clear();
+	_builtinData->blockSignals(true);
+	_builtinData->clear();
+	for (const packager::Profile& pr : packager::loadProfiles())
+	{
+		if (pr.data.isEmpty()) continue;
+		const bool there = QFileInfo::exists(expandAppDir(packager::storedPath(pr.data)));
+		_dataProfiles << pr;
+		_builtinData->addItem(there ? pr.name : tr("%1 (file not found)").arg(pr.name));
+	}
+	_builtinData->setCurrentIndex(cur < _dataProfiles.size() ? cur : -1);
+	_builtinData->blockSignals(false);
+}
+
 void MainWindow::updateDataStatus()
 {
 	if (!_hasProject) return;
-	const bool build = _modeBuild->isChecked();
-	_dataFile->setEnabled(!build);
-	_btnBrowseData->setEnabled(!build);
+	const bool build = _modeBuild->isChecked(), builtin = _modeBuiltin->isChecked();
+	_dataFile->setEnabled(!build && !builtin);
+	_btnBrowseData->setEnabled(!build && !builtin);
+	_builtinData->setEnabled(builtin);
+	if (builtin) _dataFile->setText(_project.dataFile);
 	_btnOpenBuild->setEnabled(build);
 	_btnBuildNow->setEnabled(build);
 	_autoBuild->setEnabled(build);

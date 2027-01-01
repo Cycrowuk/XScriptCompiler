@@ -183,7 +183,7 @@ QString Project::textFilePath() const { return textFile.trimmed().isEmpty() ? QS
 
 QString Project::dataFilePath() const
 {
-	return dataMode == UseDataFile ? abs(dataFile) : abs(build.output);
+	return dataMode != BuildFromXml ? abs(dataFile) : abs(build.output);
 }
 
 QString Project::readDescription(const QString& xsFile)
@@ -466,7 +466,11 @@ bool Project::load(const QString& path, QString* error)
 	includeDirs = list(o.value("includeDirs"));
 	errorWarnings = list(o.value("errorWarnings"));
 	ignoreWarnings = list(o.value("ignoreWarnings"));
-	dataMode = o.value("dataMode").toString() == "file" ? UseDataFile : BuildFromXml;
+	{
+		const QString dm = o.value("dataMode").toString();
+		dataMode = dm == "file" ? UseDataFile : dm == "builtin" ? UseBuiltIn : BuildFromXml;
+		dataProfile = o.value("dataProfile").toString();
+	}
 	dataFile = o.value("dataFile").toString();
 	compileDir = o.value("compileDir").toString("compiled");
 	patchFile = o.value("patchFile").toString(); patchedXml = o.value("patchedXml").toString(); patchStamp = o.value("patchStamp").toString();
@@ -572,7 +576,8 @@ bool Project::save(QString* error)
 	o["includeDirs"] = arr(includeDirs);
 	if (!errorWarnings.isEmpty()) o["errorWarnings"] = arr(errorWarnings);
 	if (!ignoreWarnings.isEmpty()) o["ignoreWarnings"] = arr(ignoreWarnings);
-	o["dataMode"] = dataMode == UseDataFile ? "file" : "build";
+	o["dataMode"] = dataMode == UseDataFile ? "file" : dataMode == UseBuiltIn ? "builtin" : "build";
+	if (dataMode == UseBuiltIn) o["dataProfile"] = dataProfile;
 	o["dataFile"] = dataFile;
 	o["compileDir"] = compileDir;
 	o["compileFormat"] = compileFormat;
