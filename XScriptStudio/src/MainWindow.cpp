@@ -4877,6 +4877,6 @@ void MainWindow::about()
 		tr("<h3>XScript Studio %1</h3>"
 		   "<p>Projects for XScript mods, with tools to build and view data files, edit the game XML and browse the documentation.</p>"
 		   "<p>XScriptLib %2<br>Qt %3</p>"
-		   "<p><a href=\"%4\">%4</a></p>")
+		   "<p>Copyright &copy; Cycrow, MIT licence<br><a href=\"%4\">%4</a></p>")
 		.arg(QStringLiteral(XSTUDIO_VERSION), QString::fromStdString(bridge::libraryVersion()), QString::fromLatin1(qVersion()), QStringLiteral(XSTUDIO_WEBSITE)));
 }

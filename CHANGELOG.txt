@@ -1,4 +1,7 @@
 V0.2
+Fixed build-installer.bat (version lookup no longer uses PowerShell)
+Publisher and author set to Cycrow; MIT licence (XScriptStudio/LICENSE) added to the installers, packages and About box
+Installers: NSIS script for Windows (packaging/windows) and CPack .deb/.tar.gz/.rpm, AppImage script and desktop integration for Linux (packaging/linux); see packaging/README.md
 XScript Studio has a version number (1.0, in src/Version.h), shown in Help > About with a link to https://xscript.xpluginmanager.co.uk
 Flags for Italian, Polish, Czech, Japanese and Chinese (locale/*.png, set in config.json)
 Text files: right-click a file of another language > Translate from <primary language> (disabled when the primary file is missing); right-click a primary language file > Translate into > language (the file is created, or replaced after asking)

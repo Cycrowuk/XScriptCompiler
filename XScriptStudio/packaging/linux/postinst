@@ -1,0 +1,4 @@
+#!/bin/sh
+set -e
+/opt/xscript-studio/integration/integration.sh install /opt/xscript-studio || true
+exit 0

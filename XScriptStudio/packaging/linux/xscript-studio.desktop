@@ -1,0 +1,12 @@
+[Desktop Entry]
+Type=Application
+Name=XScript Studio
+GenericName=XScript mod IDE
+Comment=Projects, compiler, packager and editors for X3 XScript mods
+Exec=xscript-studio %f
+Icon=xscript-studio
+Terminal=false
+Categories=Development;IDE;Qt;
+MimeType=application/x-xscript-project;
+StartupWMClass=XScriptStudio
+Keywords=X3;XScript;mod;script;compiler;
