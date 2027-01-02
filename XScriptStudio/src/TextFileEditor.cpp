@@ -124,6 +124,44 @@ namespace texteditor
 		}
 	}
 
+	bool readTexts(const QString& file, int* language, QList<TextChange>& out, QString* error)
+	{
+		Doc doc; QString err;
+		if (!readDoc(file, doc, &err)) { if (error) *error = err; return false; }
+		if (language) *language = doc.language;
+		for (const Row& r : doc.rows) out.append({ r.page, r.id, r.text });
+		return true;
+	}
+
+	bool writeTexts(const QString& file, int language, const QList<TextChange>& texts, const QString& attributesFrom, QString* error)
+	{
+		Doc src; QString err;
+		if (!attributesFrom.isEmpty() && !readDoc(attributesFrom, src, &err)) { if (error) *error = err; return false; }
+		Doc d;
+		d.language = language;
+		d.pageAttributes = src.pageAttributes;
+		d.pageOrder = src.pageOrder;
+		for (const TextChange& c : texts) { Row r; r.page = c.page; r.id = c.id; r.text = c.text; d.rows << r; }
+		QDir().mkpath(QFileInfo(file).absolutePath());
+		if (!writeDoc(file, d, &err)) { if (error) *error = err; return false; }
+		return true;
+	}
+
+	bool setTexts(const QString& file, const QList<TextChange>& changes, QString* error)
+	{
+		Doc doc;
+		QString err;
+		if (!readDoc(file, doc, &err)) { if (error) *error = err; return false; }
+		for (const TextChange& c : changes)
+		{
+			bool found = false;
+			for (Row& r : doc.rows) if (r.page == c.page && r.id == c.id) { r.text = c.text; found = true; break; }
+			if (!found) { Row r; r.page = c.page; r.id = c.id; r.text = c.text; doc.rows << r; }
+		}
+		if (!writeDoc(file, doc, &err)) { if (error) *error = err; return false; }
+		return true;
+	}
+
 	bool edit(QWidget* parent, const QString& file)
 	{
 		Doc doc;

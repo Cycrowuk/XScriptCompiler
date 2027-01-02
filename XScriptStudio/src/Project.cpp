@@ -136,6 +136,66 @@ bool Project::dataStale(QString* why) const
 
 QString Project::compileDirPath() const { return abs(compileDir.isEmpty() ? QString("compiled") : compileDir); }
 
+QStringList Project::missionRoots() const
+{
+	QStringList r;
+	if (missionDirs.isEmpty()) return { QDir::cleanPath(folder() + "/director"), QDir::cleanPath(folder() + "/Extra/director") };
+	for (const QString& d : missionDirs) r << QDir::cleanPath(abs(d));
+	return r;
+}
+
+QString Project::missionRootOf(const QString& absFile) const
+{
+	const QString f = QDir::cleanPath(absFile);
+	QString best;
+	for (const QString& r : missionRoots())
+		if (f.startsWith(r + "/", Qt::CaseInsensitive) && r.size() > best.size()) best = r;
+	return best;
+}
+
+QStringList Project::missionFiles() const
+{
+	QStringList r;
+	for (const QString& d : missionRoots())
+	{
+		QDirIterator it(d, { "*.xml", "*.pck" }, QDir::Files, QDirIterator::Subdirectories);
+		QStringList found;
+		while (it.hasNext()) found << it.next();
+		found.sort(Qt::CaseInsensitive);
+		for (const QString& f : found)
+		{
+			const QString c = QDir::cleanPath(f);
+			bool dup = false;
+			for (const QString& x : r) if (x.compare(c, Qt::CaseInsensitive) == 0) dup = true;
+			if (!dup) r << c;
+		}
+	}
+	return r;
+}
+
+bool Project::hasMissionFormatOverride(const QString& absPath) const
+{
+	const QString k = key(absPath);
+	for (auto it = missionFormats.begin(); it != missionFormats.end(); ++it) if (key(abs(it.key())) == k) return true;
+	return false;
+}
+
+QString Project::missionOutputFormat(const QString& absPath) const
+{
+	const QString k = key(absPath);
+	for (auto it = missionFormats.begin(); it != missionFormats.end(); ++it)
+		if (key(abs(it.key())) == k) return it.value() == "pck" ? "pck" : "xml";
+	return QFileInfo(absPath).suffix().compare("pck", Qt::CaseInsensitive) == 0 ? "pck" : "xml";
+}
+
+void Project::setMissionFormat(const QString& absPath, const QString& format)
+{
+	const QString k = key(absPath);
+	for (auto it = missionFormats.begin(); it != missionFormats.end();)
+		if (key(abs(it.key())) == k) it = missionFormats.erase(it); else ++it;
+	if (format == "xml" || format == "pck") missionFormats.insert(rel(absPath), format);
+}
+
 QStringList Project::textFiles() const
 {
 	QStringList r;
@@ -461,6 +521,7 @@ bool Project::load(const QString& path, QString* error)
 	website = o.value("website").toString();
 	scriptDirs = list(o.value("scriptDirs"));
 	libraryDirs = list(o.value("libraryDirs"));
+	missionDirs = list(o.value("missionDirs"));
 	libraryFiles = list(o.value("libraryFiles"));
 	includeFiles = list(o.value("globalIncludes"));
 	includeDirs = list(o.value("includeDirs"));
@@ -493,6 +554,11 @@ bool Project::load(const QString& path, QString* error)
 			const QJsonObject tc = th.value("colors").toObject();
 			for (auto it = tc.begin(); it != tc.end(); ++it) themeColors.insert(it.key(), it.value().toString());
 		}
+	}
+	missionFormats.clear();
+	{
+		const QJsonObject mf = o.value("missionFormats").toObject();
+		for (auto it = mf.begin(); it != mf.end(); ++it) if (it.value().toString() == "xml" || it.value().toString() == "pck") missionFormats.insert(it.key(), it.value().toString());
 	}
 	textFormats.clear();
 	{
@@ -571,6 +637,7 @@ bool Project::save(QString* error)
 	o["description"] = description; o["website"] = website;
 	o["scriptDirs"] = arr(scriptDirs);
 	o["libraryDirs"] = arr(libraryDirs);
+	if (!missionDirs.isEmpty()) o["missionDirs"] = arr(missionDirs);
 	o["libraryFiles"] = arr(libraryFiles);
 	o["globalIncludes"] = arr(includeFiles);
 	o["includeDirs"] = arr(includeDirs);
@@ -595,6 +662,11 @@ bool Project::save(QString* error)
 		QJsonObject sf;
 		for (auto it = scriptFormats.begin(); it != scriptFormats.end(); ++it) sf[it.key()] = it.value();
 		o["scriptFormats"] = sf;
+	}
+	{
+		QJsonObject mf;
+		for (auto it = missionFormats.begin(); it != missionFormats.end(); ++it) mf[it.key()] = it.value();
+		if (!mf.isEmpty()) o["missionFormats"] = mf;
 	}
 	{
 		QJsonObject tf;

@@ -23,6 +23,7 @@
 
 namespace packager
 {
+static const FileType* findFileType(const Config& cfg, const QString& key, bool* pck = nullptr);
 namespace
 {
 	QString packageDir(const Project& p) { return p.abs(p.pkgDir.trimmed().isEmpty() ? QStringLiteral("package") : p.pkgDir.trimmed()); }
@@ -168,6 +169,24 @@ namespace
 		QSet<QString> taken;
 		for (const QString& s : scriptFiles) taken.insert(dupKey("scripts/" + s));
 		if (!textName.isEmpty()) taken.insert(dupKey("t/" + textName));
+		// the mission files of the project (director folder): each in its output format, below director/ (subfolders are kept)
+		{
+			for (const QString& f : p.missionFiles())
+			{
+				const bool wantPck = p.missionOutputFormat(f) == "pck";
+				QString sub = QDir::cleanPath(f);
+				const QString mr = p.missionRootOf(f);
+				const QString root = (mr.isEmpty() ? p.missionDir() : mr) + "/";
+				sub = sub.startsWith(root, Qt::CaseInsensitive) ? sub.mid(root.size()) : QFileInfo(f).fileName();
+				const int dot = sub.lastIndexOf('.');
+				const QString rel = "director/" + (dot > sub.lastIndexOf('/') ? sub.left(dot) : sub) + (wantPck ? ".pck" : ".xml");
+				if (taken.contains(dupKey(rel))) continue;
+				taken.insert(dupKey(rel));
+				QString err;
+				if (!copyTextFile(f, st + "/" + rel, wantPck, &err)) { r.error = err; return false; }
+				extra.append({ rel, QStringLiteral("Mission"), 0, false, QString() });
+			}
+		}
 		// the other text files of the project (the t folder): each in its output format (right-click > Output format in the script list)
 		{
 			const QString compiledText = p.textExport ? QDir::cleanPath(p.textFilePath()) : QString();
@@ -193,7 +212,7 @@ namespace
 			if (!si.exists()) { r.warnings << QObject::tr("The extra file %1 does not exist and is not included").arg(QDir::toNativeSeparators(srcPath)); continue; }
 			// the file type's own folder comes first; the destination is then relative to it (or the whole path for types without one)
 			QString cfgDir;
-			for (const FileType& ft : cfg.fileTypes) if (ft.name.compare(pf.spkType.trimmed(), Qt::CaseInsensitive) == 0) cfgDir = cleanRel(ft.dest);
+			if (const FileType* ft = findFileType(cfg, pf.spkType.trimmed())) cfgDir = cleanRel(ft->dest);
 			const bool isSound = pf.spkType.trimmed().compare("Sound", Qt::CaseInsensitive) == 0;
 			// Sound: wav files go to the sound folder, other sound files (music) to soundtrack
 			auto typeDirOf = [&](const QString& file) { return isSound && QFileInfo(file).suffix().compare("wav", Qt::CaseInsensitive) != 0 ? QStringLiteral("soundtrack") : cfgDir; };
@@ -317,6 +336,32 @@ namespace
 	}
 }
 
+static QList<Translator> parseTranslators(const QJsonArray& trs)
+{
+	QList<Translator> out;
+	for (const QJsonValue& v : trs)
+	{
+		const QJsonObject to = v.toObject();
+		Translator t; t.id = to.value("id").toString().trimmed(); t.name = to.value("name").toString(t.id); t.url = to.value("url").toString(); t.description = to.value("description").toString();
+		for (const QJsonValue& sv : to.value("settings").toArray())
+		{
+			const QJsonObject so = sv.toObject();
+			TranslatorSetting s;
+			s.id = so.value("id").toString().trimmed(); s.label = so.value("label").toString(s.id); s.type = so.value("type").toString("text").toLower();
+			s.tooltip = so.value("tooltip").toString(); s.placeholder = so.value("placeholder").toString();
+			const QJsonValue dv = so.value("default");
+			s.def = dv.isBool() ? (dv.toBool() ? "true" : "false") : dv.isDouble() ? QString::number(dv.toDouble()) : dv.toString();
+			for (const QJsonValue& ov : so.value("options").toArray()) s.options << ov.toString();
+			s.required = so.value("required").toBool(); s.editable = so.value("editable").toBool();
+			s.hasRange = so.contains("min") || so.contains("max");
+			s.min = so.value("min").toDouble(0); s.max = so.value("max").toDouble(1000000); s.decimals = so.value("decimals").toInt(0);
+			if (!s.id.isEmpty()) t.settings << s;
+		}
+		if (!t.id.isEmpty()) out << t;
+	}
+	return out;
+}
+
 Config loadConfig()
 {
 	Config c;
@@ -331,10 +376,10 @@ Config loadConfig()
 			{ "Advert", "PluginManager/Graphics" }, { "Mission", "director" } };
 		ft.dest = dirs.value(ft.name);
 	}
-	c.languages = { { 44, "English", "en" }, { 49, "German", "de" }, { 33, "French", "fr" }, { 34, "Spanish", "es" }, { 39, "Italian", "" }, { 7, "Russian", "ru" },
-	                { 48, "Polish", "" }, { 42, "Czech", "" }, { 81, "Japanese", "" }, { 86, "Chinese", "" } };
+	c.languages = { { 44, "English", "en" }, { 49, "German", "de" }, { 33, "French", "fr" }, { 34, "Spanish", "es" }, { 39, "Italian", "it" }, { 7, "Russian", "ru" },
+	                { 48, "Polish", "pl" }, { 42, "Czech", "cs" }, { 81, "Japanese", "ja" }, { 86, "Chinese", "zh" } };
 	c.pluginTypes = { "Mod", "Normal", "Stable", "Experimental", "Cheat" };
-	c.scriptTypes = { "Normal", "Expansion Mod", "Library", "Patch Mod", "Custom Start", "Package Update" };
+	c.scriptTypes = { "Navigation", "Combat", "Mission", "AL Plugin", "Hotkey", "Ship Upgrade", "Ship Command", "Station Command", "Fleet Management", "Trade", "Piracy", "Cheat", "Extension Mod", "Rebalance", "Vanilla Fix", "General Mod", "Totel Conversion", "Wing Command" };
 	const QStringList candidates = { userConfigPath(), QCoreApplication::applicationDirPath() + "/config/config.json" };
 	for (const QString& path : candidates)
 	{
@@ -353,10 +398,14 @@ Config loadConfig()
 				for (const QJsonValue& v : langs)
 				{
 					const QJsonObject lo = v.toObject();
-					Language l; l.id = lo.value("id").toInt(-1); l.name = lo.value("name").toString().trimmed(); l.flag = lo.value("flag").toString().trimmed();
+					Language l; l.id = lo.value("id").toInt(-1); l.name = lo.value("name").toString().trimmed(); l.flag = lo.value("flag").toString().trimmed(); l.code = lo.value("code").toString().trimmed();
 					if (l.id >= 0) c.languages << l;
 				}
 			}
+		}
+		{
+			const QList<Translator> trs = parseTranslators(o.value("translators").toArray());
+			if (!trs.isEmpty()) c.translators = trs;
 		}
 		if (o.value("packager").isObject()) o = o.value("packager").toObject();   // lists live in the "packager" section of config.json
 		auto strings = [](const QJsonValue& v) { QStringList l; for (const QJsonValue& x : v.toArray()) if (!x.toString().trimmed().isEmpty()) l << x.toString().trimmed(); return l; };
@@ -388,6 +437,11 @@ Config loadConfig()
 		c.error.clear();
 		break;
 	}
+	if (c.translators.isEmpty())   // the user's config.json may be older: the services of the program's config.json
+	{
+		QFile f(QCoreApplication::applicationDirPath() + "/config/config.json");
+		if (f.open(QIODevice::ReadOnly)) c.translators = parseTranslators(QJsonDocument::fromJson(f.readAll()).object().value("translators").toArray());
+	}
 	return c;
 }
 
@@ -409,7 +463,16 @@ bool copyTextFile(const QString& src, const QString& dst, bool pck, QString* err
 	{
 		std::wstring text;
 		QFile out(dst);
-		ok = bridge::readCompiledScript(QDir::toNativeSeparators(src).toStdWString(), text) && out.open(QIODevice::WriteOnly) && out.write(QString::fromStdWString(text).toUtf8()) >= 0;
+		QString xml;
+		ok = bridge::readCompiledScript(QDir::toNativeSeparators(src).toStdWString(), text);
+		if (ok)
+		{
+			xml = QString::fromStdWString(text);
+			// written as UTF-8: a declaration that says another encoding (the game's own mission files are ISO-8859-1) would be wrong now
+			static const QRegularExpression encRe("(<\\?xml[^>]*encoding\\s*=\\s*[\"'])[^\"']*([\"'])", QRegularExpression::CaseInsensitiveOption);
+			xml.replace(encRe, QStringLiteral("\\1utf-8\\2"));
+			ok = out.open(QIODevice::WriteOnly) && out.write(xml.toUtf8()) >= 0;
+		}
 	}
 	if (!ok && error) *error = QObject::tr("Could not copy %1").arg(QFileInfo(src).fileName());
 	return ok;
@@ -505,6 +568,30 @@ QString ensureUserConfig()
 	o["pluginTypes"] = QJsonArray::fromStringList(c.pluginTypes);
 	o["scriptTypes"] = QJsonArray::fromStringList(c.scriptTypes);
 	root["packager"] = o;
+	if (!c.translators.isEmpty())
+	{
+		QJsonArray trs;
+		for (const Translator& t : c.translators)
+		{
+			QJsonObject to; to["id"] = t.id; to["name"] = t.name; to["url"] = t.url; to["description"] = t.description;
+			QJsonArray ss;
+			for (const TranslatorSetting& s : t.settings)
+			{
+				QJsonObject so; so["id"] = s.id; so["label"] = s.label; so["type"] = s.type;
+				if (!s.tooltip.isEmpty()) so["tooltip"] = s.tooltip;
+				if (!s.placeholder.isEmpty()) so["placeholder"] = s.placeholder;
+				if (!s.def.isEmpty()) so["default"] = s.def;
+				if (!s.options.isEmpty()) so["options"] = QJsonArray::fromStringList(s.options);
+				if (s.required) so["required"] = true;
+				if (s.editable) so["editable"] = true;
+				if (s.hasRange) { so["min"] = s.min; so["max"] = s.max; }
+				if (s.decimals) so["decimals"] = s.decimals;
+				ss.append(so);
+			}
+			to["settings"] = ss; trs.append(to);
+		}
+		root["translators"] = trs;
+	}
 	QDir().mkpath(QFileInfo(path).absolutePath());
 	QSaveFile f(path);
 	if (!f.open(QIODevice::WriteOnly) || f.write(QJsonDocument(root).toJson(QJsonDocument::Indented)) < 0 || !f.commit()) return QString();
@@ -548,6 +635,16 @@ QString baseName(const Project& p)
 	QString n = safeName(p.name.isEmpty() ? QFileInfo(p.file).completeBaseName() : p.name);
 	if (!p.version.trimmed().isEmpty()) n += "-" + safeName(p.version);
 	return n;
+}
+
+// the file type of a keyword; "ExtraPCK" is the type Extra with the file packed by the SPK tool (*pck = true)
+static const FileType* findFileType(const Config& cfg, const QString& key, bool* pck)
+{
+	if (pck) *pck = false;
+	for (const FileType& t : cfg.fileTypes) if (t.name.compare(key, Qt::CaseInsensitive) == 0) return &t;
+	if (key.endsWith("pck", Qt::CaseInsensitive))
+		for (const FileType& t : cfg.fileTypes) if (t.name.compare(key.left(key.size() - 3), Qt::CaseInsensitive) == 0) { if (pck) *pck = true; return &t; }
+	return nullptr;
 }
 
 QStringList importSpkScript(Project& p, const QString& file, bool replace, QString* error, bool infoOnly)
@@ -608,7 +705,7 @@ QStringList importSpkScript(Project& p, const QString& file, bool replace, QStri
 		if (colon <= 0) continue;
 		const QString key = l.left(colon).trimmed().toLower();
 		const QString val = l.mid(colon + 1).trimmed();
-		if (key == "variable" || key == "filetype" || key == "date" || key == "autosave") continue;   // written by Studio itself
+		if (key == "variable" || key == "filetype" || key == "date" || key == "autosave" || key == "updatefile") continue;   // written by Studio itself
 		else if (key == "exportzip") { if (!p.pkgExportZip) { p.pkgExportZip = true; info << QObject::tr("Also creates a zip (ExportZip)"); } }
 		else if (key == "name") setIf(p.name, val, QObject::tr("Name"));
 		else if (key == "author") setIf(p.author, val, QObject::tr("Author"));
@@ -629,12 +726,13 @@ QStringList importSpkScript(Project& p, const QString& file, bool replace, QStri
 		}
 		else if (key == "script" || key == "scriptpck") ++skippedScripts;
 		else if (key == "text" || key == "textpck") ++skippedTexts;
+		else if (key == "mission" || key == "missionpck") continue;   // the mission files are imported with the files of the package
 		else
 		{
 			// "Type: GAME id path": a file of one of the file types
-			if (infoOnly) continue;
-			const FileType* ft = nullptr;
-			for (const FileType& t : cfg.fileTypes) if (t.name.compare(key, Qt::CaseInsensitive) == 0) ft = &t;
+			bool keyPck = false;
+			const FileType* ft = findFileType(cfg, key, &keyPck);
+			if (infoOnly && ft) continue;   // the file lines are left to the caller; an option or other unknown line is kept below
 			QString path = val;
 			if (ft)
 			{
@@ -670,7 +768,7 @@ QStringList importSpkScript(Project& p, const QString& file, bool replace, QStri
 				}
 				PackageFile pf;
 				pf.source = p.rel(src);
-				pf.spkType = ft->name;
+				pf.spkType = ft->name + (keyPck ? QString("PCK") : QString());
 				const QString dir = cleanRel(ft->dest);
 				QString rest = pkgRel;
 				if (!dir.isEmpty() && rest.startsWith(dir + "/", Qt::CaseInsensitive)) rest = rest.mid(dir.size() + 1);
@@ -819,6 +917,7 @@ QString importProject(const QString& script, const QString& projectDir, const QS
 	QDir().mkpath(dir + "/src"); QDir().mkpath(dir + "/lib"); QDir().mkpath(dir + "/Readme");
 	p.scriptDirs = QStringList() << "src";
 	p.libraryDirs = QStringList() << "lib";
+	p.missionDirs = QStringList() << "director";
 	p.includeDirs = QStringList() << "$(APPDIR)/include";
 
 	QString err;
@@ -873,7 +972,7 @@ QString importProject(const QString& script, const QString& projectDir, const QS
 			}
 		list.append({ file, pck, single });
 	};
-	int extras = 0, readmes = 0, texts = 0;
+	int extras = 0, readmes = 0, texts = 0, missions = 0;
 	for (const QString& raw1 : lines)
 	{
 		const QString l = raw1.trimmed();
@@ -882,10 +981,10 @@ QString importProject(const QString& script, const QString& projectDir, const QS
 		if (colon <= 0) continue;
 		const QString key = l.left(colon).trimmed().toLower();
 		QString path = l.mid(colon + 1).trimmed();
-		const bool isScript = key == "script" || key == "scriptpck", isText = key == "text" || key == "textpck";
-		const FileType* ft = nullptr;
-		for (const FileType& t : cfg.fileTypes) if (t.name.compare(key, Qt::CaseInsensitive) == 0) ft = &t;
-		if (!isScript && !isText && !ft) continue;   // package information (done) or an option (importSpkScript kept it as an SPK line)
+		const bool isScript = key == "script" || key == "scriptpck", isText = key == "text" || key == "textpck", isMission = key == "mission" || key == "missionpck";
+		bool keyPck = false;
+		const FileType* ft = findFileType(cfg, key, &keyPck);
+		if (!isScript && !isText && !isMission && !ft) continue;   // package information (done) or an option (importSpkScript kept it as an SPK line)
 		// "path|folder": the folder in the package (relative to the game folder)
 		QString destDir;
 		{ const int bar = path.lastIndexOf('|'); if (bar >= 0) { destDir = cleanRel(path.mid(bar + 1).trimmed()); path = path.left(bar).trimmed(); } }
@@ -907,7 +1006,7 @@ QString importProject(const QString& script, const QString& projectDir, const QS
 		if (found.isEmpty())
 		{
 			problem(QObject::tr("File not found: %1").arg(l));
-			if (!isScript && !isText && !p.pkgSpkLines.contains(l)) p.pkgSpkLines << l;
+			if (!isScript && !isText && !isMission && !p.pkgSpkLines.contains(l)) p.pkgSpkLines << l;
 			continue;
 		}
 		const QString pkgDir = !destDir.isEmpty() ? destDir : (pkgRel.contains('/') ? pkgRel.left(pkgRel.lastIndexOf('/')) : QString());
@@ -917,6 +1016,16 @@ QString importProject(const QString& script, const QString& projectDir, const QS
 			const bool isPck = key == "scriptpck" || key == "textpck" || name.endsWith(".pck", Qt::CaseInsensitive);
 			const bool single = !(srcName.contains('*') || srcName.contains('?'));
 			if (isScript) { record(scriptEntries, file, isPck, single); continue; }
+			if (isMission)   // mission files are XML in the project (so they can be edited); the output format says whether the package gets them packed
+			{
+				const bool mp = key == "missionpck" || name.endsWith(".pck", Qt::CaseInsensitive);
+				const QString dst = dir + "/director/" + QFileInfo(file).completeBaseName() + ".xml";
+				if (QFile::exists(dst)) { if (single) { /* named on its own: its format wins */ } else continue; }
+				if (!copyTextFile(file, dst, false)) { problem(QObject::tr("Could not copy %1").arg(QDir::toNativeSeparators(file))); continue; }
+				p.setMissionFormat(dst, mp ? "pck" : "");
+				++missions;
+				continue;
+			}
 			if (ft && ft->name == "Readme")
 			{
 				QString sub = pkgDir.startsWith("PluginManager/Readme", Qt::CaseInsensitive) ? pkgDir.mid(20) : QString();
@@ -935,7 +1044,7 @@ QString importProject(const QString& script, const QString& projectDir, const QS
 			if (isText) { ++texts; record(textEntries, file, isPck, single); continue; }   // Studio builds the text file from the scripts: the original stays in Extra/ for reference
 			PackageFile pf;
 			pf.source = "Extra/" + (sub.isEmpty() ? QString() : sub + "/") + name;
-			pf.spkType = ft->name;
+			pf.spkType = ft->name + (keyPck ? QString("PCK") : QString());
 			QString rest = pkgDir;
 			bool underType = true;
 			if (!typeDir.isEmpty() && (rest.compare(typeDir, Qt::CaseInsensitive) == 0 || rest.startsWith(typeDir + "/", Qt::CaseInsensitive))) rest = rest.mid(typeDir.size());
@@ -949,6 +1058,7 @@ QString importProject(const QString& script, const QString& projectDir, const QS
 	QStringList scriptFiles;
 	for (const Found& f : scriptEntries) scriptFiles << f.file;
 	log << QObject::tr("Readmes: %1, extra files: %2 (in Extra/), text files kept for reference: %3, scripts to decompile: %4").arg(readmes).arg(extras).arg(texts).arg(scriptFiles.size());
+	if (missions > 0) log << QObject::tr("Mission files added to director/: %1").arg(missions);
 
 	// the game text file: the project writes its texts to it in the same format (.xml or packed .pck); a file named on its own is taken first
 	if (options)
@@ -1165,7 +1275,7 @@ Result createSpkScript(const Project& p)
 		const int slash = x.rel.lastIndexOf('/');
 		const QString relDir = slash > 0 ? x.rel.left(slash) : QString();
 		QString typeDir;
-		for (const FileType& ft : cfgW.fileTypes) if (ft.name.compare(x.spkType, Qt::CaseInsensitive) == 0) typeDir = cleanRel(ft.dest);
+		if (const FileType* ft = findFileType(cfgW, x.spkType)) typeDir = cleanRel(ft->dest);
 		const bool soundDir = x.spkType.compare("Sound", Qt::CaseInsensitive) == 0 && relDir.compare("soundtrack", Qt::CaseInsensitive) == 0;
 		if (!relDir.isEmpty() && !soundDir && relDir.compare(typeDir, Qt::CaseInsensitive) != 0) line += "|" + relDir;
 		spkExtra << line;
@@ -1174,6 +1284,7 @@ Result createSpkScript(const Project& p)
 	QStringList custom;
 	for (const QString& s : p.pkgSpkLines) if (!s.trimmed().isEmpty()) custom << s.trimmed();
 	if (!custom.isEmpty()) l << "" << "# Extra lines (Package tab)" << custom;
+	if (!p.pkgWebAddress.trimmed().isEmpty()) l << "" << "# Writes the update information file (for the auto updater) next to the package" << "UpdateFile: $SAVEDIR";
 	l << "" << "# Saving" << "AutoSave: $SAVEDIR/$AUTOSAVE";
 	if (p.pkgExportZip) l << "ExportZip: " + gameId + " $SAVEDIR/$AUTOSAVE";
 	l << "";

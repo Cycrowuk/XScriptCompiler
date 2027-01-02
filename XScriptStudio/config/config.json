@@ -1,16 +1,56 @@
 {
   "_comment": "XScript Studio settings that can be edited outside the program. 'languages': the game languages (id = the number in text file names like 0001-L044.xml, name, flag = a picture or a code whose locale/<code>.png is used; an id that is not listed is shown as the number). 'packager' holds the lists of the SPK package information; the drop-down boxes also accept other typed values. Use 'Reload lists' in the program to apply. 'profiles' are the starting points offered in the New project dialog: xml and data are relative to the program folder (the xml/ and data/ folders of the installation); depends holds SPK Depend: lines. packager.fileTypes: the SPK file types (name = keyword of the SPK script line); dest = folder of that type in the package/zip, empty = the destination is given for each extra file. Sound files that are not .wav go to soundtrack.",
   "languages": [
-    { "id": 44, "name": "English", "flag": "en" },
-    { "id": 49, "name": "German", "flag": "de" },
-    { "id": 33, "name": "French", "flag": "fr" },
-    { "id": 34, "name": "Spanish", "flag": "es" },
-    { "id": 39, "name": "Italian" },
-    { "id": 7, "name": "Russian", "flag": "ru" },
-    { "id": 48, "name": "Polish" },
-    { "id": 42, "name": "Czech" },
-    { "id": 81, "name": "Japanese" },
-    { "id": 86, "name": "Chinese" }
+    {
+      "id": 44,
+      "name": "English",
+      "flag": "en"
+    },
+    {
+      "id": 49,
+      "name": "German",
+      "flag": "de"
+    },
+    {
+      "id": 33,
+      "name": "French",
+      "flag": "fr"
+    },
+    {
+      "id": 34,
+      "name": "Spanish",
+      "flag": "es"
+    },
+    {
+      "id": 39,
+      "name": "Italian",
+      "flag": "it"
+    },
+    {
+      "id": 7,
+      "name": "Russian",
+      "flag": "ru"
+    },
+    {
+      "id": 48,
+      "name": "Polish",
+      "flag": "pl"
+    },
+    {
+      "id": 42,
+      "name": "Czech",
+      "flag": "cs"
+    },
+    {
+      "id": 81,
+      "name": "Japanese",
+      "flag": "ja"
+    },
+    {
+      "id": 86,
+      "name": "Chinese",
+      "flag": "zh"
+    }
   ],
   "packager": {
     "games": [
@@ -58,12 +98,24 @@
       "Cheat"
     ],
     "scriptTypes": [
-      "Normal",
-      "Expansion Mod",
-      "Library",
-      "Patch Mod",
-      "Custom Start",
-      "Package Update"
+      "Navigation",
+      "Combat",
+      "Mission",
+      "AL Plugin",
+      "Hotkey",
+      "Ship Upgrade",
+      "Ship Command",
+      "Station Command",
+      "Fleet Management",
+      "Trade",
+      "Piracy",
+      "Cheat",
+      "Extension Mod",
+      "Rebalance",
+      "Vanilla Fix",
+      "General Mod",
+      "Totel Conversion",
+      "Wing Command"
     ],
     "fileTypes": [
       {
@@ -162,6 +214,196 @@
       "game": "X3 2.5",
       "pluginType": "Mod",
       "scriptType": "Normal"
+    }
+  ],
+  "translators": [
+    {
+      "id": "claude",
+      "name": "Claude (Anthropic)",
+      "url": "https://console.anthropic.com/",
+      "description": "Translates with a Claude model through the Anthropic API. Follows instructions, so the tone and the terms of the game can be described in the prompt.",
+      "settings": [
+        {
+          "id": "apiKey",
+          "label": "API key",
+          "type": "password",
+          "required": true,
+          "tooltip": "Created in the Anthropic console",
+          "placeholder": "sk-ant-..."
+        },
+        {
+          "id": "model",
+          "label": "Model",
+          "type": "text",
+          "default": "claude-sonnet-5-5",
+          "tooltip": "The model id, e.g. claude-sonnet-5-5 (better) or claude-haiku-5-5 (cheaper)"
+        },
+        {
+          "id": "prompt",
+          "label": "Instructions",
+          "type": "multiline",
+          "default": "Translate the game texts from {from} to {to}. Keep the meaning and the tone of a space trading and combat game. Keep the parameters (%s, %d, ...) and any {placeholders} exactly as they are.",
+          "tooltip": "Sent with the texts. {from} and {to} are replaced by the language names."
+        },
+        {
+          "id": "batch",
+          "label": "Texts per request",
+          "type": "number",
+          "default": "40",
+          "min": 1,
+          "max": 200
+        },
+        {
+          "id": "temperature",
+          "label": "Temperature",
+          "type": "number",
+          "default": "0.2",
+          "min": 0,
+          "max": 1,
+          "decimals": 1
+        }
+      ]
+    },
+    {
+      "id": "openai",
+      "name": "OpenAI / compatible",
+      "url": "https://platform.openai.com/",
+      "description": "Any service with the OpenAI chat API: OpenAI itself, or a local server (Ollama, LM Studio) by changing the address.",
+      "settings": [
+        {
+          "id": "baseUrl",
+          "label": "Address",
+          "type": "text",
+          "default": "https://api.openai.com/v1",
+          "tooltip": "The base address of the API; a local server is e.g. http://localhost:11434/v1"
+        },
+        {
+          "id": "apiKey",
+          "label": "API key",
+          "type": "password",
+          "tooltip": "Not needed for most local servers"
+        },
+        {
+          "id": "model",
+          "label": "Model",
+          "type": "text",
+          "default": "gpt-4o-mini"
+        },
+        {
+          "id": "prompt",
+          "label": "Instructions",
+          "type": "multiline",
+          "default": "Translate the game texts from {from} to {to}. Keep the meaning and the tone of a space trading and combat game. Keep the parameters (%s, %d, ...) and any {placeholders} exactly as they are."
+        },
+        {
+          "id": "batch",
+          "label": "Texts per request",
+          "type": "number",
+          "default": "40",
+          "min": 1,
+          "max": 200
+        },
+        {
+          "id": "temperature",
+          "label": "Temperature",
+          "type": "number",
+          "default": "0.2",
+          "min": 0,
+          "max": 2,
+          "decimals": 1
+        }
+      ]
+    },
+    {
+      "id": "deepl",
+      "name": "DeepL",
+      "url": "https://www.deepl.com/pro-api",
+      "description": "DeepL API (the free plan has a monthly character limit). Supports a glossary.",
+      "settings": [
+        {
+          "id": "apiKey",
+          "label": "API key",
+          "type": "password",
+          "required": true,
+          "tooltip": "Free plan keys end in :fx"
+        },
+        {
+          "id": "plan",
+          "label": "Plan",
+          "type": "choice",
+          "options": [
+            "Free",
+            "Pro"
+          ],
+          "default": "Free",
+          "tooltip": "Free and Pro use different addresses"
+        },
+        {
+          "id": "formality",
+          "label": "Formality",
+          "type": "choice",
+          "options": [
+            "default",
+            "more",
+            "less",
+            "prefer_more",
+            "prefer_less"
+          ],
+          "default": "default"
+        },
+        {
+          "id": "glossary",
+          "label": "Glossary id",
+          "type": "text",
+          "tooltip": "Optional: the id of a glossary created in DeepL"
+        }
+      ]
+    },
+    {
+      "id": "google",
+      "name": "Google Cloud Translation",
+      "url": "https://cloud.google.com/translate",
+      "description": "Google Cloud Translation API (Basic, v2). Needs a Google Cloud project with billing.",
+      "settings": [
+        {
+          "id": "apiKey",
+          "label": "API key",
+          "type": "password",
+          "required": true
+        },
+        {
+          "id": "model",
+          "label": "Model",
+          "type": "choice",
+          "options": [
+            "nmt",
+            "base"
+          ],
+          "default": "nmt",
+          "tooltip": "nmt = neural (better)"
+        }
+      ]
+    },
+    {
+      "id": "libretranslate",
+      "name": "LibreTranslate",
+      "url": "https://libretranslate.com/",
+      "description": "Free, open-source translation; can run on your own computer.",
+      "settings": [
+        {
+          "id": "url",
+          "label": "Address",
+          "type": "text",
+          "default": "http://localhost:5000",
+          "required": true
+        },
+        {
+          "id": "apiKey",
+          "label": "API key",
+          "type": "password",
+          "tooltip": "Only for servers that need one"
+        }
+      ]
     }
   ]
 }

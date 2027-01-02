@@ -46,6 +46,7 @@ public:
 	QString file;                 // absolute path of the .xsproj ("" = not saved yet)
 	QString name, author, version = "1.0", description, website;
 	QStringList scriptDirs;       // folders searched for .xs files (relative or absolute); empty = the project folder
+	QStringList missionDirs;      // folders with the Mission Director files (.xml/.pck); empty = director (and Extra/director)
 	QStringList libraryDirs;      // every .xs below these folders is a library file
 	QStringList libraryFiles;     // individual library files
 	QStringList includeDirs;      // include folders: #include "file" is also looked up in each of these (--includedir)
@@ -63,6 +64,7 @@ public:
 	QString compileFormat = "xml";       // default format of compiled scripts: "xml" or "pck" (packed)
 	bool autoVersion = false;            // raise #VERSION of a script when it was changed since it was last compiled (a script can override: scriptAutoVersion)
 	QMap<QString, QString> scriptAutoVersion; // per-script override (relative path -> "on" / "off"); missing = follow autoVersion
+	QMap<QString, QString> missionFormats;   // like textFormats, for the mission files (director folder)
 	QMap<QString, QString> textFormats;   // per text file of the project (relative path -> "xml" / "pck"); missing = the format of the file itself
 	QMap<QString, QString> scriptFormats; // per-script override (relative path -> "xml" / "pck"); missing = the default
 	QString compileDir = "compiled";   // where compiled .xml scripts go (relative to the project folder or absolute)
@@ -112,6 +114,13 @@ public:
 	void setScriptAutoVersion(const QString& absPath, const QString& setting);
 	QString cacheStatePath() const;                                // <project>.xscache: what each script was compiled from (to skip unchanged scripts)
 	QString versionStatePath() const;                              // <project>.xsver: the CRC of each script at its last compile
+	QStringList missionFiles() const;                   // the mission files of the project: director/ and Extra/director (.xml, .pck), absolute
+	QString missionOutputFormat(const QString& absPath) const;
+	bool hasMissionFormatOverride(const QString& absPath) const;
+	void setMissionFormat(const QString& absPath, const QString& format);
+	QString missionDir() const { const QStringList r = missionRoots(); return r.isEmpty() ? folder() + "/director" : r.first(); }   // where new mission files and the schema go
+	QStringList missionRoots() const;                   // the mission folders, absolute
+	QString missionRootOf(const QString& absFile) const;   // the mission folder the file is in (empty if none)
 	QStringList textFiles() const;                      // the game text files added to the project: t/ and Extra/t (.xml, .pck), absolute
 	QString textOutputFormat(const QString& absPath) const;   // "xml" / "pck": what the package gets (the chosen format, else the file's own)
 	bool hasTextFormatOverride(const QString& absPath) const;

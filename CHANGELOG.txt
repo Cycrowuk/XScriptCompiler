@@ -1,4 +1,22 @@
 V0.2
+XScript Studio has a version number (1.0, in src/Version.h), shown in Help > About with a link to https://xscript.xpluginmanager.co.uk
+Flags for Italian, Polish, Czech, Japanese and Chinese (locale/*.png, set in config.json)
+Text files: right-click a file of another language > Translate from <primary language> (disabled when the primary file is missing); right-click a primary language file > Translate into > language (the file is created, or replaced after asking)
+Check localisation: Translate... sends the Missing/Outdated texts to the service of Settings > Translation (Claude, OpenAI/compatible, DeepL, Google, LibreTranslate); the translations are shown first and Save translations writes them into the language files. Needs Qt Network
+Settings > Translation: the translation services and their settings come from config.json ("translators"): each service lists its fields (text, password, multiline, number, choice, bool) and the page is made from them
+Check localisation: a File column (and in the exported list)
+Check localisation: the window opens first and runs the check in the background with a progress bar
+Project > Check localisation: compares the text files of the other languages with the primary language (missing, deleted, parameter mismatches, primary text changed since the baseline)
+Script type list: replaced by the 18 script types (Navigation, Combat, Mission, ...)
+Data tab: the options are now ordered built-in data file, existing data file, build from the game XML
+SPK script: UpdateFile lines are skipped on import; with an Update address the script gets UpdateFile: $SAVEDIR (the update info file for the auto updater)
+Import from a packager script: Mission/MissionPCK lines are no longer also kept as SPK lines; ExtraPCK (and other ...PCK) lines with existing files are imported as extra files of that type
+Import from a packager script: unknown option lines (Ratings, Icon, CombineGameFiles, ...) are kept as extra SPK lines again
+Mission files: the Output tab lists each mission file as it is validated, with its problems
+Mission folders: a list on the project settings (Scripts && libraries tab) says where the mission files are; default is the project director folder, new projects start with it
+Mission files: Validate and Compile all check the XML and the brackets
+Studio: mission schema extraction takes director.xsd + dirobjdb.xsd (needed) and the optional director.xsl, dirschema.xsl, director.css, director.htm; unpacked mission files get a utf-8 XML declaration
+Studio: mission files (Mission Director, director/): a "Mission files" group in the script list with an output format (xml/pck), edit in VS Code, New/Add, schema extraction from the game (xml.fileAssociations in .vscode/settings.json), packaging to director/, SPK import of Mission / MissionPck lines
 Studio: Data tab: third option "Use a built-in data file" (the data files of the game profiles in config.json); New project with a profile uses it
 Studio: text file editor: Add text has a page drop down (new pages can be typed) and adds after the highest id of that page
 Studio: text file editor (right-click a text file in the Text files group > Edit texts...), not offered for the text file the compiler writes

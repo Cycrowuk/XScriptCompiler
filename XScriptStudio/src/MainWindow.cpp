@@ -7,6 +7,11 @@
 #include "XsLocale.h"
 #include "Packager.h"
 #include "TextFileEditor.h"
+#include "MissionValidator.h"
+#include "LocalisationCheck.h"
+#include "Translator.h"
+#include "Version.h"
+#include "SettingsDialog.h"
 #include <QToolButton>
 #include <QProgressDialog>
 #include "XmlModel.h"
@@ -30,6 +35,7 @@
 #include <QDialog>
 #include <QDialogButtonBox>
 #include <QDir>
+#include <QInputDialog>
 #include <QFileDialog>
 #include <QGroupBox>
 #include <QFileInfo>
@@ -545,6 +551,15 @@ void MainWindow::buildUi()
 	_dataStatus = new QLabel;
 	_dataStatus->setWordWrap(true);
 	_btnViewData = new QPushButton(tr("View data"));
+	_modeBuiltin = new QRadioButton(tr("Use a built-in data file"));
+	_builtinData = new QComboBox;
+	_builtinData->setToolTip(tr("The data files that come with Studio (the game profiles of config.json)."));
+	dl->addWidget(_modeBuiltin);
+	dl->addWidget(_builtinData);
+	dl->addSpacing(8);
+	dl->addWidget(_modeFile);
+	dl->addLayout(fb);
+	dl->addSpacing(8);
 	dl->addWidget(_modeBuild);
 	dl->addWidget(_buildSummary);
 	dl->addLayout(bb);
@@ -605,15 +620,6 @@ void MainWindow::buildUi()
 	}
 	connect(_autoBuild, &QCheckBox::toggled, this, [this] { onSettingsEdited(); });
 	dl->addSpacing(8);
-	dl->addWidget(_modeFile);
-	dl->addLayout(fb);
-	dl->addSpacing(8);
-	_modeBuiltin = new QRadioButton(tr("Use a built-in data file"));
-	_builtinData = new QComboBox;
-	_builtinData->setToolTip(tr("The data files that come with Studio (the game profiles of config.json)."));
-	dl->addWidget(_modeBuiltin);
-	dl->addWidget(_builtinData);
-	dl->addSpacing(8);
 	dl->addWidget(_dataStatus);
 	auto* vb = new QHBoxLayout; vb->addWidget(_btnViewData); vb->addStretch(1);
 	dl->addLayout(vb);
@@ -647,6 +653,9 @@ void MainWindow::buildUi()
 	makeList(tr("Library folders"), tr("- every .xs inside is a library file: only #included by other scripts, ignored by the compiler."), _libDirs, tr("Add folder..."),
 		[this] { QString d = QFileDialog::getExistingDirectory(this, tr("Add library folder"), _project.folder()); if (!d.isEmpty()) addToList(_libDirs, d); },
 		[this] { removeFromList(_libDirs, _project.libraryDirs); });
+	makeList(tr("Mission folders"), tr("- Mission Director files (.xml, .pck). Empty = the director folder of the project."), _missionDirs, tr("Add folder..."),
+		[this] { QString d = QFileDialog::getExistingDirectory(this, tr("Add mission folder"), _project.folder()); if (!d.isEmpty()) addToList(_missionDirs, d); },
+		[this] { removeFromList(_missionDirs, _project.missionDirs); });
 	makeList(tr("Library files"), tr("- individual library files (you can also mark them in the script list)."), _libFiles, tr("Add files..."),
 		[this] { for (const QString& f : QFileDialog::getOpenFileNames(this, tr("Add library files"), _project.folder(), tr("XScript files (*.xs);;All files (*)"))) addToList(_libFiles, f); },
 		[this] { removeFromList(_libFiles, _project.libraryFiles); });
@@ -1087,6 +1096,9 @@ void MainWindow::buildUi()
 		connect(del, &QShortcut::activated, this, &MainWindow::deleteSelectedScripts);
 	}
 	connect(_scripts, &QTreeWidget::itemDoubleClicked, this, [this](QTreeWidgetItem* it, int) {
+		const QString mp = it->data(0, Qt::UserRole + 7).toString();   // a mission file: edited in Visual Studio Code
+		if (!mp.isEmpty()) { editMissionFile(mp); return; }
+		if (it->data(0, Qt::UserRole + 3).toString() == "M") return;
 		const QString tp = it->data(0, Qt::UserRole + 6).toString();   // a game text file: shown in the Game Texts page
 		if (!tp.isEmpty()) { viewTextFiles({ tp }); return; }
 		if (it->data(0, Qt::UserRole + 3).toString() == "T") { viewTextFiles(projectTextFiles()); return; }
@@ -1529,6 +1541,319 @@ QString MainWindow::gameFromBoxes() const
 	return (id + " " + _pkgGameVer->currentText().trimmed()).trimmed();
 }
 
+// ── mission files ───────────────────────────────────────────────────────────────────────────────
+// right-click on the "Mission files" node or one of the mission files
+void MainWindow::missionFilesMenu(QTreeWidgetItem* it, const QPoint& pos)
+{
+	if (!_hasProject || !it) return;
+	const QString file = it->data(0, Qt::UserRole + 7).toString();
+	QMenu menu(this);
+	QAction *aEdit = nullptr, *aDef = nullptr, *aXml = nullptr, *aPck = nullptr, *aOpen = nullptr;
+	if (!file.isEmpty())
+	{
+		aEdit = menu.addAction(tr("Edit in Visual Studio Code"));
+		QMenu* fm = menu.addMenu(tr("Output format"));
+		auto* fg = new QActionGroup(fm);
+		const bool ov = _project.hasMissionFormatOverride(file), pck = _project.missionOutputFormat(file) == "pck";
+		aDef = fm->addAction(tr("As the file (%1)").arg(QFileInfo(file).suffix().toLower()));
+		aXml = fm->addAction(tr("XML (.xml)"));
+		aPck = fm->addAction(tr("Packed (.pck)"));
+		for (QAction* a : { aDef, aXml, aPck }) { a->setCheckable(true); fg->addAction(a); }
+		aDef->setChecked(!ov); aXml->setChecked(ov && !pck); aPck->setChecked(ov && pck);
+		aOpen = menu.addAction(tr("Open with default application"));
+		menu.addSeparator();
+	}
+	QAction* aNew = menu.addAction(tr("New mission file..."));
+	QAction* aAdd = menu.addAction(tr("Add existing files..."));
+	QAction* aValidate = file.isEmpty() ? nullptr : menu.addAction(tr("Validate"));
+	QAction* aValidateAll = menu.addAction(tr("Validate all mission files"));
+	aValidateAll->setToolTip(tr("Checks that the XML is valid and the brackets of the {...} expressions match. Compile all does this too."));
+	QAction* aSchema = menu.addAction(tr("Extract the schema from the game"));
+	aSchema->setToolTip(tr("Copies the Mission Director schema (director.xsd) of the game into the director folder, so Visual Studio Code can check and complete the mission files."));
+	menu.addSeparator();
+	QAction* aShow = menu.addAction(tr("Show folder"));
+	QAction* act = menu.exec(_scripts->viewport()->mapToGlobal(pos));
+	if (!act) return;
+	if (act == aEdit) editMissionFile(file);
+	else if (act == aDef) { _project.setMissionFormat(file, QString()); markDirty(); refreshScripts(); }
+	else if (act == aXml) { _project.setMissionFormat(file, "xml"); markDirty(); refreshScripts(); }
+	else if (act == aPck) { _project.setMissionFormat(file, "pck"); markDirty(); refreshScripts(); }
+	else if (act == aOpen) QDesktopServices::openUrl(QUrl::fromLocalFile(file));
+	else if (act == aNew) newMissionFile();
+	else if (act == aAdd) addMissionFiles();
+	else if (act == aSchema) extractMissionSchema();
+	else if (act == aValidate && aValidate) validateMissionFiles({ file }, true);
+	else if (act == aValidateAll) validateMissionFiles(_project.missionFiles(), true);
+	else if (act == aShow)
+	{
+		const QString dir = file.isEmpty() ? _project.missionDir() : QFileInfo(file).absolutePath();
+		QDir().mkpath(dir);
+		QDesktopServices::openUrl(QUrl::fromLocalFile(dir));
+	}
+}
+
+// a mission file in Visual Studio Code. A packed one in the director folder is unpacked first (the project keeps XML; the output format stays packed).
+bool MainWindow::editMissionFile(const QString& fileIn)
+{
+	QString file = fileIn;
+	if (QFileInfo(file).suffix().compare("pck", Qt::CaseInsensitive) == 0)
+	{
+		const QString xml = QFileInfo(file).absolutePath() + "/" + QFileInfo(file).completeBaseName() + ".xml";
+		if (QMessageBox::question(this, tr("Edit mission"), tr("%1 is packed. Unpack it to %2 to edit it? The output format stays packed.").arg(QFileInfo(file).fileName(), QFileInfo(xml).fileName())) != QMessageBox::Yes) return false;
+		QString err;
+		if (QFile::exists(xml)) { QMessageBox::warning(this, tr("Edit mission"), tr("%1 already exists.").arg(QFileInfo(xml).fileName())); return false; }
+		if (!packager::copyTextFile(file, xml, false, &err)) { QMessageBox::warning(this, tr("Edit mission"), err); return false; }
+		const bool keepPacked = _project.missionOutputFormat(file) == "pck";
+		QFile::remove(file);
+		_project.missionFormats.remove(_project.rel(file));
+		_project.setMissionFormat(xml, keepPacked ? "pck" : "");
+		markDirty();
+		refreshScripts();
+		file = xml;
+	}
+	extractMissionSchema(true);   // the schema next to the files, when it is not there yet (quietly)
+	return editInVsCode({ file });
+}
+
+void MainWindow::newMissionFile()
+{
+	if (!_hasProject) return;
+	bool ok = false;
+	QString name = QInputDialog::getText(this, tr("New mission file"), tr("File name (in the director folder):"), QLineEdit::Normal, QStringLiteral("mymission"), &ok).trimmed();
+	if (!ok || name.isEmpty()) return;
+	if (!name.endsWith(".xml", Qt::CaseInsensitive)) name += ".xml";
+	if (name.contains(QRegularExpression("[\\<>:\"|?*]"))) { QMessageBox::warning(this, tr("New mission file"), tr("The name cannot contain \\ < > : \" | ? *")); return; }
+	const QString path = _project.missionDir() + "/" + name;
+	if (QFileInfo::exists(path)) { QMessageBox::warning(this, tr("New mission file"), tr("%1 already exists.").arg(name)); return; }
+	QDir().mkpath(QFileInfo(path).absolutePath());
+	const QString title = QFileInfo(name).completeBaseName();
+	QFile f(path);
+	if (!f.open(QIODevice::WriteOnly)) { QMessageBox::warning(this, tr("New mission file"), f.errorString()); return; }
+	f.write(QStringLiteral(
+		"<?xml version=\"1.0\" encoding=\"utf-8\" ?>\n"
+		"<?xml-stylesheet href=\"director.xsl\" type=\"text/xsl\" ?>\n"
+		"<director name=\"%1\" xmlns:xsi=\"http://www.w3.org/2001/XMLSchema-instance\" xsi:noNamespaceSchemaLocation=\"director.xsd\">\n"
+		"  <documentation>\n"
+		"    <author name=\"%2\" alias=\"%2\" contact=\"\" />\n"
+		"  </documentation>\n"
+		"  <cues>\n"
+		"  </cues>\n"
+		"</director>\n").arg(title.toHtmlEscaped(), _project.author.toHtmlEscaped()).toUtf8());
+	f.close();
+	markDirty();
+	refreshScripts();
+	editMissionFile(path);
+}
+
+void MainWindow::addMissionFiles()
+{
+	if (!_hasProject) return;
+	const QStringList files = QFileDialog::getOpenFileNames(this, tr("Add mission files"), QString(), tr("Mission files (*.xml *.pck);;All files (*)"));
+	int added = 0;
+	for (const QString& src : files)
+	{
+		const bool pck = QFileInfo(src).suffix().compare("pck", Qt::CaseInsensitive) == 0;
+		const QString dst = _project.missionDir() + "/" + QFileInfo(src).completeBaseName() + ".xml";
+		if (QFileInfo::exists(dst) && QMessageBox::question(this, tr("Add mission files"), tr("%1 already exists in the director folder. Overwrite?").arg(QFileInfo(dst).fileName())) != QMessageBox::Yes) continue;
+		QString err;
+		if (!packager::copyTextFile(src, dst, false, &err)) { QMessageBox::warning(this, tr("Add mission files"), err); continue; }   // a packed one is unpacked: the project keeps XML
+		_project.setMissionFormat(dst, pck ? "pck" : "");
+		++added;
+	}
+	if (added > 0) { markDirty(); refreshScripts(); statusBar()->showMessage(tr("%n mission file(s) added", "", added), 6000); }
+}
+
+// The Mission Director schema (director.xsd) of the game, copied into the director folder (next to the mission files, where xsi:noNamespaceSchemaLocation finds it).
+// It is looked for next to the game files (<game>/[addon/]director) and in the game archives (.cat/.dat).
+bool MainWindow::extractMissionSchema(bool quiet)
+{
+	if (!_hasProject) return false;
+	const QString outDir = _project.missionDir();
+	const QString schema = outDir + "/director.xsd";
+	auto fail = [&](const QString& why) { if (!quiet) QMessageBox::warning(this, tr("Schema"), why); return false; };
+	// director.xsd includes dirobjdb.xsd (the object database): both are needed. The rest only helps to look at the files in a browser
+	// (director.xsl shows a mission file, dirschema.xsl the schema, with director.css; director.htm is the schema viewer).
+	const QStringList required = { "director.xsd", "dirobjdb.xsd" };
+	const QStringList optional = { "director.xsl", "dirschema.xsl", "director.css", "director.htm" };
+	auto missing = [&] { QStringList m; for (const QString& n : required) if (!QFileInfo::exists(outDir + "/" + n)) m << n; return m; };
+	if (missing().isEmpty()) { if (!quiet) statusBar()->showMessage(tr("The schema is already there: %1").arg(QDir::toNativeSeparators(schema)), 6000); return true; }
+	const BuildSettings b = _project.effectiveBuild();
+	const QString gameDir = b.gameDir.trimmed().isEmpty() ? QString() : QDir::cleanPath(_project.abs(b.gameDir));
+	QString addon;
+	if (!b.gameXml.isEmpty() && QFileInfo::exists(_project.effectiveGameXml())) addon = BuildSettings::readAddonFromXml(_project.effectiveGameXml());
+	QDir().mkpath(outDir);
+	QStringList got;
+	auto put = [&](const QString& name) {
+		// 1. loose files next to the game: <game>/<addon>/director/<name>, <game>/director/<name>
+		for (const QString& base : { gameDir + "/" + addon, gameDir })
+		{
+			if (gameDir.isEmpty()) break;
+			const QString c = base + "/director/" + name;
+			if (QFileInfo(c).isFile() && QFile::copy(c, outDir + "/" + name)) { got << name; return true; }
+		}
+		// 2. the game archives
+		if (!gameDir.isEmpty() && !bridge::extractGameFile(BuildSettings::withAddon(gameDir, addon).toStdWString(), addon.toStdWString(), (QStringLiteral("director/") + name).toStdWString(), (outDir + "/" + name).toStdWString()).empty()
+		    && QFileInfo::exists(outDir + "/" + name)) { got << name; return true; }
+		return false;
+	};
+	for (const QString& n : required) if (!QFileInfo::exists(outDir + "/" + n)) put(n);
+	for (const QString& n : optional) if (!QFileInfo::exists(outDir + "/" + n)) put(n);
+	if (!QFileInfo::exists(schema))
+	{
+		if (quiet) return false;
+		if (gameDir.isEmpty()) return fail(tr("The project has no game directory (Data tab). Set it, or choose the schema file yourself."));
+		// not found: the schema can be chosen by hand
+		const QString f = QFileDialog::getOpenFileName(this, tr("director.xsd was not found in the game - choose the schema file"), gameDir, tr("XML schemas (*.xsd);;All files (*)"));
+		if (f.isEmpty()) return false;
+		if (!QFile::copy(f, schema)) return fail(tr("Could not copy %1").arg(QDir::toNativeSeparators(f)));
+		got << QStringLiteral("director.xsd");
+		// the include of director.xsd, next to the file that was chosen
+		const QString inc = QFileInfo(f).absolutePath() + "/dirobjdb.xsd";
+		if (!QFileInfo::exists(outDir + "/dirobjdb.xsd") && QFileInfo::exists(inc) && QFile::copy(inc, outDir + "/dirobjdb.xsd")) got << QStringLiteral("dirobjdb.xsd");
+	}
+	if (!missing().isEmpty())
+	{
+		if (!quiet) QMessageBox::warning(this, tr("Schema"), tr("%1 is missing: director.xsd includes it, so the schema cannot be used without it. Copy it into the director folder.").arg(missing().join(", ")));
+		return false;
+	}
+	QString err;
+	if (!writeVsCodeSettings(&err) && !quiet) QMessageBox::warning(this, tr("Schema"), tr("The Visual Studio Code settings could not be written:\n%1").arg(err));
+	if (!quiet) statusBar()->showMessage(tr("Schema copied to %1: %2").arg(QDir::toNativeSeparators(outDir), got.join(", ")), 8000);
+	return true;
+}
+
+// checks the XML and the brackets of mission files; the findings go to the Errors && warnings table
+int MainWindow::validateMissionFiles(const QStringList& files, bool showResult)
+{
+	const QSet<QString> redo(files.begin(), files.end());
+	for (int r = _compProblems->rowCount() - 1; r >= 0; --r)
+		if (redo.contains(_compProblems->item(r, 0)->data(Qt::UserRole + 3).toString())) _compProblems->removeRow(r);
+	int errors = 0, warnings = 0, bad = 0;
+	_missionLog.clear();
+	if (!files.isEmpty()) _missionLog << tr("Validating %n mission file(s)", "", files.size());
+	for (const QString& f : files)
+	{
+		const auto issues = missionvalidator::validateFile(f);
+		{
+			int e = 0, w = 0;
+			for (const auto& i : issues) (i.error ? e : w)++;
+			const QString mr = _project.missionRootOf(f);
+			const QString nm = QDir::toNativeSeparators(mr.isEmpty() ? QFileInfo(f).fileName() : f.mid(mr.size() + 1));
+			_missionLog << (e || w ? tr("  %1 - %2 error(s), %3 warning(s)").arg(nm).arg(e).arg(w) : tr("  %1 - OK").arg(nm));
+			for (const auto& i : issues)
+				_missionLog << QStringLiteral("    %1:%2 %3: %4").arg(i.line).arg(i.column).arg(i.error ? tr("error") : tr("warning"), i.message);
+		}
+		QList<Diag> ds;
+		bool fileBad = false;
+		for (const auto& i : issues)
+		{
+			Diag d;
+			d.error = i.error; d.line = i.line; d.column = i.column; d.file = f; d.message = i.message; d.text = i.message;
+			ds.append(d);
+			(i.error ? errors : warnings)++;
+			if (i.error) fileBad = true;
+		}
+		if (fileBad) ++bad;
+		addProblemRows(f, ds);
+	}
+	addProblemRows(QString(), QList<Diag>());   // refreshes the counts
+	int total = 0;
+	for (int r = 0; r < _compProblems->rowCount(); ++r)
+	{
+		const QString p = _compProblems->item(r, 0)->data(Qt::UserRole + 3).toString();
+		if (_project.missionFiles().contains(p) && _compProblems->item(r, 0)->text() == tr("Error")) ++total;
+	}
+	_missionErrors = total;
+	if (!files.isEmpty()) _missionLog << (errors || warnings ? tr("Mission files: %1 error(s), %2 warning(s)").arg(errors).arg(warnings) : tr("Mission files: no problems found"));
+	if (showResult)
+	{
+		_compLog->setPlainText(_missionLog.join('\n'));
+		_compTabs->setCurrentIndex(0);
+		const QString m = errors ? tr("Mission files: %n error(s) in %1 of %2 file(s), %3 warning(s)", "", errors).arg(bad).arg(files.size()).arg(warnings)
+			: warnings ? tr("Mission files: %n file(s) checked, no errors, %1 warning(s)", "", files.size()).arg(warnings)
+			: tr("Mission files: %n file(s) checked, no problems found", "", files.size());
+		_compStatus->setText(m);
+		_compStatus->setStyleSheet(QStringLiteral("color:%1;font-weight:600;").arg(errors ? "#b3261e" : warnings ? "#a15c00" : "#15803d"));
+		if (errors) _compTabs->setCurrentIndex(1);
+		_compDock->show();
+		statusBar()->showMessage(m, 8000);
+	}
+	return errors;
+}
+
+void MainWindow::checkLocalisation()
+{
+	if (!_hasProject) return;
+	const QStringList files = projectTextFiles();
+	if (files.isEmpty()) { QMessageBox::information(this, tr("Check localisation"), tr("The project has no text files.")); return; }
+	localecheck::showDialog(this, files, _project.primaryLanguage, localecheck::baselinePath(_project.folder()));
+}
+
+void MainWindow::testLocalisation(bool save)
+{
+	const QString base = localecheck::baselinePath(_project.folder());
+	if (qEnvironmentVariableIsSet("XS_TRANSLATE_FILE"))   // test: translate t/0001-L044 into French, and L049 from the primary; the message boxes are answered by a timer
+	{
+		auto* tm = new QTimer(this);
+		connect(tm, &QTimer::timeout, this, [] {
+			if (auto* mb = qobject_cast<QMessageBox*>(QApplication::activeModalWidget())) { std::printf("box: %s\n", qPrintable(mb->text().left(160).replace('\n', ' '))); if (auto* b = mb->button(QMessageBox::Yes)) b->click(); else if (auto* o = mb->button(QMessageBox::Ok)) o->click(); }
+		});
+		tm->start(200);
+		const QString prim = _project.folder() + "/t/0001-L044.xml";
+		std::printf("into fr: %d\n", localecheck::translateFile(this, prim, localecheck::siblingLanguageFile(prim, 33, false), 33) ? 1 : 0);
+		std::printf("from primary: %d\n", localecheck::translateFile(this, prim, _project.folder() + "/t/0001-L049.xml", 49) ? 1 : 0);
+		return;
+	}
+	if (qEnvironmentVariableIsSet("XS_TRANSLATE_TEST"))   // test: translate the missing / outdated texts with the chosen service and save them
+	{
+		auto r = localecheck::check(projectTextFiles(), _project.primaryLanguage, base);
+		QStringList texts; QList<int> idx;
+		for (int i = 0; i < r.items.size(); ++i) if (r.items[i].kind == localecheck::Missing || r.items[i].kind == localecheck::Outdated) { texts << r.items[i].primaryText; idx << i; }
+		std::printf("configured: '%s', %d texts\n", qPrintable(translator::configured()), int(texts.size()));
+		QEventLoop loop;
+		auto job = translator::start(this, r.primary, r.items[idx.first()].lang, texts, [](int d, int t) { std::printf("progress %d/%d\n", d, t); },
+			[&](bool ok, const QString& err, const QStringList& out) {
+				std::printf("finished %d '%s'\n", ok ? 1 : 0, qPrintable(err));
+				QMap<QString, QList<texteditor::TextChange>> by;
+				for (int k = 0; k < out.size(); ++k) { std::printf("  %s\n", qPrintable(out[k])); const auto& it = r.items[idx[k]]; by[it.file].append({ it.page, it.id, out[k] }); }
+				for (auto f = by.begin(); f != by.end(); ++f) { QString e; std::printf("save %s %s\n", texteditor::setTexts(f.key(), f.value(), &e) ? "ok" : "FAILED", qPrintable(e)); }
+				loop.quit();
+			});
+		loop.exec();
+		return;
+	}
+	if (qEnvironmentVariableIsSet("XS_SETTINGS_SHOT"))   // test: the Translation page of the settings
+	{
+		QTimer::singleShot(800, this, [] { for (QWidget* w : QApplication::topLevelWidgets()) if (w->windowTitle() == tr("Settings")) { w->grab().save("/tmp/set.png"); if (auto* d = qobject_cast<QDialog*>(w)) d->reject(); } });
+		showSettings("translation");
+		return;
+	}
+	if (qEnvironmentVariableIsSet("XS_LOCALE_DIALOG"))   // test: show the window, screenshot after the check, quit
+	{
+		localecheck::showDialog(this, projectTextFiles(), _project.primaryLanguage, base);
+		QTimer::singleShot(1500, this, [this] { for (QWidget* w : QApplication::topLevelWidgets()) if (w->windowTitle() == tr("Check localisation")) w->grab().save("/tmp/loc.png"); QApplication::quit(); });
+		QEventLoop().exec();
+		return;
+	}
+	if (save) { QString e; std::printf("baseline %s %s\n", localecheck::saveBaseline(projectTextFiles(), base, &e) ? "saved" : "FAILED", qPrintable(e)); return; }
+	const auto r = localecheck::check(projectTextFiles(), _project.primaryLanguage, base);
+	if (!r.error.isEmpty()) { std::printf("error: %s\n", qPrintable(r.error)); return; }
+	std::printf("primary %d, %d texts, baseline %d, languages %d, problems %d\n", r.primary, r.primaryTexts, r.hasBaseline ? 1 : 0, int(r.languages.size()), int(r.items.size()));
+	for (const auto& i : r.items)
+		std::printf("%d %s %d:%d %s\n", i.lang, qPrintable(localecheck::kindName(i.kind)), i.page, i.id, qPrintable(i.detail));
+}
+
+void MainWindow::testMissionFiles()
+{
+	for (const QString& f : _project.missionFiles())
+		for (const auto& i : missionvalidator::validateFile(f))
+			std::printf("%s:%d:%d: %s: %s\n", qPrintable(QFileInfo(f).fileName()), i.line, i.column, i.error ? "error" : "warning", qPrintable(i.message));
+	std::printf("schema: %d\n", extractMissionSchema(true) ? 1 : 0);
+	for (const QString& f : _project.missionFiles()) std::printf("mission: %s -> %s%s\n", qPrintable(f), qPrintable(_project.missionOutputFormat(f)), _project.hasMissionFormatOverride(f) ? " *" : "");
+	QFile s(_project.folder() + "/.vscode/settings.json");
+	if (s.open(QIODevice::ReadOnly)) std::printf("%s\n", qPrintable(QString::fromUtf8(s.readAll())));
+}
+
 // right-click in the script list on the "Text files" node or one of the text files
 void MainWindow::textFilesMenu(QTreeWidgetItem* it, const QPoint& pos)
 {
@@ -1554,9 +1879,51 @@ void MainWindow::textFilesMenu(QTreeWidgetItem* it, const QPoint& pos)
 		aDef->setChecked(!ov); aXml->setChecked(ov && !pck); aPck->setChecked(ov && pck);
 	}
 	menu.addSeparator();
+	// translate a whole file: from the primary language into this file, or the primary file into other languages
+	QAction* aTrFrom = nullptr;
+	QMap<QAction*, int> trInto;
+	if (!file.isEmpty() && !compiledText)
+	{
+		const int fl = localecheck::languageOfFile(file);
+		if (fl >= 0 && fl != _project.primaryLanguage)
+		{
+			const QString prim = localecheck::siblingLanguageFile(file, _project.primaryLanguage);
+			aTrFrom = menu.addAction(tr("Translate from %1...").arg(packager::languageName(_project.primaryLanguage).isEmpty() ? QString::number(_project.primaryLanguage) : packager::languageName(_project.primaryLanguage)));
+			aTrFrom->setEnabled(!prim.isEmpty());
+			aTrFrom->setToolTip(prim.isEmpty() ? tr("There is no file of the primary language with this name") : tr("Translates all the texts of %1 into this file").arg(QFileInfo(prim).fileName()));
+		}
+		else if (fl == _project.primaryLanguage)
+		{
+			QMenu* tm = menu.addMenu(tr("Translate into"));
+			for (const auto& l : packager::loadConfig().languages)
+			{
+				if (l.id == _project.primaryLanguage) continue;
+				QAction* a = tm->addAction(packager::languageIcon(l), l.name.isEmpty() ? QString::number(l.id) : QStringLiteral("%1 (%2)").arg(l.name).arg(l.id));
+				trInto.insert(a, l.id);
+			}
+			tm->setEnabled(!tm->isEmpty());
+		}
+	}
+	QAction* aLoc = menu.addAction(tr("Check localisation..."));
 	QAction* aShow = menu.addAction(tr("Show folder"));
 	QAction* act = menu.exec(_scripts->viewport()->mapToGlobal(pos));
 	if (!act) return;
+	if (act == aLoc) { checkLocalisation(); return; }
+	if (act == aTrFrom && aTrFrom)
+	{
+		if (localecheck::translateFile(this, localecheck::siblingLanguageFile(file, _project.primaryLanguage), file, localecheck::languageOfFile(file))) { refreshScripts(); statusBar()->showMessage(tr("Translated %1").arg(QFileInfo(file).fileName()), 6000); }
+		return;
+	}
+	if (trInto.contains(act))
+	{
+		const int to = trInto.value(act);
+		const QString target = localecheck::siblingLanguageFile(file, to, false);
+		if (target.isEmpty()) return;
+		// an existing file of that language (.xml or .pck): asked before it is replaced (done in translateFile)
+		const QString existing = localecheck::siblingLanguageFile(file, to, true);
+		if (localecheck::translateFile(this, file, existing.isEmpty() ? target : existing, to)) { refreshScripts(); statusBar()->showMessage(tr("Translated into %1").arg(packager::languageLabel(to)), 6000); }
+		return;
+	}
 	if (act == aDef) { _project.setTextFormat(file, QString()); markDirty(); refreshScripts(); return; }
 	if (act == aXml) { _project.setTextFormat(file, "xml"); markDirty(); refreshScripts(); return; }
 	if (act == aPck) { _project.setTextFormat(file, "pck"); markDirty(); refreshScripts(); return; }
@@ -1862,8 +2229,10 @@ void MainWindow::makePackage(bool zip)
 
 void MainWindow::setCompileStatus(const QString& text, const QString& color)
 {
-	_compStatus->setText(text);
-	_compStatus->setStyleSheet(color.isEmpty() ? QString() : QStringLiteral("color:%1;font-weight:600;").arg(color));
+	QString color2 = color;
+	if (_missionErrors > 0 && _hasProject) { _compStatus->setText(text + tr(" - %n mission file error(s)", "", _missionErrors)); color2 = "#b3261e"; }
+	else _compStatus->setText(text);
+	_compStatus->setStyleSheet(color2.isEmpty() ? QString() : QStringLiteral("color:%1;font-weight:600;").arg(color));
 }
 
 // BuildPage hook: the data is built from the patched XML, which is (re)made here when the base file or the patch changed
@@ -2320,6 +2689,8 @@ void MainWindow::compileProject(const QStringList& filesIn, bool force)
 		_compProblems->setRowCount(0);
 		_compTabs->setTabText(1, tr("Errors && warnings"));
 		_filtErrors->setText(tr("Errors (0)")); _filtWarnings->setText(tr("Warnings (0)"));
+		_missionErrors = 0;
+		validateMissionFiles(_project.missionFiles(), false);   // Compile all also checks the mission files
 	}
 	else
 	{
@@ -2356,6 +2727,7 @@ void MainWindow::compileProject(const QStringList& filesIn, bool force)
 		_actCancelCompile->setEnabled(false);
 		_btnCompCancel->setVisible(false);
 		_compLog->setPlainText(tr("All %n script(s) are up to date - nothing to compile (use Project > Rebuild all to compile them anyway).", "", skippedCount));
+		if (filesIn.isEmpty() && !_missionLog.isEmpty()) _compLog->appendPlainText("\n" + _missionLog.join('\n'));
 		updateFolderSummaries();
 		writeVsCodeDiagnostics(files);
 		setCompileStatus(tr("All %n script(s) up to date - %1", "", skippedCount).arg(QTime::currentTime().toString("HH:mm:ss")), "#15803d");
@@ -2367,6 +2739,7 @@ void MainWindow::compileProject(const QStringList& filesIn, bool force)
 	_compLog->appendPlainText(tr("Compiling %n script(s) into %1", "", toCompile.size()).arg(QDir::toNativeSeparators(outDir)));
 	if (skippedCount > 0) _compLog->appendPlainText(tr("%n script(s) unchanged since their last compile - skipped", "", skippedCount));
 	for (const QString& l : autoVerLog) _compLog->appendPlainText(l);
+	if (filesIn.isEmpty() && !_missionLog.isEmpty()) { _compLog->appendPlainText(QString()); for (const QString& l : _missionLog) _compLog->appendPlainText(l); }
 	_compProgress->setRange(0, toCompile.size());
 	_compProgress->setValue(0);
 	_compProgress->setFormat("%v / %m");
@@ -2570,6 +2943,10 @@ void MainWindow::buildMenus()
 	_actCancelCompile->setEnabled(false);
 	_actClean = project->addAction(tr("Clea&n Project"), this, &MainWindow::cleanProject);
 	_actClean->setToolTip(tr("Delete the compile cache, so the next Compile compiles every script"));
+	project->addSeparator();
+	QAction* locCheck = project->addAction(tr("Check &localisation..."), this, &MainWindow::checkLocalisation);
+	locCheck->setToolTip(tr("Compares the text files of the other languages with the primary language: missing and deleted texts, parameters (%s), changed texts"));
+	_projectActions << locCheck;
 	project->addSeparator();
 	QAction* newScript = project->addAction(tr("New &Script..."), QKeySequence(Qt::CTRL | Qt::SHIFT | Qt::Key_N), this, &MainWindow::newScript);
 	_projectActions << newScript;
@@ -2841,6 +3218,7 @@ void MainWindow::newProject()
 			QDir().mkpath(dir + "/Readme");   // the project's readmes: listed under "Readme" in the script list and packaged as PluginManager/Readme
 			if (QFileInfo(dir + "/src").isDir()) p.scriptDirs = QStringList() << "src";
 			if (QFileInfo(dir + "/lib").isDir()) p.libraryDirs = QStringList() << "lib";
+			p.missionDirs = QStringList() << "director";
 			p.includeDirs = QStringList() << "$(APPDIR)/include";   // the include files that come with Studio
 		}
 		QString err;
@@ -3062,7 +3440,7 @@ void MainWindow::markDirty() { _dirty = true; updateTitle(); }
 void MainWindow::fillList(QListWidget* list, const QStringList& stored)
 {
 	list->clear();
-	const bool dirs = list == _scriptDirs || list == _libDirs || list == _includeDirs;
+	const bool dirs = list == _scriptDirs || list == _libDirs || list == _includeDirs || list == _missionDirs;
 	const QIcon icon = style()->standardIcon(dirs ? QStyle::SP_DirIcon : QStyle::SP_FileIcon);   // folder lists get the folder icon, file lists the file icon
 	for (const QString& s : stored)
 	{
@@ -3310,6 +3688,7 @@ void MainWindow::applyProject()
 	setCompileStatus(QString());
 	fillList(_scriptDirs, _project.scriptDirs);
 	fillList(_libDirs, _project.libraryDirs);
+	fillList(_missionDirs, _project.missionDirs);
 	fillList(_libFiles, _project.libraryFiles);
 	fillList(_includes, _project.includeFiles);
 	fillList(_includeDirs, _project.includeDirs);
@@ -3638,6 +4017,22 @@ bool MainWindow::writeVsCodeSettings(QString* error)
 		o["xscript.compiler.dataFile"] = QDir::toNativeSeparators(dat);
 	}
 	o["xscript.compiler.outputDir"] = QDir::toNativeSeparators(_project.compileDirPath());
+	if (QFileInfo::exists(_project.missionDir() + "/director.xsd"))
+	{
+		// the mission files are checked against the schema of the game (the "XML" extension of Red Hat): xml.fileAssociations
+		QJsonArray assoc = o.value("xml.fileAssociations").toArray();
+		QJsonArray kept;
+		QStringList pats;
+		for (const QString& r : _project.missionRoots())
+		{
+			const QString rp = QDir(_project.folder()).relativeFilePath(r);
+			pats << ((rp.startsWith("..") || QDir::isAbsolutePath(rp) ? QDir::fromNativeSeparators(r) : rp) + "/**/*.xml");
+		}
+		pats << QStringLiteral("director/**/*.xml");
+		for (const QJsonValue& v : assoc) if (!pats.contains(v.toObject().value("pattern").toString())) kept.append(v);
+		for (const QString& pat : pats) { QJsonObject a; a["pattern"] = pat; a["systemId"] = QDir::fromNativeSeparators(_project.missionDir() + "/director.xsd"); kept.append(a); }
+		o["xml.fileAssociations"] = kept;
+	}
 	QJsonArray defs, incs;
 	for (const QString& d : _project.defines) defs.append(d);
 	for (const QString& i : _project.includeFiles) incs.append(QDir::toNativeSeparators(_project.abs(i)));
@@ -4046,6 +4441,32 @@ void MainWindow::refreshScripts()
 			for (QTreeWidgetItem* f : byLang[lang]) g->addChild(f);
 		}
 	}
+	// the "Mission files" group: the Mission Director files of the project (director folder; .xml, or packed .pck), edited in Visual Studio Code
+	{
+		auto* mroot = new QTreeWidgetItem;
+		mroot->setText(0, tr("Mission files"));
+		mroot->setIcon(0, dirIcon);
+		mroot->setToolTip(0, tr("The Mission Director files of the project (director folder). Double-click one to edit it in Visual Studio Code; right-click for the output format (.xml or packed .pck) and the schema."));
+		mroot->setData(0, Qt::UserRole + 3, "M");
+		mroot->setData(0, Qt::UserRole + 4, true);
+		QFont mf = mroot->font(0); mf.setBold(true); mroot->setFont(0, mf);
+		_scripts->addTopLevelItem(mroot);
+		for (const QString& file : _project.missionFiles())
+		{
+			const QString mr = _project.missionRootOf(file);
+			const QString name = mr.isEmpty() ? QFileInfo(file).fileName() : file.mid(mr.size() + 1);
+			bool ok = true;
+			for (const QString& t : terms) if (!name.toLower().contains(t)) ok = false;
+			if (!ok) continue;
+			auto* f = new QTreeWidgetItem(mroot);
+			f->setText(0, name); f->setIcon(0, fileIcon);
+			f->setText(1, tr("Mission file"));
+			f->setToolTip(0, QDir::toNativeSeparators(file));
+			f->setText(3, QString(_project.missionOutputFormat(file)) + (_project.hasMissionFormatOverride(file) ? QStringLiteral(" *") : QString()));
+			f->setData(0, Qt::UserRole + 4, true);
+			f->setData(0, Qt::UserRole + 7, file);
+		}
+	}
 	updateFolderSummaries();
 	_scripts->expandAll();
 	_scripts->setUpdatesEnabled(true);
@@ -4059,7 +4480,7 @@ void MainWindow::refreshScripts()
 void MainWindow::addToList(QListWidget* list, const QString& absPath)
 {
 	if (!_hasProject) return;
-	QStringList* store = list == _scriptDirs ? &_project.scriptDirs : list == _libDirs ? &_project.libraryDirs : list == _includes ? &_project.includeFiles : list == _includeDirs ? &_project.includeDirs : &_project.libraryFiles;
+	QStringList* store = list == _scriptDirs ? &_project.scriptDirs : list == _libDirs ? &_project.libraryDirs : list == _missionDirs ? &_project.missionDirs : list == _includes ? &_project.includeFiles : list == _includeDirs ? &_project.includeDirs : &_project.libraryFiles;
 	const QString r = _project.rel(absPath);
 	if (store->contains(r)) return;
 	store->append(r);
@@ -4103,6 +4524,11 @@ void MainWindow::setMarks(bool library)
 void MainWindow::showScriptMenu(const QPoint& pos)
 {
 	QTreeWidgetItem* hit = _scripts->itemAt(pos);
+	if (hit && (hit->data(0, Qt::UserRole + 3).toString() == "M" || hit->data(0, Qt::UserRole + 7).isValid()))
+	{
+		missionFilesMenu(hit, pos);
+		return;
+	}
 	if (hit && (hit->data(0, Qt::UserRole + 3).toString() == "T" || hit->data(0, Qt::UserRole + 6).isValid()))
 	{
 		textFilesMenu(hit, pos);
@@ -4448,8 +4874,9 @@ void MainWindow::closeEvent(QCloseEvent* e)
 void MainWindow::about()
 {
 	QMessageBox::about(this, tr("About XScript Studio"),
-		tr("<h3>XScript Studio</h3>"
+		tr("<h3>XScript Studio %1</h3>"
 		   "<p>Projects for XScript mods, with tools to build and view data files, edit the game XML and browse the documentation.</p>"
-		   "<p>XScriptLib %1<br>Qt %2</p>")
-		.arg(QString::fromStdString(bridge::libraryVersion()), QString::fromLatin1(qVersion())));
+		   "<p>XScriptLib %2<br>Qt %3</p>"
+		   "<p><a href=\"%4\">%4</a></p>")
+		.arg(QStringLiteral(XSTUDIO_VERSION), QString::fromStdString(bridge::libraryVersion()), QString::fromLatin1(qVersion()), QStringLiteral(XSTUDIO_WEBSITE)));
 }

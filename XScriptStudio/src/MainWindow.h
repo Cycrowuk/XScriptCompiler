@@ -77,6 +77,18 @@ public:
 	void viewTextFiles(const QStringList& files);   // the Game Texts page with the texts of these text files only
 	QStringList projectTextFiles() const;          // the project's game text files (t/*.xml, *.pck)
 	void textFilesMenu(QTreeWidgetItem* it, const QPoint& pos);
+	// mission files (Mission Director, the director folder): XML in the project, edited in Visual Studio Code with the schema of the game
+	void missionFilesMenu(QTreeWidgetItem* it, const QPoint& pos);
+	bool editMissionFile(const QString& file);
+	void newMissionFile();
+	void addMissionFiles();
+	bool extractMissionSchema(bool quiet = false);
+	int validateMissionFiles(const QStringList& files, bool showResult);   // returns the number of errors
+	QStringList _missionLog;   // what the last validation of the mission files did, for the Output tab
+	int _missionErrors = 0;   // errors of the mission files at the last Compile all / Validate
+	void checkLocalisation();
+	void testLocalisation(bool save);   // command line test (--localecheck / --localebaseline)
+	void testMissionFiles();   // command line test (--missiontest)
 	void showDecompileTool();
 	void showScriptViewTool(const QString& file = QString());
 	void showPatchTool();
@@ -288,7 +300,7 @@ private:
 	QAction* _actCancelCompile = nullptr;
 	void cancelCompile();
 	QPushButton *_btnBuildNow, *_btnOpenBuild, *_btnBrowseData, *_btnViewData;
-	QListWidget *_scriptDirs, *_libDirs, *_libFiles;
+	QListWidget *_scriptDirs, *_libDirs, *_libFiles, *_missionDirs;
 	QTreeWidget* _scripts = nullptr;
 	QLineEdit* _filter;
 	QCheckBox* _showLibs;

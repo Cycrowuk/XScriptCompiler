@@ -89,6 +89,7 @@ namespace bridge
 	int runDecompile(const DecompileRequest& req, const LineSink& sink, const DecompileProgress& progress);   // number of failures, -1 = could not start
 
 	// Reads a compiled script (.xml, or a gzip-packed .pck) as text; false when it cannot be read
+	std::wstring extractGameFile(const std::wstring& gameDir, const std::wstring& addon, const std::wstring& vfsPath, const std::wstring& outPath);   // "" when it is not in the game
 	bool compressPck(const std::wstring& file);   // packs a plain file ending in .pck (gzip); a file that is already packed is left alone
 	bool readCompiledScript(const std::wstring& file, std::wstring& text);
 

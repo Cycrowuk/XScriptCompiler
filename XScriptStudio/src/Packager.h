@@ -33,9 +33,23 @@ namespace packager
 	struct FileType { QString name, dest; };
 	// A game language: the number in text file names (0001-L044.xml), its name and flag. config.json: "languages": [ { "id": 44, "name": "English", "flag": "en" } ]
 	// flag = a picture (png) or a short code whose locale/<code>.png is used; without a name the number is shown.
-	struct Language { int id = 0; QString name, flag; };
+	struct Language { int id = 0; QString name, flag, code; };   // code = the ISO code of the language for the translation services (en, de, ...)
+	// Translation services (config.json: "translators"). Each one lists the settings it needs; the Settings dialog makes the fields from them.
+	//   { "id": "deepl", "name": "DeepL", "url": "https://...", "description": "...",
+	//     "settings": [ { "id": "apiKey", "label": "API key", "type": "password", "required": true, "tooltip": "...", "default": "" } ] }
+	// type: text, password, multiline, number (min / max / decimals), choice (options; "editable": true lets other values be typed), bool.
+	struct TranslatorSetting
+	{
+		QString id, label, type = "text", tooltip, placeholder, def;
+		QStringList options;
+		double min = 0, max = 0;
+		int decimals = 0;
+		bool required = false, editable = false, hasRange = false;
+	};
+	struct Translator { QString id, name, url, description; QList<TranslatorSetting> settings; };
 	struct Config
 	{
+		QList<Translator> translators;
 		QList<Language> languages;
 		QList<Game> games;
 		QList<FileType> fileTypes;

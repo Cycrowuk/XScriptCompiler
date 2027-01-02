@@ -2,6 +2,7 @@
 #include "Theme.h"
 #include "XsLocale.h"
 #include "SettingsDialog.h"
+#include "Version.h"
 #include "ScriptViewer.h"
 #include <QDialog>
 
@@ -42,7 +43,7 @@ int main(int argc, char* argv[])
 	QApplication app(argc, argv);
 	QCoreApplication::setOrganizationName("XScript");
 	QCoreApplication::setApplicationName("XScriptStudio");
-	QCoreApplication::setApplicationVersion("0.1.0");
+	QCoreApplication::setApplicationVersion(XSTUDIO_VERSION);
 	app.setStyle(QStyleFactory::create("Fusion"));
 	theme::applyStored();
 	xslocale::install();
@@ -106,6 +107,12 @@ int main(int argc, char* argv[])
 	cli.addOption(optProjTexts);
 	QCommandLineOption optEditTexts("edittexts", "Show the text file editor for this text file (.xml / .pck) (with --grab: screenshot it, then save it unchanged and quit)", "file");
 	cli.addOption(optEditTexts);
+	QCommandLineOption optMissionTest("missiontest", "With a project: extract the mission schema, list the mission files and the VS Code settings, then quit");
+	cli.addOption(optMissionTest);
+	QCommandLineOption optLocCheck("localecheck", "With a project: list the localisation problems of its text files, then quit");
+	cli.addOption(optLocCheck);
+	QCommandLineOption optLocBase("localebaseline", "With a project: save the texts as the localisation baseline, then quit");
+	cli.addOption(optLocBase);
 	QCommandLineOption optEditScript("editscript", "Show the Edit details dialog for this script (with --grab: screenshot it, change the description and version, add an argument and save)", "file");
 	cli.addOption(optEditScript);
 	QCommandLineOption optDecompile("decompile", "Decompile compiled scripts (separate several with ;) using the project's data file or --data, then quit; the exit code is the number of failures", "files");
@@ -169,7 +176,7 @@ int main(int argc, char* argv[])
 
 	MainWindow w;
 	w.show();
-	const bool anyOption = cli.isSet(optBuild) || cli.isSet(optCompile) || cli.isSet(optVsCode) || cli.isSet(optView) || cli.isSet(optXml) || cli.isSet(optDocs) || cli.isSet(optPatchView) || cli.isSet(optNewProj) || cli.isSet(optNewScript) || cli.isSet(optDecompile) || cli.isSet(optEditScript) || cli.isSet(optGameTexts) || cli.isSet(optViewScript) || cli.isSet(optProjTexts) || cli.isSet(optEditTexts);
+	const bool anyOption = cli.isSet(optBuild) || cli.isSet(optCompile) || cli.isSet(optVsCode) || cli.isSet(optView) || cli.isSet(optXml) || cli.isSet(optDocs) || cli.isSet(optPatchView) || cli.isSet(optNewProj) || cli.isSet(optNewScript) || cli.isSet(optDecompile) || cli.isSet(optEditScript) || cli.isSet(optGameTexts) || cli.isSet(optViewScript) || cli.isSet(optProjTexts) || cli.isSet(optEditTexts) || cli.isSet(optMissionTest) || cli.isSet(optLocCheck) || cli.isSet(optLocBase);
 	if (!cli.positionalArguments().isEmpty())
 	{
 		const QString arg = cli.positionalArguments().first();
@@ -189,6 +196,9 @@ int main(int argc, char* argv[])
 		return app.exec();
 	}
 
+	if (cli.isSet(optMissionTest)) { w.testMissionFiles(); return 0; }
+	if (cli.isSet(optLocBase)) { w.testLocalisation(true); return 0; }
+	if (cli.isSet(optLocCheck)) { w.testLocalisation(false); return 0; }
 	if (cli.isSet(optEditTexts))
 	{
 		if (cli.isSet(optGrab))

@@ -120,6 +120,13 @@ bool loadGameTexts(const std::wstring& dir, const std::wstring& addon, int lang,
 	return !out.empty();
 }
 
+std::wstring extractGameFile(const std::wstring& dir, const std::wstring& addon, const std::wstring& vfsPath, const std::wstring& outPath)
+{
+	setGameDir(dir, L"");
+	VFSHelper_SetAddon(addon.c_str());
+	return VFSHelper_ExtractFile(vfsPath.c_str(), outPath.c_str());
+}
+
 std::string convertDataType(DataTypes dt)
 {
 	switch (dt)

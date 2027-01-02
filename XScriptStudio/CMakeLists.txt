@@ -21,7 +21,7 @@ if(NOT TARGET xscriptlib)
   include(${XSCRIPT_ROOT}/cmake/XScriptLib.cmake)
 endif()
 
-find_package(Qt6 REQUIRED COMPONENTS Widgets)
+find_package(Qt6 REQUIRED COMPONENTS Widgets Network)
 set(CMAKE_AUTOMOC ON)
 set(CMAKE_AUTORCC ON)
 
@@ -44,6 +44,9 @@ set(STUDIO_SOURCES
   src/Theme.cpp
   src/XsLocale.cpp
   src/TextFileEditor.cpp
+  src/MissionValidator.cpp
+  src/LocalisationCheck.cpp
+  src/Translator.cpp
   src/GameTextsPage.cpp
   src/NewScriptDialog.cpp
   src/SettingsDialog.cpp
@@ -54,7 +57,7 @@ endif()
 
 add_executable(XScriptStudio WIN32 ${STUDIO_SOURCES})
 target_include_directories(XScriptStudio PRIVATE src)
-target_link_libraries(XScriptStudio PRIVATE Qt6::Widgets xscriptlib)
+target_link_libraries(XScriptStudio PRIVATE Qt6::Widgets Qt6::Network xscriptlib)
 if(MSVC)
   target_compile_options(XScriptStudio PRIVATE /utf-8 /Zc:__cplusplus)
 endif()

@@ -18,6 +18,13 @@
 #include <QHeaderView>
 #include <QTableWidget>
 #include "Theme.h"
+#include "Packager.h"
+#include <QDesktopServices>
+#include <QDoubleSpinBox>
+#include <QGroupBox>
+#include <QScrollArea>
+#include <QUrl>
+#include <functional>
 #include "Messages.h"
 #include "XsLocale.h"
 #include <QPlainTextEdit>
@@ -62,6 +69,16 @@ namespace appsettings
 	}
 
 	QString languageFile() { return QSettings().value("compiler/languageFile").toString(); }
+
+	QString translatorProvider() { return QSettings().value("translate/provider").toString(); }
+	QString translatorValue(const QString& translatorId, const QString& settingId)
+	{
+		const QString key = QStringLiteral("translate/%1/%2").arg(translatorId, settingId);
+		if (QSettings().contains(key)) return QSettings().value(key).toString();
+		for (const auto& tr : packager::loadConfig().translators)
+			if (tr.id == translatorId) for (const auto& s : tr.settings) if (s.id == settingId) return s.def;
+		return QString();
+	}
 
 	QString applyLanguage()
 	{
@@ -373,7 +390,87 @@ namespace appsettings
 		stack->addWidget(langPage);
 		pages->addItem(QObject::tr("Language"));
 
-		pages->setCurrentRow(page == "appearance" ? 1 : page == "language" ? 2 : 0);   // (more pages are added above: the list and the stack grow together)
+		// ---- page: translation (the fields are made from the "translators" of config.json) ----
+		const auto trConfig = packager::loadConfig();
+		std::vector<std::function<void()>> trSavers;
+		auto* trProvider = new QComboBox;
+		{
+			auto* trPage = new QWidget;
+			auto* trLay = new QVBoxLayout(trPage);
+			auto* intro = new QLabel(QObject::tr("Translation services for the localisation check. The texts are sent to the service you choose. The services and their settings are listed in config.json (\"translators\"). "
+				"The keys are kept in the application's settings of this computer, not in a project."));
+			intro->setWordWrap(true);
+			trLay->addWidget(intro);
+			auto* pf = new QFormLayout;
+			trProvider->addItem(QObject::tr("(none)"), QString());
+			for (const auto& t : trConfig.translators) trProvider->addItem(t.name, t.id);
+			{ const int i = trProvider->findData(translatorProvider()); if (i >= 0) trProvider->setCurrentIndex(i); }
+			pf->addRow(QObject::tr("Service to use"), trProvider);
+			trLay->addLayout(pf);
+			if (trConfig.translators.isEmpty()) trLay->addWidget(new QLabel(QObject::tr("config.json has no \"translators\".")));
+			for (const auto& t : trConfig.translators)
+			{
+				auto* box = new QGroupBox(t.name);
+				auto* bl = new QVBoxLayout(box);
+				if (!t.description.isEmpty()) { auto* d = new QLabel(t.description); d->setWordWrap(true); d->setObjectName("muted"); bl->addWidget(d); }
+				if (!t.url.isEmpty())
+				{
+					auto* l = new QLabel(QStringLiteral("<a href=\"%1\">%1</a>").arg(t.url.toHtmlEscaped()));
+					l->setOpenExternalLinks(true);
+					bl->addWidget(l);
+				}
+				auto* form = new QFormLayout;
+				bl->addLayout(form);
+				for (const auto& s : t.settings)
+				{
+					const QString key = QStringLiteral("translate/%1/%2").arg(t.id, s.id);
+					const QString cur = QSettings().contains(key) ? QSettings().value(key).toString() : s.def;
+					const QString label = s.label + (s.required ? QStringLiteral(" *") : QString());
+					QWidget* w = nullptr;
+					if (s.type == "bool")
+					{
+						auto* c = new QCheckBox; c->setChecked(cur == "true" || cur == "1"); w = c;
+						trSavers.push_back([=] { QSettings().setValue(key, c->isChecked() ? "true" : "false"); });
+					}
+					else if (s.type == "choice")
+					{
+						auto* c = new QComboBox; c->addItems(s.options); c->setEditable(s.editable);
+						if (const int i = c->findText(cur); i >= 0) c->setCurrentIndex(i); else if (s.editable) c->setEditText(cur);
+						w = c;
+						trSavers.push_back([=] { QSettings().setValue(key, c->currentText()); });
+					}
+					else if (s.type == "number")
+					{
+						auto* c = new QDoubleSpinBox; c->setDecimals(s.decimals);
+						c->setRange(s.hasRange ? s.min : -1e9, s.hasRange ? s.max : 1e9);
+						c->setValue(cur.toDouble());
+						w = c;
+						trSavers.push_back([=] { QSettings().setValue(key, QString::number(c->value(), 'f', s.decimals)); });
+					}
+					else if (s.type == "multiline")
+					{
+						auto* c = new QPlainTextEdit(cur); c->setMaximumHeight(90); c->setPlaceholderText(s.placeholder); w = c;
+						trSavers.push_back([=] { QSettings().setValue(key, c->toPlainText()); });
+					}
+					else
+					{
+						auto* c = new QLineEdit(cur); c->setPlaceholderText(s.placeholder);
+						if (s.type == "password") c->setEchoMode(QLineEdit::Password);
+						w = c;
+						trSavers.push_back([=] { QSettings().setValue(key, c->text().trimmed()); });
+					}
+					if (!s.tooltip.isEmpty()) w->setToolTip(s.tooltip);
+					form->addRow(label, w);
+				}
+				trLay->addWidget(box);
+			}
+			trLay->addStretch(1);
+			auto* scroll = new QScrollArea; scroll->setWidgetResizable(true); scroll->setFrameShape(QFrame::NoFrame); scroll->setWidget(trPage);
+			stack->addWidget(scroll);
+			pages->addItem(QObject::tr("Translation"));
+		}
+
+		pages->setCurrentRow(page == "appearance" ? 1 : page == "language" ? 2 : page == "translation" ? 3 : 0);   // (more pages are added above: the list and the stack grow together)
 		if (dlg.exec() != QDialog::Accepted)
 		{
 			theme::restoreOverrides(savedColors); theme::setUseProject(originalUseProject);
@@ -399,6 +496,8 @@ namespace appsettings
 		st.setValue("spktool/mode", manual->isChecked() ? "manual" : "builtin");
 		st.setValue("spktool/path", path->text().trimmed());
 		st.setValue("spktool/args", args->text());
+		st.setValue("translate/provider", trProvider->currentData().toString());
+		for (const auto& save : trSavers) save();
 		return true;
 	}
 }

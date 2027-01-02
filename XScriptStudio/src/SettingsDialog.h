@@ -22,6 +22,10 @@ namespace appsettings
 	QString languageFile();            // the stored file ("" = none)
 	QString applyLanguage();           // loads it (or language.json) into the compiler library; returns an error text, "" when fine
 
+	// ---- translation services (the list and the settings of each one come from config.json: "translators") ----
+	QString translatorProvider();                                                   // the id of the chosen service ("" = none)
+	QString translatorValue(const QString& translatorId, const QString& settingId); // what is stored, or the default of config.json
+
 	// Shows the settings dialog; page = the page to open first ("spktool"). Returns true when OK was pressed (the settings are stored).
 	bool run(QWidget* parent, const QString& page = QString());
 }

@@ -815,6 +815,13 @@ int runDecompile(const DecompileRequest& req, const LineSink& sinkOut, const Dec
 
 namespace bridge
 {
+	std::wstring extractGameFile(const std::wstring& gameDir, const std::wstring& addon, const std::wstring& vfsPath, const std::wstring& outPath)
+	{
+		std::lock_guard<std::mutex> lock(g_runMutex);
+		if (!hasGameFileReader()) return std::wstring();
+		try { return ::extractGameFile(gameDir, addon, vfsPath, outPath); } catch (...) { return std::wstring(); }
+	}
+
 	bool compressPck(const std::wstring& file) { return VFSHelper_CompressPck(file.c_str()); }
 
 	bool readCompiledScript(const std::wstring& file, std::wstring& text)

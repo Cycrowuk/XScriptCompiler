@@ -83,6 +83,7 @@ struct GameTextInfo
 	std::wstring text;           // as stored: {page,id} references are not resolved
 	std::wstring comment;        // the (comments) taken out of the text
 };
+std::wstring extractGameFile(const std::wstring& dir, const std::wstring& addon, const std::wstring& vfsPath, const std::wstring& outPath);   // one file of the game archives (.cat/.dat) written to outPath; "" when it is not there
 bool hasGameFileReader();   // true when this build can read the game's .cat/.dat files
 bool loadGameTexts(const std::wstring& dir, const std::wstring& addon, int lang, std::vector<GameTextInfo>& out);   // false = no game archive reader or no texts
 bool compileScriptFile(const std::string& filename, const std::string& out);

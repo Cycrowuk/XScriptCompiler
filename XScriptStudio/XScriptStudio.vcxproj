@@ -61,7 +61,7 @@
     <GenDir>$(ProjectDir)GeneratedFiles\$(Configuration)\</GenDir>
     <QtDefines>UNICODE;_UNICODE;WIN32;QT_WIDGETS_LIB;QT_GUI_LIB;QT_CORE_LIB</QtDefines>
     <MocDefines>-DUNICODE -D_UNICODE -DWIN32 -DQT_WIDGETS_LIB -DQT_GUI_LIB -DQT_CORE_LIB</MocDefines>
-    <MocIncludes>"-I$(QtDir)\include" "-I$(QtDir)\include\QtCore" "-I$(QtDir)\include\QtGui" "-I$(QtDir)\include\QtWidgets"</MocIncludes>
+    <MocIncludes>"-I$(QtDir)\include" "-I$(QtDir)\include\QtCore" "-I$(QtDir)\include\QtGui" "-I$(QtDir)\include\QtWidgets" "-I$(QtDir)\include\QtNetwork"</MocIncludes>
   </PropertyGroup>
   <Target Name="QtDirMissing" BeforeTargets="PrepareForBuild" Condition="'$(QtDir)' == '' Or !Exists('$(QtDir)\include\QtCore')">
     <Error Text="Qt 6 was not found. Set QtDir in XScriptStudio\QtPath.props (e.g. C:\Qt\6.8.1\msvc2022_64) or the QTDIR environment variable. Current value: '$(QtDir)'" />
@@ -79,7 +79,7 @@
       <ConformanceMode>true</ConformanceMode>
       <LanguageStandard>stdcpp17</LanguageStandard>
       <PreprocessorDefinitions>$(QtDefines);_CRT_SECURE_NO_WARNINGS;%(PreprocessorDefinitions)</PreprocessorDefinitions>
-      <AdditionalIncludeDirectories>$(ProjectDir)src;$(GenDir);$(QtDir)\include;$(QtDir)\include\QtCore;$(QtDir)\include\QtGui;$(QtDir)\include\QtWidgets;$(SolutionDir)XScriptLib;$(SolutionDir)packages\rapidxml.1.13\build\native\include;$(SolutionDir)libspk\include;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+      <AdditionalIncludeDirectories>$(ProjectDir)src;$(GenDir);$(QtDir)\include;$(QtDir)\include\QtCore;$(QtDir)\include\QtGui;$(QtDir)\include\QtWidgets;$(QtDir)\include\QtNetwork;$(SolutionDir)XScriptLib;$(SolutionDir)packages\rapidxml.1.13\build\native\include;$(SolutionDir)libspk\include;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
       <AdditionalOptions>/utf-8 /Zc:__cplusplus /permissive- %(AdditionalOptions)</AdditionalOptions>
       <MultiProcessorCompilation>true</MultiProcessorCompilation>
     </ClCompile>
@@ -96,7 +96,7 @@
       <PreprocessorDefinitions>_DEBUG;%(PreprocessorDefinitions)</PreprocessorDefinitions>
     </ClCompile>
     <Link>
-      <AdditionalDependencies>Qt6Widgetsd.lib;Qt6Guid.lib;Qt6Cored.lib;shell32.lib;%(AdditionalDependencies)</AdditionalDependencies>
+      <AdditionalDependencies>Qt6Networkd.lib;Qt6Widgetsd.lib;Qt6Guid.lib;Qt6Cored.lib;shell32.lib;%(AdditionalDependencies)</AdditionalDependencies>
     </Link>
   </ItemDefinitionGroup>
   <ItemDefinitionGroup Condition="'$(Configuration)|$(Platform)'=='Release|x64'">
@@ -109,7 +109,7 @@
     <Link>
       <EnableCOMDATFolding>true</EnableCOMDATFolding>
       <OptimizeReferences>true</OptimizeReferences>
-      <AdditionalDependencies>Qt6Widgets.lib;Qt6Gui.lib;Qt6Core.lib;shell32.lib;%(AdditionalDependencies)</AdditionalDependencies>
+      <AdditionalDependencies>Qt6Network.lib;Qt6Widgets.lib;Qt6Gui.lib;Qt6Core.lib;shell32.lib;%(AdditionalDependencies)</AdditionalDependencies>
     </Link>
   </ItemDefinitionGroup>
   <ItemDefinitionGroup>
@@ -137,6 +137,9 @@
     <ClCompile Include="src\Theme.cpp" />
     <ClCompile Include="src\XsLocale.cpp" />
     <ClCompile Include="src\TextFileEditor.cpp" />
+    <ClCompile Include="src\MissionValidator.cpp" />
+    <ClCompile Include="src\LocalisationCheck.cpp" />
+    <ClCompile Include="src\Translator.cpp" />
     <ClCompile Include="src\GameTextsPage.cpp" />
     <ClCompile Include="src\NewScriptDialog.cpp" />
     <ClCompile Include="src\SettingsDialog.cpp" />
@@ -156,6 +159,10 @@
     <ClInclude Include="src\LibBridge.h" />
     <ClInclude Include="src\Packager.h" />
     <ClInclude Include="src\TextFileEditor.h" />
+    <ClInclude Include="src\MissionValidator.h" />
+    <ClInclude Include="src\LocalisationCheck.h" />
+    <ClInclude Include="src\Version.h" />
+    <ClInclude Include="src\Translator.h" />
     <ClInclude Include="src\NewScriptDialog.h" />
     <ClInclude Include="src\SettingsDialog.h" />
     <ClInclude Include="src\StepPanel.h" />
