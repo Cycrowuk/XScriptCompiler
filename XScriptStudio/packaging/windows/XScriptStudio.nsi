@@ -103,6 +103,19 @@ Section "${APPNAME} (required)" SecMain
 
   File /r /x "*.pdb" /x "*.ilk" /x "*.exp" /x "*.lib" /x "*.obj" /x "*.iobj" /x "*.ipdb" /x "*.log" /x "*.tlog" "${SRCDIR}\*.*"
 
+  ; the data folders are always taken from the source tree (not only from the build folder), so files added to them
+  ; after the last build - such as the data files in data\ - are in the installer too
+  !macro SrcFolder name
+    SetOutPath "$INSTDIR\${name}"
+    File /nonfatal /r /x "extract_strings.py" "..\..\${name}\*.*"
+  !macroend
+  !insertmacro SrcFolder "config"
+  !insertmacro SrcFolder "xml"
+  !insertmacro SrcFolder "data"
+  !insertmacro SrcFolder "include"
+  !insertmacro SrcFolder "locale"
+  SetOutPath "$INSTDIR"
+
   ; spktool and anything else in packaging\windows\tools goes to <install folder>\tools (where Studio looks for spktool)
   !if /FileExists "tools\*.*"
     SetOutPath "$INSTDIR\tools"
@@ -110,6 +123,15 @@ Section "${APPNAME} (required)" SecMain
     SetOutPath "$INSTDIR"
   !else
     !warning "packaging\windows\tools is empty: spktool will not be part of the installer"
+  !endif
+
+  ; the VS Code extension (packaging\*.vsix) goes to <install folder>\vscode
+  !if /FileExists "..\*.vsix"
+    SetOutPath "$INSTDIR\vscode"
+    File "..\*.vsix"
+    SetOutPath "$INSTDIR"
+  !else
+    !warning "No .vsix found in packaging: the VS Code extension will not be part of the installer"
   !endif
 
   ; the Visual C++ runtime that windeployqt leaves next to the program (if it did)
@@ -160,10 +182,25 @@ Section "Open .xsproj project files with ${APPNAME}" SecAssoc
   System::Call 'shell32::SHChangeNotify(i 0x08000000, i 0, p 0, p 0)'
 SectionEnd
 
+Section /o "Install the XScript extension into VS Code" SecVsix
+  ; needs the "code" command on the PATH; if it is not there the .vsix is still in the install folder (vscode)
+  FindFirst $0 $1 "$INSTDIR\vscode\*.vsix"
+  ${If} $1 != ""
+    DetailPrint "Installing the VS Code extension $1..."
+    nsExec::ExecToLog 'cmd /c code --install-extension "$INSTDIR\vscode\$1" --force'
+    Pop $2
+    ${If} $2 != 0
+      DetailPrint "VS Code was not found ($2). Install it later with: code --install-extension $INSTDIR\vscode\$1"
+    ${EndIf}
+  ${EndIf}
+  FindClose $0
+SectionEnd
+
 !insertmacro MUI_FUNCTION_DESCRIPTION_BEGIN
   !insertmacro MUI_DESCRIPTION_TEXT ${SecMain} "The program, its configuration, the XML data and the translations."
   !insertmacro MUI_DESCRIPTION_TEXT ${SecStart} "Adds ${APPNAME} to the Start menu."
   !insertmacro MUI_DESCRIPTION_TEXT ${SecDesktop} "Adds a shortcut to the desktop."
+  !insertmacro MUI_DESCRIPTION_TEXT ${SecVsix} "Installs the XScript language extension into Visual Studio Code (the .vsix is always copied to the vscode folder)."
   !insertmacro MUI_DESCRIPTION_TEXT ${SecAssoc} "Double-clicking a .xsproj file opens it in ${APPNAME}."
 !insertmacro MUI_FUNCTION_DESCRIPTION_END
 

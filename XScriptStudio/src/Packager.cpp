@@ -380,9 +380,11 @@ Config loadConfig()
 	                { 48, "Polish", "pl" }, { 42, "Czech", "cs" }, { 81, "Japanese", "ja" }, { 86, "Chinese", "zh" } };
 	c.pluginTypes = { "Mod", "Normal", "Stable", "Experimental", "Cheat" };
 	c.scriptTypes = { "Navigation", "Combat", "Mission", "AL Plugin", "Hotkey", "Ship Upgrade", "Ship Command", "Station Command", "Fleet Management", "Trade", "Piracy", "Cheat", "Extension Mod", "Rebalance", "Vanilla Fix", "General Mod", "Totel Conversion", "Wing Command" };
-	const QStringList candidates = { userConfigPath(), QCoreApplication::applicationDirPath() + "/config/config.json" };
+	// the program's config.json is the base; the user's copy (Project > Edit lists) overrides the lists it contains
+	const QStringList candidates = { QCoreApplication::applicationDirPath() + "/config/config.json", userConfigPath() };
 	for (const QString& path : candidates)
 	{
+		const bool isUser = path == userConfigPath();
 		QFile f(path);
 		if (!f.exists()) continue;
 		if (!f.open(QIODevice::ReadOnly)) { c.error = QObject::tr("Could not read %1").arg(path); continue; }
@@ -390,6 +392,9 @@ Config loadConfig()
 		const QJsonDocument d = QJsonDocument::fromJson(f.readAll(), &pe);
 		if (pe.error != QJsonParseError::NoError || !d.isObject()) { c.error = QObject::tr("%1: %2").arg(path, pe.errorString()); continue; }
 		QJsonObject o = d.object();
+		// a user copy written by an older Studio is a snapshot of the lists at that time: its script types would hide the
+		// ones in the program's config.json. A copy with "_version" set (written by this version, or added by hand) is respected.
+		const bool staleSnapshot = isUser && !o.contains("_version");
 		{
 			const QJsonArray langs = o.contains("languages") ? o.value("languages").toArray() : o.value("packager").toObject().value("languages").toArray();
 			if (!langs.isEmpty())
@@ -432,10 +437,9 @@ Config loadConfig()
 			}
 		}
 		if (o.contains("pluginTypes")) c.pluginTypes = strings(o.value("pluginTypes"));
-		if (o.contains("scriptTypes")) c.scriptTypes = strings(o.value("scriptTypes"));
+		if (o.contains("scriptTypes") && !staleSnapshot) c.scriptTypes = strings(o.value("scriptTypes"));
 		c.source = path;
 		c.error.clear();
-		break;
 	}
 	if (c.translators.isEmpty())   // the user's config.json may be older: the services of the program's config.json
 	{
@@ -554,6 +558,7 @@ QString ensureUserConfig()
 	if (QFileInfo::exists(path)) return path;
 	const Config c = loadConfig();
 	QJsonObject root, o;
+	root["_version"] = 2;
 	root["_comment"] = "XScript Studio settings that can be edited outside the program. 'packager' holds the lists of the SPK package information; the drop-down boxes also accept other typed values. Use 'Reload lists' in the program to apply.";
 	QJsonArray games;
 	for (const Game& g : c.games)

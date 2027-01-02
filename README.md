@@ -1,5 +1,5 @@
 # XScript Compiler
-### Version 1.2.0
+### Version 1.3.0
 #### X3 Farnham's Legacy Script Compiler
 
 Website: https://www.xpluginmanager.co.uk/xscript/

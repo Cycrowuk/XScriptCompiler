@@ -1,4 +1,8 @@
 V0.2
+Script type (and other) lists: config.json next to the program is the base and the user copy only overrides it; a user copy from an older Studio no longer hides the script types
+Windows installer packs config, xml, data, include and locale from the source tree (files added after the last build were missing)
+Installers include the VS Code extension (packaging/*.vsix) in a vscode folder; Windows setup can install it into VS Code
+Windows installer packs packaging/windows/tools (spktool) into <install>\tools
 Fixed build-installer.bat (version lookup no longer uses PowerShell)
 Publisher and author set to Cycrow; MIT licence (XScriptStudio/LICENSE) added to the installers, packages and About box
 Installers: NSIS script for Windows (packaging/windows) and CPack .deb/.tar.gz/.rpm, AppImage script and desktop integration for Linux (packaging/linux); see packaging/README.md
@@ -253,7 +257,8 @@ v1.2.0
 	Inline arrays and tables can be passed directly as function/method/macro arguments, e.g. addEquipmentPack(ID, [ SS_WARE_X: 1 ]) or foreach($v, { 1, 2 }): built into shared generated variables ($VarGen.Array.N, $VarGen.Nested.N) before the statement (not allowed in while conditions or else if)
 	Errors and warnings on a line rewritten by the compiler (inline arrays/tables, switch, T()) now show the line as written in the source instead of the expanded code; an inline array/table argument not followed by ',' or ')' is reported as an inline array error
 
-Unreleased
+v1.3.0
+	Data file format 5: adds a MESSAGE section, the true return types of functions and alternative parameter definitions for arguments (read by the VS Code extension 2.4.1 and later)
 	Added --exclude <file|folder/> to skip library scripts when scanning with --scan_scripts
 	XScriptLib: added clearGlobalIncludes() and an addGlobalInclude(std::wstring) overload (used by XScript Studio)
 	XScriptLib: added a setTextExportFile(std::wstring) overload (used by XScript Studio)
